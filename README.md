@@ -84,7 +84,9 @@ Die Simulator-Version lässt sich mit Godot 4.8 auf Macs mit Apple-Chip nicht ba
 
 ## Geräusche
 
-Das Spiel erzeugt seine Geräusche selbst. Liegt in `toene/` eine MP3-Datei mit passendem Namen, wird sie stattdessen benutzt. `werkzeug/toene_erzeugen.py` kann solche Dateien mit ElevenLabs erzeugen. Der Schlüssel kommt nur aus der Umgebungsvariable `ELEVENLABS_API_KEY`.
+Die Geräusche und die Musik in `toene/` wurden mit [ElevenLabs](https://elevenlabs.io) erzeugt (Sound Effects v3 und Music v2.5). Danach wurden sie am Mac geschnitten und in der Lautstärke angeglichen.
+
+Fehlt eine Datei, berechnet das Spiel den Ton selbst. Das gilt zurzeit nur für den Laut der Heuschrecke (`laut_heuschrecke`). Die Beschreibungen, aus denen die Töne entstanden sind, stehen in `werkzeug/toene_erzeugen.py`. Das Skript kann fehlende Dateien auch neu erzeugen. Der Schlüssel kommt nur aus der Umgebungsvariable `ELEVENLABS_API_KEY`.
 
 ## Schrift
 
