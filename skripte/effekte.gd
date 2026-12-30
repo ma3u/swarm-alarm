@@ -25,6 +25,13 @@ static func zeigen(was: String, d: Dictionary, feld: Spielfeld, klang: Klang) ->
 		"landung":
 			feld.welle(ort, Color("dfe8d0"), 1.1)
 			klang.spiele("landung", ort)
+		"gefressen":
+			feld.funken(ort, farbe, 20)
+			feld.funken(ort, Color("a8e02a"), 34)
+			klang.spiele("fressen", ort)
+		"spinnenbiss":
+			feld.funken(ort, Color("d8263c"), 22)
+			klang.spiele("biss", ort)
 		"beben":
 			feld.welle(ort, Color("c9a26a"), Regeln.BEBEN_WEITE)
 			klang.spiele("beben", ort)
@@ -38,7 +45,7 @@ static func zeigen(was: String, d: Dictionary, feld: Spielfeld, klang: Klang) ->
 			feld.funken(ort, farbe, 16)
 			klang.spiele("frei", ort)
 		"gift":
-			feld.faden(d["von"], d["nach"])
+			feld.funken(d["nach"], Color("a8e02a"), 30)
 			klang.spiele("gift", d["von"])
 		"wolke":
 			feld.wolke(ort)
@@ -48,9 +55,9 @@ static func zeigen(was: String, d: Dictionary, feld: Spielfeld, klang: Klang) ->
 		"sturz":
 			feld.funken(ort, farbe, 8)
 			klang.spiele("frei", ort)
-		"tarnung":
-			feld.funken(ort, Color("d8d0b0"), 24)
-			klang.spiele("tarnung", ort)
+		"schuppen":
+			feld.funken(ort, Color("d8d0b0"), 60)
+			klang.spiele("schuppen", ort)
 		"ruf":
 			feld.welle(ort, farbe, 0.6)
 			klang.spiele("ruf", ort)

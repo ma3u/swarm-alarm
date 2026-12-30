@@ -32,8 +32,7 @@ var _laut: AudioStreamPlayer3D
 var _ruf: AudioStreamPlayer3D     # Klackern, Schmatzen, Zischen
 var _ruf_uhr := randf_range(0.5, 4.0)
 var _erste := true
-var _getarnt := false
-static var _glas: StandardMaterial3D
+
 
 func bauen(a: String, f: Color, titel: String, gross := 1.0) -> InsektModell:
 	art = a
@@ -252,18 +251,6 @@ func _motte() -> void:
 				var a := -0.5 + i * 0.22
 				b.stab("haar", Vector3(x * (0.12 + 0.11 * cos(a)), 0, 0.03 + 0.12 * sin(a)), Vector3(x * (0.12 + 0.15 * cos(a)), 0, 0.03 + 0.16 * sin(a)), 0.004, 0.0, 3)))
 
-## Tarnung der Motte: Statt des Körpers sieht man nur noch ein Flimmern.
-func tarnen(an: bool) -> void:
-	if an == _getarnt:
-		return
-	_getarnt = an
-	if _glas == null:
-		_glas = Formen.stoff(Color(0.75, 1.0, 0.85, 0.05), 0.0, true)
-	for m: MeshInstance3D in _koerper.find_children("*", "MeshInstance3D", true, false):
-		m.material_override = _glas if an else null
-	if schild:
-		schild.visible = not an
-
 func _hundertfuesser() -> void:
 	for i in 9:
 		var g := 1.0 - absf(i - 3.0) * 0.045
@@ -369,7 +356,7 @@ func _process(dt: float) -> void:
 		if _ruf_uhr <= 0.0:
 			_ruf_uhr = randf_range(2.0, 6.0)
 			_ruf.pitch_scale = randf_range(0.85, 1.2)
-			if visible and not _getarnt:
+			if visible:
 				_ruf.play()
 	if _laut:
 		var soll := visible and (art in ["wespe", "motte"] or _v > 0.3)

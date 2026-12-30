@@ -3,7 +3,7 @@ extends Node3D
 ## Läuft auf der Quest: Hände, Fähigkeiten, Spielregeln und Computer-Insekten.
 ## Ohne Brille (am Mac) geht es zum Testen mit der Maus:
 ## Der Stachel folgt der Maus, linke Taste = Start/Netzbeben, rechte Taste = Faden, F = Klebnetz,
-## W A S D = laufen, Leertaste = springen und zurückziehen.
+## E = fressen, W A S D = laufen, Leertaste = springen und zurückziehen.
 
 enum { WARTEN, SPIEL, ENDE }
 enum { FLIEGT, TOT, GEFANGEN }
@@ -25,6 +25,8 @@ class Tier:
 	var flucht := 0.0
 	var ziel := Vector3.ZERO
 	var lieblings := 0            # Welchen Leckerbissen ein Computer-Insekt ansteuert
+	var jagt := false             # Greift die Spinne an statt das Futter
+	var ende_text := "GESTOCHEN!"
 	var laune := randf() * 10.0
 	var modell: InsektModell
 	var lenk := Vector2.ZERO
@@ -39,6 +41,8 @@ var phase := WARTEN
 var zeit := 0.0
 var leben := Regeln.FUTTER_LEBEN
 var reste := Regeln.volles_futter()   # Was von jedem Leckerbissen übrig ist
+var spinnen_leben := Regeln.SPINNE_LEBEN
+var gefressen := 0
 var erlegt := 0
 var gefangen := 0
 
@@ -151,8 +155,10 @@ func _rig_bauen() -> void:
 	add_child(spinne)
 	_r_info = Formen.schild(_rechts, "", Vector3(0, 0.06, 0.05), 0.02, Color("ffd98a"))
 	_l_info = Formen.schild(_links, "", Vector3(0, 0.2, 0.03), 0.02, Color("8ff0ff"))
-	_tafel = Formen.schild(self, "", Vector3(0, 2.0, -5.2), 0.26, Color.WHITE, false)
+	_tafel = Formen.schild(self, "", Vector3(0, 2.0, -5.2), 0.2, Color.WHITE, false)
 	_tafel.line_spacing = 6
+	_tafel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tafel.width = 1700
 	_faden_ton = AudioStreamPlayer.new()
 	_faden_ton.stream = Klang.toene["faden"]
 	_faden_ton.volume_db = -14
@@ -196,6 +202,7 @@ func _knopf(was: String) -> bool:
 			"faden": return Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 			"klebnetz": return Input.is_key_pressed(KEY_F)
 			"sprung": return Input.is_key_pressed(KEY_SPACE)
+			"fressen": return Input.is_key_pressed(KEY_E)
 		return false
 	var r := _rechts as XRController3D
 	var l := _links as XRController3D
@@ -396,6 +403,9 @@ func _auto_verteidigen() -> void:
 	_faden_ziel = opfer.nr if opfer else -1
 	var l_ort := kopf + g * Vector3(-0.3, -0.38, -0.42)
 	var l_blick := opfer.b.pos if opfer else l_ort + g * Vector3(0.1, -0.12, -1)
+	if _kokon() and _kokon().uhr < Regeln.GEFANGEN_MAX - 1.1:      # Kokon zum Mund
+		l_ort = kopf + g * Vector3(-0.04, -0.2, -0.24)
+		l_blick = l_ort + g * Vector3(0.25, 0.1, -1)
 	var l_wunsch := Transform3D(Basis.looking_at(l_blick - l_ort), l_ort)
 	_links.global_transform = _links.global_transform.orthonormalized().interpolate_with(l_wunsch, 1.0 - exp(-9.0 * dt))
 	_auto_knopf = {
@@ -490,6 +500,7 @@ func _an_rand(t: Tier) -> void:
 	var a := randf() * TAU
 	var r := Regeln.FELD_RADIUS - 0.6
 	t.b.pos = Vector3(sin(a) * r, Regeln.BODEN + (1.0 if t.b.fliegt() else 0.07), -cos(a) * r)
+	t.jagt = randf() < Regeln.JAGT_SPINNE
 	t.lieblings = randi() % Regeln.FUTTER.size()
 	var hin := Regeln.futter_ort(t.lieblings) - t.b.pos
 	t.b.yaw = atan2(-hin.x, -hin.z)
@@ -544,6 +555,8 @@ func _faehigkeit(t: Tier) -> void:
 			var ende := kopf if trifft else t.b.pos + t.b.vorne() * Regeln.GIFT_WEITE
 			if trifft:
 				_vergiftet = Regeln.GIFT_DAUER
+				if phase == SPIEL:
+					_spinne_verletzt(Regeln.GIFT_SCHADEN)
 				_brummen(_rechts, 0.8, 0.4)
 			_effekt("gift", {"von": t.b.pos + Vector3(0, 0.1, 0), "nach": ende})
 		"wanze":
@@ -553,7 +566,7 @@ func _faehigkeit(t: Tier) -> void:
 				t.b.springen()
 			_effekt("sprung", {"pos": t.b.pos})
 		"motte":
-			_effekt("tarnung", {"pos": t.b.pos})
+			_effekt("schuppen", {"pos": t.b.pos})
 		"wespe":
 			_effekt("sturz", {"pos": t.b.pos, "farbe": t.farbe})
 
@@ -573,14 +586,15 @@ func _befreien(t: Tier) -> void:
 	_an(t, "befreit", {"pos": t.b.pos, "yaw": atan2(-weg.x, -weg.z), "v": weg * 5.0 + Vector3(0, 2, 0)})
 	_effekt("frei", {"pos": t.b.pos, "farbe": t.farbe})
 
-func _erledigt(t: Tier) -> void:
+func _erledigt(t: Tier, wie := "GESTOCHEN!") -> void:
 	if t.helfer_zeit > 0.0:
 		_entfernen(t)
 		_liste_senden()
 		return
 	t.zustand = TOT
+	t.ende_text = wie
 	t.uhr = Regeln.NEUSTART_ZEIT
-	_an(t, "tot", {"zeit": Regeln.NEUSTART_ZEIT})
+	_an(t, "tot", {"zeit": Regeln.NEUSTART_ZEIT, "wie": wie})
 
 # ---------- Spielablauf ----------
 func _start() -> void:
@@ -588,6 +602,8 @@ func _start() -> void:
 	zeit = Regeln.RUNDEN_DAUER
 	leben = Regeln.FUTTER_LEBEN
 	reste = Regeln.volles_futter()
+	spinnen_leben = Regeln.SPINNE_LEBEN
+	gefressen = 0
 	erlegt = 0
 	gefangen = 0
 	_beben_pause = 0.0
@@ -605,6 +621,7 @@ func _start() -> void:
 
 func _ende() -> void:
 	phase = ENDE
+	_wissen = Regeln.wissen("spinne")
 	_ende_uhr = 2.5
 	var bester := ""
 	var best := 0.0
@@ -612,11 +629,12 @@ func _ende() -> void:
 		if t.schaden > best and t.titel != "":
 			best = t.schaden
 			bester = t.titel
-	_effekt("ende", {"gerettet": leben > 0.0, "bester": bester, "schaden": best, "erlegt": erlegt, "gefangen": gefangen})
-	_tafel_ende = ("DAS FUTTER IST GERETTET!" if leben > 0.0 else "DER SCHWARM IST SATT!") + "\n%d erlegt, %d eingesponnen" % [erlegt, gefangen] + ("\nGrößter Vielfraß: %s" % bester if bester != "" else "")
-	print("ENDE leben=", leben, " erlegt=", erlegt, " gefangen=", gefangen, " bester=", bester)
+	_effekt("ende", {"gerettet": leben > 0.0 and spinnen_leben > 0.0, "spinne_tot": spinnen_leben <= 0.0, "bester": bester, "schaden": best, "erlegt": erlegt, "gefangen": gefangen})
+	_tafel_ende = ("DIE SPINNE IST BESIEGT!" if spinnen_leben <= 0.0 else ("DAS FUTTER IST GERETTET!" if leben > 0.0 else "DER SCHWARM IST SATT!")) + "\n%d gefressen, %d erstochen" % [gefressen, erlegt] + ("\nGrößter Vielfraß: %s" % bester if bester != "" else "")
+	print("ENDE leben=", leben, " spinne=", spinnen_leben, " gefressen=", gefressen, " erlegt=", erlegt, " gefangen=", gefangen, " bester=", bester)
 
 var _tafel_ende := ""
+var _wissen := Regeln.wissen("spinne")
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
@@ -637,7 +655,7 @@ func _process(dt: float) -> void:
 		if _neu_gedrueckt("klebnetz"):
 			_klebnetz_an()
 		zeit -= dt
-		if zeit <= 0.0 or leben <= 0.0:
+		if zeit <= 0.0 or leben <= 0.0 or spinnen_leben <= 0.0:
 			zeit = maxf(0.0, zeit)
 			_ende()
 	_spinne_bewegen(dt)
@@ -646,6 +664,7 @@ func _process(dt: float) -> void:
 	for t: Tier in tiere.values():
 		_tier_schritt(t, dt)
 	_krallen_schlag(dt)
+	_fressen_pruefen()
 	feld.futter_zeigen(reste)
 	klang.musik("musik_spiel" if phase == SPIEL else "musik_menue")
 	_anzeigen()
@@ -678,7 +697,7 @@ func _klebnetz_an() -> void:
 	_brummen(_links, 0.6, 0.3)
 
 func _faden_ziehen(dt: float) -> void:
-	var will := _knopf("faden")
+	var will := _knopf("faden") and _kokon() == null      # Erst fressen, dann wieder fangen
 	if _faden_leer and (not will or _faden_rest > 1.5):
 		_faden_leer = _faden_rest < 0.4
 	_faden_an = will and not _faden_leer and _faden_rest > 0.0
@@ -733,7 +752,7 @@ func _faden_ziehen(dt: float) -> void:
 			return
 		t.zustand = GEFANGEN
 		t.zappeln = 0
-		t.uhr = Regeln.GEFANGEN_MAX if t.peer != 0 else 2.5
+		t.uhr = Regeln.GEFANGEN_MAX
 		_an(t, "gefangen", {})
 		_effekt("schnapp", {"pos": t.b.pos, "farbe": t.farbe})
 		_brummen(_links, 1.0, 0.2)
@@ -745,7 +764,49 @@ func _faden_ziehen(dt: float) -> void:
 			netz.zug.rpc_id(t.peer, zug)
 
 func _faden_haelt(t: Tier) -> bool:
-	return t.zustand == FLIEGT and not feld.in_wolke(t.b.pos) and not (_demo and _demo.held == t and _demo.uhr < 7.5)
+	return t.zustand == FLIEGT and not feld.in_wolke(t.b.pos) and not (t.b.art == "motte" and t.wirkt > 0.0) and not (_demo and _demo.held == t and _demo.uhr < 7.5)
+
+func _kokon() -> Tier:
+	for t: Tier in tiere.values():
+		if t.zustand == GEFANGEN:
+			return t
+	return null
+
+## Kokon zum Mund führen: Die Spinne frisst das Insekt und bekommt Leben zurück.
+func _fressen_pruefen() -> void:
+	var t := _kokon()
+	if t == null or t.uhr > Regeln.GEFANGEN_MAX - 0.5:
+		return
+	var mund := _kopf.global_position - _kopf.global_basis.z * 0.1 - _kopf.global_basis.y * 0.1
+	if t.b.pos.distance_to(mund) > Regeln.FRESSEN_NAH and not _knopf("fressen"):
+		return
+	gefressen += 1
+	spinnen_leben = minf(Regeln.SPINNE_LEBEN, spinnen_leben + Regeln.FRESSEN_HEILT)
+	_effekt("gefressen", {"pos": t.b.pos, "farbe": t.farbe})
+	_brummen(_links, 1.0, 0.3)
+	spinne.fressen()
+	_erledigt(t, "GEFRESSEN!")
+
+func _spinne_verletzt(s: float) -> void:
+	spinnen_leben = maxf(0.0, spinnen_leben - s)
+	_brummen(_rechts, 0.9, 0.2)
+	_brummen(_links, 0.9, 0.2)
+
+## Ein Insekt beißt die Spinne selbst.
+func _spinne_beissen(t: Tier) -> void:
+	var s: float = Regeln.ARTEN[t.b.art]["biss"] * (0.5 if t.helfer_zeit > 0.0 else 1.0)
+	_spinne_verletzt(s)
+	t.schaden += s
+	t.biss_pause = Regeln.BISS_PAUSE
+	t.flucht = randf_range(1.0, 2.0)
+	var k := _kopf.global_position
+	var weg := Vector3(t.b.pos.x - k.x, 0, t.b.pos.z - k.z)
+	weg = weg.normalized() if weg.length() > 0.05 else Vector3.RIGHT
+	t.ziel = t.b.pos + weg * 2.4 + Vector3(0, 0.5, 0)
+	t.jagt = randf() < Regeln.JAGT_SPINNE
+	_stoss(t, weg * 3.5 + Vector3(0, 1.8, 0))
+	_an(t, "gebissen", {"schaden": s, "spinne": true})
+	_effekt("spinnenbiss", {"pos": t.b.pos})
 
 func _krallen_schlag(dt: float) -> void:
 	var kopf := _kralle.to_global(Werkzeuge.KOPF)
@@ -790,7 +851,7 @@ func _tier_schritt(t: Tier, dt: float) -> void:
 			t.uhr -= dt
 			t.b.pos = _druese.to_global(Vector3(0, 0.08, -0.02))
 			if t.uhr <= 0.0:
-				_erledigt(t)
+				_befreien(t)
 		FLIEGT:
 			if t.peer == 0:
 				_computer(t, dt)
@@ -798,8 +859,9 @@ func _tier_schritt(t: Tier, dt: float) -> void:
 				var f := Regeln.naechstes_futter(t.b.pos, reste)
 				if f >= 0 and t.b.pos.distance_to(Regeln.futter_ort(f)) < Regeln.FUTTER_RADIUS + 0.13:
 					_beissen(t, f)
+				elif Vector2(t.b.pos.x - _kopf.global_position.x, t.b.pos.z - _kopf.global_position.z).length() < 0.5 and not _springt:
+					_spinne_beissen(t)
 	t.modell.visible = t.zustand != TOT
-	t.modell.tarnen(t.b.art == "motte" and t.wirkt > 0.0 and t.zustand == FLIEGT)
 	t.modell.scale = Vector3.ONE * (0.35 if t.zustand == GEFANGEN else (0.6 if t.helfer_zeit > 0.0 else 1.0))
 	t.modell.setze(t.b.pos, t.b.yaw, t.b.pitch)
 
@@ -827,6 +889,8 @@ func _computer(t: Tier, dt: float) -> void:
 	if reste[t.lieblings] <= 0.0:
 		t.lieblings = maxi(0, Regeln.naechstes_futter(t.b.pos, reste))
 	var ziel := t.ziel if t.flucht > 0.0 else Regeln.futter_ort(t.lieblings)
+	if t.jagt and t.flucht <= 0.0 and phase == SPIEL and not (_demo and _demo.held == t):
+		ziel = Vector3(_kopf.global_position.x, 0.95, _kopf.global_position.z)
 	var d := ziel - t.b.pos
 	var winkel := wrapf(atan2(-d.x, -d.z) - t.b.yaw, -PI, PI)
 	var lenk := Vector2(clampf(-winkel * 1.6 + sin(t.laune * 2.3) * 0.5, -1, 1), 0.8)
@@ -847,25 +911,25 @@ func _anzeigen() -> void:
 	var g := Basis(Vector3.UP, _blick_yaw())
 	var platz := Transform3D(g, _kopf.global_position * Vector3(1, 0, 1) + g * Vector3(0, 0, -5.0) + Vector3(0, 2.3, 0))
 	_tafel.transform = _tafel.transform.interpolate_with(platz, 1.0 - exp(-2.5 * get_process_delta_time()))
-	_l_info.text = "Faden %d %%" % int(100.0 * maxf(0.0, _faden_rest) / Regeln.FADEN_DAUER) + "\n" + ("Klebnetz bereit (X)" if _klebnetz_pause <= 0.0 else "Klebnetz %d" % ceili(_klebnetz_pause))
+	_l_info.text = "Leben %d\n" % ceili(spinnen_leben) + ("ZUM MUND: FRESSEN!\n" if _kokon() else "") + "Faden %d %%" % int(100.0 * maxf(0.0, _faden_rest) / Regeln.FADEN_DAUER) + "\n" + ("Klebnetz bereit (X)" if _klebnetz_pause <= 0.0 else "Klebnetz %d" % ceili(_klebnetz_pause))
 	match phase:
 		WARTEN:
 			var leute := []
 			for t: Tier in tiere.values():
 				if t.peer != 0:
 					leute.append(t.titel)
-			_tafel.text = "SWARM ALARM\n%s\niPhone-Code: %s\nRechts: Stachel   Links: Faden feuern\nA: Sprung, nochmal A: zurück   X: Klebnetz\nLinker Stick: krabbeln\nRechter Zeigefinger: Start" % ["Dabei: " + ", ".join(leute) if leute else "Warte auf iPhones …", _adresse.get_slice(".", 3) if _adresse != "" else "kein WLAN"]
+			_tafel.text = _wissen + "\n\nSWARM ALARM\n%s\niPhone-Code: %s\nLinks: Faden feuern, dann Kokon zum Mund\nRechts: Giftklaue\nA: Sprung, nochmal A: zurück   X: Klebnetz\nLinker Stick: krabbeln\nRechter Zeigefinger: Start" % ["Dabei: " + ", ".join(leute) if leute else "Warte auf iPhones …", _adresse.get_slice(".", 3) if _adresse != "" else "kein WLAN"]
 		SPIEL:
-			_tafel.text = "%d:%02d\nFutter %d" % [int(zeit) / 60, int(zeit) % 60, ceili(leben)]
+			_tafel.text = "%d:%02d\nFutter %d   Leben %d" % [int(zeit) / 60, int(zeit) % 60, ceili(leben), ceili(spinnen_leben)]
 		ENDE:
-			_tafel.text = _tafel_ende + ("\nRechter Zeigefinger: Nochmal" if _ende_uhr <= 0.0 else "")
+			_tafel.text = _tafel_ende + "\n\n" + _wissen + ("\nRechter Zeigefinger: Nochmal" if _ende_uhr <= 0.0 else "")
 
 func _welt_senden() -> void:
 	if multiplayer.get_peers().is_empty():
 		return
 	var w := PackedFloat32Array([phase, zeit, leben, _klebnetz, _vergiftet, 1.0 if _faden_an else 0.0])
 	w.append_array(reste)
-	w.append_array([_faden_ende.x, _faden_ende.y, _faden_ende.z, 1.0 if _seil_uhr > 0.0 else 0.0, _anker.x, _anker.y, _anker.z])
+	w.append_array([_faden_ende.x, _faden_ende.y, _faden_ende.z, 1.0 if _seil_uhr > 0.0 else 0.0, _anker.x, _anker.y, _anker.z, spinnen_leben])
 	for n: Node3D in [_kopf, _rechts, _links]:
 		var q := n.global_basis.get_rotation_quaternion()
 		w.append_array([n.global_position.x, n.global_position.y, n.global_position.z, q.x, q.y, q.z, q.w])

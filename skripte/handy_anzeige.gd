@@ -7,6 +7,7 @@ var normal: Font = load("res://schrift/oxanium-latin-500-normal.woff2")
 var art := "ameise"
 var farbe := Color.WHITE
 var leben := Regeln.FUTTER_LEBEN
+var spinnen_leben := Regeln.SPINNE_LEBEN
 var zeit := 0.0
 var phase := 0
 var bereit := 1.0                  # 0..1: Fähigkeit geladen
@@ -16,6 +17,7 @@ var stick_an := false
 var knopf_an := false
 var gross_text := ""
 var klein_text := ""
+var wissen := ""
 var futter_sichtbar := true
 var futter_seite := 1.0
 var zappeln := -1.0                # 0..1, wenn gefangen
@@ -56,11 +58,17 @@ func _draw() -> void:
 	if teil > 0.02:
 		draw_style_box(_kasten(Color("ff2140").lerp(GELB, teil), 9), Rect2(m - br / 2, 28, br * teil, 26))
 	_text(fett, "FUTTER %d" % ceili(leben), Vector2(m, 41), 22, Color.WHITE)
+	# Leben der Spinne darunter
+	var sp := clampf(spinnen_leben / Regeln.SPINNE_LEBEN, 0, 1)
+	draw_style_box(_kasten(NACHT, 11), Rect2(m - 156, 64, 312, 28))
+	if sp > 0.02:
+		draw_style_box(_kasten(Color("d8263c"), 7), Rect2(m - 151, 69, 302 * sp, 18))
+	_text(fett, "SPINNE %d" % ceili(spinnen_leben), Vector2(m, 78), 17, Color.WHITE)
 	if phase == 1:
-		_text(fett, "%d:%02d" % [int(zeit) / 60, int(zeit) % 60], Vector2(m, 88), 34, Color.WHITE)
+		_text(fett, "%d:%02d" % [int(zeit) / 60, int(zeit) % 60], Vector2(m, 116), 34, Color.WHITE)
 	if zappeln >= 0.0:
 		_text(fett, "EINGESPONNEN!", Vector2(m, size.y * 0.36), 82, Color("38e1ff"))
-		_text(fett, "Tippe, so schnell du kannst!", Vector2(m, size.y * 0.36 + 72), 34, Color.WHITE)
+		_text(fett, "Tippe schnell, sonst frisst sie dich!", Vector2(m, size.y * 0.36 + 72), 34, Color.WHITE)
 		draw_style_box(_kasten(NACHT, 16), Rect2(m - 220, size.y * 0.36 + 112, 440, 34))
 		if zappeln > 0.03:
 			draw_style_box(_kasten(GELB, 12), Rect2(m - 215, size.y * 0.36 + 117, 430 * minf(zappeln, 1.0), 24))
@@ -69,6 +77,10 @@ func _draw() -> void:
 		_text(fett, gross_text, Vector2(m, size.y * 0.33), 66, Color.WHITE)
 	if klein_text != "":
 		_text(normal, klein_text, Vector2(m, size.y * 0.33 + 62), 30, Color(1, 1, 1, 0.92))
+	if wissen != "":
+		var h := normal.get_multiline_string_size(wissen, HORIZONTAL_ALIGNMENT_CENTER, 560, 24).y
+		draw_style_box(_kasten(Color(NACHT, 0.85), 16), Rect2(m - 300, size.y - 40 - h - 24, 600, h + 24))
+		draw_multiline_string(normal, Vector2(m - 280, size.y - 40 - h - 12 + normal.get_ascent(24)), wissen, HORIZONTAL_ALIGNMENT_CENTER, 560, 24, -1, GELB)
 	# Pfeil zum Futter, wenn es nicht im Bild ist
 	if not futter_sichtbar:
 		var x := size.x - 70.0 if futter_seite > 0 else 70.0

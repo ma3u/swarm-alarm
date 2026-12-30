@@ -5,7 +5,7 @@ extends Node3D
 
 enum { MENUE, VERBINDET, DRIN }
 const MENUE_ORT := Vector3(0.1, Regeln.BODEN, -2.75)
-const KOPF_LAENGE := 39          # 6 Werte Spielstand, 5 Leckerbissen, 7 Werte Fäden, 3 x 7 Werte Spinne
+const KOPF_LAENGE := 40          # 6 Werte Spielstand, 5 Leckerbissen, 7 Werte Fäden, Leben der Spinne, 3 x 7 Werte Spinne
 
 var netz: Netz
 var klang: Klang
@@ -34,6 +34,7 @@ var _code: LineEdit
 var _los: Button
 var _status: Label
 var _info: Label
+var _wissen: Label
 var _karten := {}
 var _art := "ameise"
 var _gefunden := ""
@@ -53,6 +54,7 @@ var _zug := Vector3.ZERO
 var _zug_uhr := 0.0
 var _welt_alt := PackedFloat32Array()
 var _ende_text := ""
+var _tot_text := ""
 var _spinnen_kopf := Transform3D(Basis.IDENTITY, Vector3(0, 1.62, 0.05))
 var _faden_ende := Vector3.ZERO
 var reste := Regeln.volles_futter()
@@ -117,6 +119,12 @@ func _menue_bauen() -> void:
 	_info = _schrift("", null, 24, Color.WHITE, Vector2(80, 204))
 	_info.size = Vector2(380, 120)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_wissen = _schrift("", null, 20, Color("d8e86a"), Vector2(80, 312))
+	_wissen.size = Vector2(360, 120)
+	_wissen.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var wf := _flaeche(Color(0.02, 0.05, 0.03, 0.8), 12)
+	wf.set_content_margin_all(12)
+	_wissen.add_theme_stylebox_override("normal", wf)
 	var reihe := HBoxContainer.new()
 	reihe.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	reihe.offset_left = 80
@@ -211,6 +219,7 @@ func _waehlen(a: String) -> void:
 	for x: String in _karten:
 		_knopf_faerben(_karten[x], Color("b9e03a") if x == a else Color("22301f"), Color("0b140a") if x == a else Color.WHITE)
 	_info.text = "%s\nFähigkeit: %s" % [Regeln.ARTEN[a]["info"], Regeln.ARTEN[a]["kann"]]
+	_wissen.text = Regeln.wissen(a)
 
 func _mein_modell_neu(f: Color) -> void:
 	if mein_modell:
@@ -267,6 +276,7 @@ func _welt(w: PackedFloat32Array) -> void:
 	anzeige.phase = phase
 	anzeige.zeit = w[1]
 	anzeige.leben = w[2]
+	anzeige.spinnen_leben = w[18]
 	reste = w.slice(6, 11)
 	feld.futter_zeigen(reste)
 	klebnetz = w[3]
@@ -285,7 +295,6 @@ func _welt(w: PackedFloat32Array) -> void:
 			kokon = kokon or z == Verteidiger.GEFANGEN
 			m.visible = z != Verteidiger.TOT
 			m.scale = Vector3.ONE * (0.35 if z == Verteidiger.GEFANGEN else (0.6 if m.get_meta("helfer") else 1.0))
-			m.tarnen(m.art == "motte" and z == Verteidiger.FLIEGT and w[i + 7] > Regeln.ARTEN["motte"]["kann_pause"] - Regeln.ARTEN["motte"]["kann_dauer"])
 			m.setze(Vector3(w[i + 1], w[i + 2], w[i + 3]), w[i + 4], w[i + 5])
 		i += 8
 	_druese.get_node("Kokon").visible = kokon
@@ -333,11 +342,14 @@ func _ereignis(was: String, d: Dictionary) -> void:
 			_erscheinen(d)
 			print("DRIN als ", _art)
 		"lebt":
+			anzeige.wissen = ""
 			_ende_text = ""
 			_erscheinen(d)
 		"tot":
 			zustand = Verteidiger.TOT
 			_tot_uhr = d["zeit"]
+			_tot_text = d["wie"]
+			anzeige.wissen = Regeln.wissen("spinne" if randf() < 0.4 else _art)
 			mein_modell.visible = false
 			anzeige.blitz = 1.0
 			anzeige.blitz_farbe = Color("ff2140")
@@ -355,12 +367,16 @@ func _ereignis(was: String, d: Dictionary) -> void:
 			b.stossen(d["v"])
 			Input.vibrate_handheld(50)
 		"gebissen":
-			_melde("MAMPF! −%d" % int(d["schaden"]), "", 0.8)
+			_melde(("ZUGEBISSEN! −%d" if d.has("spinne") else "MAMPF! −%d") % int(d["schaden"]), "", 0.8)
 			Input.vibrate_handheld(60)
 		"ende":
-			_ende_text = "DIE SPINNE GEWINNT!" if d["gerettet"] else "IHR SEID SATT!"
+			anzeige.wissen = Regeln.wissen(_art)
+			_ende_text = "DIE SPINNE GEWINNT!" if d["gerettet"] else ("SPINNE BESIEGT!" if d["spinne_tot"] else "IHR SEID SATT!")
 			anzeige.gross_text = _ende_text
 			anzeige.klein_text = "Größter Vielfraß: %s" % d["bester"] if d["bester"] != "" else ""
+			Effekte.zeigen(was, d, feld, klang)
+		"gefressen":
+			spinne.fressen()
 			Effekte.zeigen(was, d, feld, klang)
 		_:
 			Effekte.zeigen(was, d, feld, klang)
@@ -541,7 +557,6 @@ func _spiel_schritt(dt: float) -> void:
 		anzeige.stick = _tasten
 	match zustand:
 		Verteidiger.FLIEGT:
-			mein_modell.tarnen(_art == "motte" and _kann_pause > Regeln.ARTEN["motte"]["kann_pause"] - Regeln.ARTEN["motte"]["kann_dauer"])
 			b.schritt(dt, lenk, Regeln.KLEBNETZ_FAKTOR if klebnetz > 0.0 else 1.0, Regeln.STURZFLUG_FAKTOR if _schub > 0.0 else 1.0)
 			if _zug_uhr > 0.0:
 				b.pos += _zug * dt
@@ -558,7 +573,7 @@ func _spiel_schritt(dt: float) -> void:
 		Verteidiger.TOT:
 			_tot_uhr -= dt
 			if phase == Verteidiger.SPIEL:
-				anzeige.gross_text = "GESTOCHEN!"
+				anzeige.gross_text = _tot_text
 				anzeige.klein_text = "Neuer Angriff in %d" % maxi(1, ceili(_tot_uhr))
 				_meldung_uhr = 0.05
 	kamera_folgen(kamera, b.pos, b.yaw, dt)
@@ -570,10 +585,10 @@ func _spiel_schritt(dt: float) -> void:
 
 ## Nur zum Testen: Das Handy spielt selbst.
 func _auto() -> Vector2:
-	if zustand == Verteidiger.GEFANGEN and randf() < 0.15:
+	if zustand == Verteidiger.GEFANGEN and randf() < 6.0 * get_process_delta_time():   # Etwa 6 Mal tippen pro Sekunde
 		_zappeln()
 	var d := Regeln.futter_ort(maxi(0, Regeln.naechstes_futter(b.pos, reste))) - b.pos
-	if d.length() < 2.5 and randf() < 0.02:
+	if d.length() < 2.5 and randf() < get_process_delta_time():
 		_kann()
 	var winkel := wrapf(atan2(-d.x, -d.z) - b.yaw, -PI, PI)
 	return Vector2(clampf(-winkel * 1.5, -1, 1), 0.8 if not b.fliegt() else clampf(d.y, -1, 1))

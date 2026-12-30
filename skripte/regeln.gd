@@ -16,7 +16,7 @@ const ARTEN := {
 	},
 	"hundertfuesser": {
 		"titel": "Hundertfüßer", "fliegt": false, "tempo": 2.2, "biss": 7.0,
-		"kann": "Giftspucke", "kann_dauer": 0.6, "kann_pause": 9.0, "info": "Spuckt Gift und lähmt das Krallenbein der Spinne.",
+		"kann": "Giftklauen", "kann_dauer": 0.6, "kann_pause": 9.0, "info": "Packt mit Giftklauen zu und lähmt die Klaue der Spinne.",
 	},
 	"wanze": {
 		"titel": "Wanze", "fliegt": false, "tempo": 1.6, "biss": 10.0,
@@ -32,7 +32,7 @@ const ARTEN := {
 	},
 	"motte": {
 		"titel": "Motte", "fliegt": true, "tempo": 2.3, "biss": 6.0,
-		"kann": "Tarnung", "kann_dauer": 3.0, "kann_pause": 8.0, "info": "Fliegt. Wird fast unsichtbar und schleicht sich an.",
+		"kann": "Schuppen", "kann_dauer": 3.0, "kann_pause": 8.0, "info": "Fliegt. Wirft Flügelschuppen ab, dann rutscht jeder Faden ab.",
 	},
 }
 const REIHENFOLGE := ["ameise", "hundertfuesser", "wanze", "heuschrecke", "wespe", "motte"]
@@ -41,16 +41,21 @@ const SPRUNG_WEITE := 4.5         # Tempo nach vorn beim Mega-Sprung.
 const SPRUNG_HOEHE := 4.3         # Tempo nach oben beim Mega-Sprung.
 const HELFER_ANZAHL := 2
 const HELFER_DAUER := 8.0
-const GIFT_WEITE := 2.6
+const GIFT_WEITE := 1.5
 const GIFT_DAUER := 2.0
 const WOLKE_RADIUS := 0.8
 const WOLKE_DAUER := 4.0
 const BISS_PAUSE := 1.5
 const LENKEN := 2.6               # Wie schnell Insekten Kurven fliegen.
-const ZAPPELN_NOETIG := 14        # So oft tippen, um sich aus dem Kokon zu befreien.
-const GEFANGEN_MAX := 7.0
+const ZAPPELN_NOETIG := 22        # So oft tippen, um sich aus dem Kokon zu befreien.
+const GEFANGEN_MAX := 8.0        # Wer so lange nicht gefressen wird, kommt frei.
 
 # --- Verteidiger ---
+const SPINNE_LEBEN := 100.0
+const FRESSEN_HEILT := 25.0      # So viel Leben bringt ein gefressenes Insekt.
+const FRESSEN_NAH := 0.34        # So nah muss der Kokon an den Mund.
+const GIFT_SCHADEN := 6.0
+const JAGT_SPINNE := 0.3         # Anteil der Computer-Insekten, die lieber die Spinne beißen.
 const KRALLE_TEMPO := 1.1       # So schnell muss man schlagen.
 const KRALLE_RADIUS := 0.24
 const LAUF_TEMPO := 2.0          # So schnell krabbelt die Spinne durchs Netz.
@@ -106,3 +111,19 @@ static func volles_futter() -> PackedFloat32Array:
 	f.resize(FUTTER.size())
 	f.fill(FUTTER_LEBEN / FUTTER.size())
 	return f
+
+## Echtes Wissen über die Tiere. Quellen stehen in der README.
+const WISSEN := {
+	"ameise": ["Ameisen legen Duftspuren. So finden die anderen den Weg zum Futter.", "Ist die Beute zu schwer, holt die Ameise Hilfe aus dem Nest."],
+	"hundertfuesser": ["Hundertfüßer sind keine Insekten. Genau 100 Beine hat keiner: Die Zahl der Beinpaare ist fast immer ungerade.", "Die Giftklauen sind umgebaute Vorderbeine. Das haben nur Hundertfüßer."],
+	"wanze": ["Stinkwanzen haben Duftdrüsen. Der Gestank schreckt Feinde ab.", "Junge Stinkwanzen stinken aus dem Rücken, erwachsene aus der Brust."],
+	"heuschrecke": ["Feldheuschrecken haben ihre Ohren am Hinterleib.", "Grillen hören mit den Vorderbeinen, Feldheuschrecken mit dem Hinterleib."],
+	"wespe": ["Nur weibliche Wespen haben einen Stachel. Er ist ein umgebautes Organ zum Eierlegen.", "Wespen, Bienen und Ameisen sind miteinander verwandt."],
+	"motte": ["Motten entkommen Spinnennetzen: Ihre Schuppen bleiben kleben, die Motte rutscht heraus.", "Eine Spinne in Japan hat Spezialkleber: Er fließt unter die Schuppen und hält Motten fest."],
+	"spinne": ["Spinnen sind keine Insekten: Sie haben acht Beine, Insekten sechs.", "Echte Spinnen haben keinen Stachel. Sie beißen mit zwei Giftklauen.",
+		"Spinnen kauen nicht. Verdauungssaft macht die Beute flüssig, dann saugen sie sie aus.", "Radnetzspinnen fressen ihr altes Netz und machen daraus neue Seide.",
+		"Springspinnen kleben vor jedem Sprung einen Faden fest. Er hilft ihnen, sicher zu landen."],
+}
+
+static func wissen(art: String) -> String:
+	return "Wusstest du? " + WISSEN[art].pick_random()

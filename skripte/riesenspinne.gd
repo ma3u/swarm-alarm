@@ -20,6 +20,7 @@ var _uhr := 0.0
 var _stoffe := {}
 var _ruf: AudioStreamPlayer3D
 var _ruf_uhr := 2.5
+var _fress_uhr := 0.0
 
 func bauen(ich: bool) -> Riesenspinne:
 	_ich = ich
@@ -165,14 +166,19 @@ static func _glied(g: Array, a: Vector3, b: Vector3, knick: Vector3, l1: float, 
 	g[0].transform = Formen.stab_lage(a, knie)
 	g[1].transform = Formen.stab_lage(knie, b)
 
+## Die Kiefer mahlen eine Weile.
+func fressen() -> void:
+	_fress_uhr = 1.3
+
 func _process(dt: float) -> void:
 	_uhr += dt
+	_fress_uhr = maxf(0.0, _fress_uhr - dt)
 	_ruf_uhr -= dt
 	if _ruf_uhr <= 0.0:
 		_ruf_uhr = randf_range(5.0, 10.0)
 		_ruf.play()
 	for i in _kiefer.size():
-		_kiefer[i].rotation.z = (0.12 + 0.12 * sin(_uhr * 2.6)) * (1.0 if i == 1 else -1.0)
+		_kiefer[i].rotation.z = (0.12 + 0.12 * sin(_uhr * 2.6) + (0.35 * absf(sin(_uhr * 17.0)) if _fress_uhr > 0.0 else 0.0)) * (1.0 if i == 1 else -1.0)
 		_kiefer[i].rotation.x = 0.1 * sin(_uhr * 1.9 + i)
 	if _hinten:
 		_hinten.scale = Vector3.ONE * (1.0 + sin(_uhr * 1.6) * 0.025)

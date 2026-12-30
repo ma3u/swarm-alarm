@@ -21,7 +21,7 @@ func _ready() -> void:
 	toene["wolke"] = _ton(0.7, func(t: float) -> float: return (randf_range(-0.5, 0.5) + sin(TAU * 70.0 * t + sin(t * 60.0) * 3.0) * 0.6) * exp(-t * 3.5))
 	toene["sprung"] = _ton(0.25, func(t: float) -> float: return sin(TAU * (180.0 * t + 900.0 * t * t)) * exp(-t * 8.0))
 	toene["ruf"] = _ton(0.4, func(t: float) -> float: return signf(sin(TAU * 520.0 * t)) * 0.4 * (1.0 if fmod(t, 0.13) < 0.08 else 0.0))
-	toene["tarnung"] = _ton(0.6, func(t: float) -> float: return randf_range(-1, 1) * 0.35 * sin(PI * t / 0.6) * (0.6 + 0.4 * sin(t * 150.0)))
+	toene["schuppen"] = _ton(0.6, func(t: float) -> float: return randf_range(-1, 1) * 0.35 * sin(PI * t / 0.6) * (0.6 + 0.4 * sin(t * 150.0)))
 	# Eklige Laute der Tiere
 	toene["laut_ameise"] = _klackern(0.55, 55.0, 3300.0, 0.05)
 	toene["laut_hundertfuesser"] = _klackern(0.9, 130.0, 1900.0, 0.22)
@@ -35,6 +35,7 @@ func _ready() -> void:
 	toene["gefangen"] = _mischen([toene["gefangen"], _schmatzen(0.6, 26, 250.0, 1100.0, 0.25)])
 	toene["wolke"] = _mischen([toene["wolke"], _schmatzen(0.9, 20, 55.0, 160.0, 0.4)])
 	toene["gift"] = _mischen([toene["gift"], _schmatzen(0.5, 18, 300.0, 1400.0, 0.4)])
+	toene["fressen"] = _mischen([_klackern(1.3, 26.0, 620.0, 0.4), _schmatzen(1.4, 46, 90.0, 700.0, 0.8)])
 	toene["schuss"] = _ton(0.35, func(t: float) -> float: return randf_range(-1, 1) * exp(-t * 16.0) + sin(TAU * (900.0 - 1500.0 * t) * t) * 0.4 * exp(-t * 9.0))
 	toene["absprung"] = _ton(0.6, func(t: float) -> float: return randf_range(-1, 1) * 0.5 * sin(PI * t / 0.6) * (0.3 + t) + sin(TAU * (90.0 + 260.0 * t) * t) * exp(-t * 6.0))
 	toene["rueckzug"] = _ton(0.45, func(t: float) -> float: return sin(TAU * (260.0 + 1900.0 * t) * t) * 0.5 * exp(-t * 3.0) + randf_range(-1, 1) * 0.4 * t * 2.0 * exp(-t * 2.0))

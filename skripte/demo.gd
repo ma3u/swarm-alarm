@@ -78,16 +78,21 @@ func _process(dt: float) -> void:
 	anzeige.phase = v.phase
 	anzeige.zeit = v.zeit
 	anzeige.leben = v.leben
+	anzeige.spinnen_leben = v.spinnen_leben
 	anzeige.stick = anzeige.stick.lerp(held.lenk, 0.3)
 	anzeige.bereit = 1.0 - held.kann_pause / float(Regeln.ARTEN[held.b.art]["kann_pause"])
 	anzeige.knopf_an = held.wirkt > 0.0
-	anzeige.zappeln = clampf((2.5 - held.uhr) / 2.4, 0, 1) if held.zustand == Verteidiger.GEFANGEN else -1.0
+	anzeige.zappeln = clampf((Regeln.GEFANGEN_MAX - held.uhr) / 2.4, 0, 1) if held.zustand == Verteidiger.GEFANGEN else -1.0
 	if held.zustand == Verteidiger.GEFANGEN:
 		InsektSpieler.kamera_folgen(kamera, held.b.pos, held.b.yaw, dt)
 	anzeige.gross_text = ""
+	if held.zustand != Verteidiger.TOT:
+		anzeige.wissen = ""
 	anzeige.klein_text = ""
 	if held.zustand == Verteidiger.TOT:
-		anzeige.gross_text = "GESTOCHEN!"
+		anzeige.gross_text = held.ende_text
+		if anzeige.wissen == "":
+			anzeige.wissen = Regeln.wissen(held.b.art)
 		anzeige.klein_text = "Neuer Angriff in %d" % maxi(1, ceili(held.uhr))
 	elif held.biss_pause > 0.7 and held.schaden > 0.0:
 		anzeige.gross_text = "MAMPF! −%d" % int(Regeln.ARTEN[held.b.art]["biss"])
