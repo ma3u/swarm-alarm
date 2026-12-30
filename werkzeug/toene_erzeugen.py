@@ -27,7 +27,7 @@ TOENE = {
     "laut_ameise": (1.0, False, "Macro recording of a giant ant clicking its mandibles, dry chittering, disgusting, very close"),
     "laut_hundertfuesser": (1.4, False, "Giant centipede rattling chitin plates with a raspy hiss, disgusting, very close"),
     "laut_wanze": (1.2, False, "Huge stink bug gurgling and squelching, wet slimy burp, disgusting, very close"),
-    "laut_heuschrecke": (1.2, False, "Giant grasshopper harsh stridulation with wet chewing, very close"),
+    "laut_heuschrecke": (1.2, False, "Loud harsh grasshopper stridulation, continuous raspy scraping chirps, dry and aggressive, close-mic"),
     "laut_wespe": (1.0, False, "Giant wasp furious aggressive buzz burst with jaw snaps, very close"),
     "laut_motte": (1.3, False, "Giant moth heavy dusty wing flutter with a thin creepy squeal, very close"),
     "laut_spinne": (2.0, False, "Enormous spider hissing, fangs clicking and dripping venom, low creature growl, horror"),
