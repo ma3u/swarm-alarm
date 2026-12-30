@@ -1,0 +1,42 @@
+extends Node3D
+## Startpunkt: Auf der Quest spielt man den Verteidiger, auf dem iPhone ein Insekt.
+## Am Mac zum Testen:  godot -- --rolle=verteidiger   oder   godot -- --rolle=insekt
+
+var optionen := {}
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		var t := a.trim_prefix("--").split("=", true, 1)
+		optionen[t[0]] = t[1] if t.size() > 1 else "ja"
+
+	var netz := Netz.new()
+	netz.name = "Netz"
+	add_child(netz)
+	var klang := Klang.new()
+	klang.name = "Klang"
+	add_child(klang)
+	var feld := Spielfeld.new()
+	feld.name = "Spielfeld"
+	add_child(feld)
+
+	var rolle: String = optionen.get("rolle", "verteidiger" if OS.get_name() == "Android" else "insekt")
+	var spieler: Node = Verteidiger.new() if rolle == "verteidiger" else InsektSpieler.new()
+	spieler.name = "Spieler"
+	spieler.netz = netz
+	spieler.klang = klang
+	spieler.feld = feld
+	spieler.optionen = optionen
+	add_child(spieler)
+
+	if optionen.has("bild"):
+		_bild_machen()
+	elif optionen.has("ende_nach"):
+		await get_tree().create_timer(float(optionen["ende_nach"])).timeout
+		get_tree().quit()
+
+## Nur zum Testen: speichert nach einigen Sekunden ein Bildschirmfoto und beendet sich.
+func _bild_machen() -> void:
+	await get_tree().create_timer(float(optionen.get("nach", "4"))).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(optionen["bild"])
+	get_tree().quit()

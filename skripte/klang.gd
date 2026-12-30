@@ -1,0 +1,180 @@
+class_name Klang
+extends Node
+## Geräusche und Musik. Liegt in toene/ eine passende Datei, wird sie benutzt.
+## Sonst berechnet das Spiel den Ton beim Start selbst.
+
+const RATE := 22050
+static var toene := {}
+var _musik: AudioStreamPlayer
+var _musik_name := ""
+
+func _ready() -> void:
+	if not toene.is_empty():
+		return
+	toene["zack"] = _ton(0.22, func(t: float) -> float: return (randf_range(-1, 1) * 0.6 + signf(sin(t * TAU * 95.0)) * 0.5) * exp(-t * 14.0))
+	toene["biss"] = _ton(0.3, func(t: float) -> float: return sin(TAU * (900.0 * t - 1100.0 * t * t)) * exp(-t * 9.0))
+	toene["beben"] = _ton(0.8, func(t: float) -> float: return (sin(TAU * (120.0 * t - 60.0 * t * t)) + randf_range(-0.3, 0.3)) * exp(-t * 4.0))
+	toene["klebnetz"] = _ton(0.9, func(t: float) -> float: return (sin(TAU * 1760.0 * t) + sin(TAU * 2217.0 * t) + sin(TAU * 2637.0 * t)) * 0.3 * exp(-t * 4.0))
+	toene["gefangen"] = _ton(0.35, func(t: float) -> float: return sin(TAU * (250.0 * t + 700.0 * t * t)) * minf(1.0, (0.35 - t) * 8.0))
+	toene["frei"] = _ton(0.25, func(t: float) -> float: return sin(TAU * (400.0 * t + 1600.0 * t * t)) * exp(-t * 6.0))
+	toene["gift"] = _ton(0.35, func(t: float) -> float: return randf_range(-1, 1) * sin(t * 9.0) * exp(-t * 5.0))
+	toene["wolke"] = _ton(0.7, func(t: float) -> float: return (randf_range(-0.5, 0.5) + sin(TAU * 70.0 * t + sin(t * 60.0) * 3.0) * 0.6) * exp(-t * 3.5))
+	toene["sprung"] = _ton(0.25, func(t: float) -> float: return sin(TAU * (180.0 * t + 900.0 * t * t)) * exp(-t * 8.0))
+	toene["ruf"] = _ton(0.4, func(t: float) -> float: return signf(sin(TAU * 520.0 * t)) * 0.4 * (1.0 if fmod(t, 0.13) < 0.08 else 0.0))
+	toene["tarnung"] = _ton(0.6, func(t: float) -> float: return randf_range(-1, 1) * 0.35 * sin(PI * t / 0.6) * (0.6 + 0.4 * sin(t * 150.0)))
+	# Eklige Laute der Tiere
+	toene["laut_ameise"] = _klackern(0.55, 55.0, 3300.0, 0.05)
+	toene["laut_hundertfuesser"] = _klackern(0.9, 130.0, 1900.0, 0.22)
+	toene["laut_wanze"] = _schmatzen(0.8, 22, 90.0, 420.0, 0.35)
+	toene["laut_heuschrecke"] = _ton(0.8, func(t: float) -> float: return randf_range(-1, 1) * sin(TAU * 4300.0 * t) * pow(absf(sin(TAU * 13.0 * t)), 3.0) * sin(PI * t / 0.8))
+	toene["laut_wespe"] = _ton(0.6, func(t: float) -> float: return (fmod(t * (210.0 + 90.0 * sin(t * 14.0)), 1.0) - 0.5) * (0.7 + 0.3 * randf()) * sin(PI * t / 0.6))
+	toene["laut_motte"] = _ton(0.9, func(t: float) -> float: return randf_range(-1, 1) * pow(absf(sin(TAU * 11.0 * t)), 6.0) * 0.5 * exp(-t) + sin(TAU * (2600.0 + 500.0 * sin(t * 60.0)) * t) * 0.12 * sin(PI * t / 0.9))
+	toene["laut_spinne"] = _mischen([_klackern(1.4, 24.0, 900.0, 0.5), _schmatzen(1.4, 14, 60.0, 200.0, 0.25)])
+	toene["biss"] = _mischen([_klackern(0.4, 90.0, 1300.0, 0.3), _schmatzen(0.45, 16, 180.0, 800.0, 0.5)])
+	toene["zack"] = _mischen([toene["zack"], _klackern(0.4, 160.0, 1100.0, 0.5), _schmatzen(0.6, 22, 120.0, 600.0, 0.6)])
+	toene["gefangen"] = _mischen([toene["gefangen"], _schmatzen(0.6, 26, 250.0, 1100.0, 0.25)])
+	toene["wolke"] = _mischen([toene["wolke"], _schmatzen(0.9, 20, 55.0, 160.0, 0.4)])
+	toene["gift"] = _mischen([toene["gift"], _schmatzen(0.5, 18, 300.0, 1400.0, 0.4)])
+	toene["schuss"] = _ton(0.35, func(t: float) -> float: return randf_range(-1, 1) * exp(-t * 16.0) + sin(TAU * (900.0 - 1500.0 * t) * t) * 0.4 * exp(-t * 9.0))
+	toene["absprung"] = _ton(0.6, func(t: float) -> float: return randf_range(-1, 1) * 0.5 * sin(PI * t / 0.6) * (0.3 + t) + sin(TAU * (90.0 + 260.0 * t) * t) * exp(-t * 6.0))
+	toene["rueckzug"] = _ton(0.45, func(t: float) -> float: return sin(TAU * (260.0 + 1900.0 * t) * t) * 0.5 * exp(-t * 3.0) + randf_range(-1, 1) * 0.4 * t * 2.0 * exp(-t * 2.0))
+	toene["landung"] = _mischen([_ton(0.5, func(t: float) -> float: return sin(TAU * (75.0 - 50.0 * t) * t) * exp(-t * 9.0)), _klackern(0.35, 120.0, 700.0, 0.2)])
+	toene["start"] = _melodie([392.0, 523.0, 659.0, 784.0], 0.12)
+	toene["gerettet"] = _melodie([523.0, 659.0, 784.0, 1047.0, 784.0, 1047.0], 0.14)
+	toene["schwarm"] = _melodie([392.0, 370.0, 349.0, 262.0], 0.2)
+	toene["summen"] = _schleife(0.2, func(t: float) -> float: return (fmod(t * 180.0, 1.0) - 0.5) * 0.7 + sin(TAU * 365.0 * t) * 0.15)
+	toene["krabbeln"] = _schleife(0.24, func(t: float) -> float: return randf_range(-1, 1) * exp(-fmod(t, 0.06) * 160.0) * 0.6)
+	toene["faden"] = _schleife(0.5, func(t: float) -> float: return randf_range(-0.35, 0.35) + sin(TAU * 220.0 * t) * 0.18)
+
+	for name_: String in toene.keys() + ["musik_menue", "musik_spiel"]:
+		var pfad := "res://toene/%s.mp3" % name_
+		if ResourceLoader.exists(pfad):
+			var s: AudioStreamMP3 = load(pfad)
+			s.loop = name_ in ["summen", "krabbeln", "faden"] or name_.begins_with("musik")
+			toene[name_] = s
+
+## Wechselt die Hintergrundmusik. Gibt es keine Datei, bleibt es still.
+func musik(was: String) -> void:
+	if was == _musik_name:
+		return
+	_musik_name = was
+	if _musik == null:
+		_musik = AudioStreamPlayer.new()
+		_musik.volume_db = -14.0
+		add_child(_musik)
+	_musik.stop()
+	if toene.has(was):
+		_musik.stream = toene[was]
+		_musik.play()
+
+func spiele(was: String, ort: Variant = null, laut := 0.0) -> void:
+	if not toene.has(was):
+		return
+	var p: Node
+	if ort is Vector3:
+		var p3 := AudioStreamPlayer3D.new()
+		p3.stream = toene[was]
+		p3.volume_db = laut
+		p3.unit_size = 4.0
+		add_child(p3)
+		p3.global_position = ort
+		p3.finished.connect(p3.queue_free)
+		p3.play()
+	else:
+		var p2 := AudioStreamPlayer.new()
+		p2.stream = toene[was]
+		p2.volume_db = laut - 6.0
+		add_child(p2)
+		p2.finished.connect(p2.queue_free)
+		p2.play()
+
+static func _ton(dauer: float, f: Callable) -> AudioStreamWAV:
+	var n := int(dauer * RATE)
+	var d := PackedByteArray()
+	d.resize(n * 2)
+	for i in n:
+		d.encode_s16(i * 2, int(clampf(f.call(float(i) / RATE), -1, 1) * 26000))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.data = d
+	return w
+
+static func _schleife(dauer: float, f: Callable) -> AudioStreamWAV:
+	var w := _ton(dauer, f)
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_end = int(dauer * RATE)
+	return w
+
+## Trockenes Klackern: viele kurze, harte Schläge auf einen hohlen Panzer.
+static func _klackern(dauer: float, dichte: float, ton: float, zischen: float) -> AudioStreamWAV:
+	var n := int(dauer * RATE)
+	var b := PackedFloat32Array()
+	b.resize(n)
+	var t := 0.0
+	while t < dauer * 0.92:
+		var f := ton * randf_range(0.7, 1.35)
+		var l := randf_range(0.4, 1.0) * sin(PI * clampf(t / dauer, 0.05, 1.0))
+		var s := int(t * RATE)
+		for i in mini(260, n - s):
+			var x := float(i) / RATE
+			b[s + i] += l * exp(-x * 520.0) * (sin(TAU * f * x) + 0.6 * sin(TAU * f * 1.73 * x))
+		t += randf_range(0.4, 1.7) / dichte
+	var alt := 0.0
+	for i in n:
+		var roh := randf_range(-1, 1)
+		b[i] += (roh - alt) * 0.5 * zischen * sin(PI * float(i) / n)
+		alt = roh
+	return _aus_puffer(b)
+
+## Nasses Schmatzen: platzende Blasen und schleimiges Rauschen.
+static func _schmatzen(dauer: float, blasen: int, tief: float, hoch: float, rauschen: float) -> AudioStreamWAV:
+	var n := int(dauer * RATE)
+	var b := PackedFloat32Array()
+	b.resize(n)
+	for k in blasen:
+		var s := int(randf() * dauer * 0.85 * RATE)
+		var f := lerpf(tief, hoch, pow(randf(), 2.0))
+		var lang := randf_range(0.02, 0.09)
+		var l := randf_range(0.3, 1.0)
+		for i in mini(int(lang * RATE), n - s):
+			var x := float(i) / RATE
+			b[s + i] += l * sin(TAU * (f * x + f * 9.0 * x * x)) * sin(PI * x / lang)
+	var tp := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var offen := 0.05 + 0.3 * pow(absf(sin(t * 17.0 + sin(t * 41.0) * 2.0)), 3.0)
+		tp += (randf_range(-1, 1) - tp) * offen
+		b[i] += tp * rauschen * 2.2 * sin(PI * t / dauer)
+	return _aus_puffer(b)
+
+static func _mischen(teile: Array) -> AudioStreamWAV:
+	var n := 0
+	for w: AudioStreamWAV in teile:
+		n = maxi(n, w.data.size() / 2)
+	var b := PackedFloat32Array()
+	b.resize(n)
+	for w: AudioStreamWAV in teile:
+		for i in w.data.size() / 2:
+			b[i] += w.data.decode_s16(i * 2) / 32768.0
+	return _aus_puffer(b)
+
+static func _aus_puffer(b: PackedFloat32Array) -> AudioStreamWAV:
+	var laut := 0.001
+	for x in b:
+		laut = maxf(laut, absf(x))
+	var d := PackedByteArray()
+	d.resize(b.size() * 2)
+	for i in b.size():
+		d.encode_s16(i * 2, int(b[i] / laut * 26000.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.data = d
+	return w
+
+static func _melodie(noten: Array, laenge: float) -> AudioStreamWAV:
+	return _ton(noten.size() * laenge + 0.3, func(t: float) -> float:
+		var i := mini(int(t / laenge), noten.size() - 1)
+		var lokal := t - i * laenge
+		return (sin(TAU * noten[i] * t) + signf(sin(TAU * noten[i] * t)) * 0.25) * 0.6 * exp(-lokal * 5.0))

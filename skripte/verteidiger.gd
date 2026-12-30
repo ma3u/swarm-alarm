@@ -1,0 +1,874 @@
+class_name Verteidiger
+extends Node3D
+## Läuft auf der Quest: Hände, Fähigkeiten, Spielregeln und Computer-Insekten.
+## Ohne Brille (am Mac) geht es zum Testen mit der Maus:
+## Der Stachel folgt der Maus, linke Taste = Start/Netzbeben, rechte Taste = Faden, F = Klebnetz,
+## W A S D = laufen, Leertaste = springen und zurückziehen.
+
+enum { WARTEN, SPIEL, ENDE }
+enum { FLIEGT, TOT, GEFANGEN }
+
+class Tier:
+	var nr := 0
+	var peer := 0                 # 0 = Computer
+	var titel := ""
+	var farbe := 0
+	var b := Bewegung.new()
+	var zustand := FLIEGT
+	var uhr := 0.0
+	var biss_pause := 0.0
+	var kann_pause := 0.0
+	var wirkt := 0.0
+	var zappeln := 0
+	var helfer_zeit := 0.0        # > 0: von einer Ameise gerufen
+	var schaden := 0.0
+	var flucht := 0.0
+	var ziel := Vector3.ZERO
+	var lieblings := 0            # Welchen Leckerbissen ein Computer-Insekt ansteuert
+	var laune := randf() * 10.0
+	var modell: InsektModell
+	var lenk := Vector2.ZERO
+
+var netz: Netz
+var klang: Klang
+var feld: Spielfeld
+var optionen := {}
+
+var tiere := {}                   # nr -> Tier
+var phase := WARTEN
+var zeit := 0.0
+var leben := Regeln.FUTTER_LEBEN
+var reste := Regeln.volles_futter()   # Was von jedem Leckerbissen übrig ist
+var erlegt := 0
+var gefangen := 0
+
+var _nr := 0
+var _xr := false
+var _rig: Node3D                  # Trägt Kopf und Hände. Wer ihn bewegt, bewegt die Spinne.
+var _kopf: Camera3D
+var _lauf := Vector2.ZERO         # Wunschrichtung im Netz (x, z)
+var _springt := false
+var _sprung_uhr := 0.0
+var _sprung_dauer := 1.0
+var _sprung_hoehe := 0.0
+var _sprung_von := Vector3.ZERO
+var _sprung_nach := Vector3.ZERO
+var _sprung_pause := 0.0
+var _seil_uhr := 0.0              # > 0: Der Sicherheitsfaden hängt noch am Absprungort
+var _seil_start := Vector3.ZERO   # Dorthin geht es zurück (Lage des Rigs)
+var _anker := Vector3.ZERO        # Dort klebt der Sicherheitsfaden im Netz
+var _faden_ende := Vector3.ZERO
+var _faden_lang := 0.0
+var _faden_opfer := -1            # Dieses Tier klebt am Faden
+var _drehen_bereit := true
+var _blende: ShaderMaterial
+var _stachel_alt := Vector3.ZERO
+var _rechts: Node3D
+var _links: Node3D
+var _kralle: Node3D
+var _druese: Node3D
+var _tafel: Label3D
+var _r_info: Label3D
+var _l_info: Label3D
+var _faden_ton: AudioStreamPlayer
+var _kopf_alt := Vector3.ZERO
+var _schlag_tempo := 0.0
+var _faden_rest := Regeln.FADEN_DAUER
+var _faden_leer := false
+var _faden_an := false
+var _beben_pause := 0.0
+var _klebnetz_pause := 0.0
+var _klebnetz := 0.0
+var _vergiftet := 0.0
+var _ende_uhr := 0.0
+var _sende_uhr := 0.0
+var _knopf_alt := {}
+var _adresse := ""
+var spinne: Riesenspinne
+var _demo: Demo
+var _auto_knopf := {}
+var _auto_uhr := 0.0
+var _schlag := 0.0
+var _schlag_ziel := -1
+var _faden_ziel := -1
+
+func _ready() -> void:
+	_rig_bauen()
+	var f := netz.gastgeber_starten()
+	if f != OK:
+		push_error("Netzwerk ließ sich nicht starten: %s" % error_string(f))
+	netz.angemeldet.connect(_neuer_spieler)
+	netz.abgemeldet.connect(_spieler_weg)
+	netz.lage_erhalten.connect(_lage)
+	netz.faehigkeit_erhalten.connect(func(p: int) -> void: _faehigkeit(_von_peer(p)))
+	netz.zappeln_erhalten.connect(_zappeln)
+	_adresse = Netz.eigene_adresse()
+	if optionen.has("demo"):
+		seed(int(optionen.get("saat", "3")))
+		_demo = Demo.new()
+		add_child(_demo)
+		_demo.beginnen(self, optionen["demo"])
+	else:
+		_auffuellen()
+	print("GASTGEBER bereit auf ", _adresse, " XR=", _xr)
+
+func _rig_bauen() -> void:
+	var xr := XRServer.find_interface("OpenXR")
+	_xr = xr != null and xr.is_initialized()
+	_kralle = Werkzeuge.kralle()
+	_druese = Werkzeuge.druese()
+	if _xr:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		get_viewport().use_xr = true
+		var ursprung := XROrigin3D.new()
+		add_child(ursprung)
+		_rig = ursprung
+		_kopf = XRCamera3D.new()
+		ursprung.add_child(_kopf)
+		_rechts = _hand(ursprung, "right_hand", "grip")
+		_links = _hand(ursprung, "left_hand", "aim")
+	else:
+		_rig = Node3D.new()
+		add_child(_rig)
+		_kopf = Camera3D.new()
+		_kopf.position = Vector3(0, 1.65, 0.25)
+		_kopf.rotation.x = -0.42
+		_kopf.fov = 80
+		_rig.add_child(_kopf)
+		_rechts = Node3D.new()
+		_links = Node3D.new()
+		_rig.add_child(_rechts)
+		_rig.add_child(_links)
+		_rechts.position = Vector3(0.3, 1.2, -0.3)
+		_links.position = Vector3(-0.3, 1.2, -0.3)
+	_kopf.near = 0.05
+	_kopf.far = 40.0
+	if _xr or optionen.has("blende"):
+		_blende_bauen()
+	_rechts.add_child(_kralle)
+	_links.add_child(_druese)
+	spinne = Riesenspinne.new().bauen(true)
+	add_child(spinne)
+	_r_info = Formen.schild(_rechts, "", Vector3(0, 0.06, 0.05), 0.02, Color("ffd98a"))
+	_l_info = Formen.schild(_links, "", Vector3(0, 0.2, 0.03), 0.02, Color("8ff0ff"))
+	_tafel = Formen.schild(self, "", Vector3(0, 2.0, -5.2), 0.26, Color.WHITE, false)
+	_tafel.line_spacing = 6
+	_faden_ton = AudioStreamPlayer.new()
+	_faden_ton.stream = Klang.toene["faden"]
+	_faden_ton.volume_db = -14
+	add_child(_faden_ton)
+
+## Dunkler Rand beim Laufen und Springen. Er hilft gegen Schwindel in der Brille.
+func _blende_bauen() -> void:
+	_blende = ShaderMaterial.new()
+	_blende.shader = Shader.new()
+	_blende.shader.code = "
+shader_type spatial;
+render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, fog_disabled;
+uniform float staerke = 0.0;
+void vertex() { POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0); }
+void fragment() {
+	float r = length(UV - vec2(0.5)) * 2.0;
+	ALBEDO = vec3(0.0);
+	ALPHA = smoothstep(1.0 - 0.3 * staerke, 1.5 - 0.35 * staerke, r) * staerke;
+}
+"
+	_blende.render_priority = 100
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	var m := Formen.teil(_kopf, q, _blende, Vector3(0, 0, -1))
+	m.extra_cull_margin = 1000.0
+
+func _hand(ursprung: Node3D, tracker: String, pose: String) -> XRController3D:
+	var c := XRController3D.new()
+	c.tracker = tracker
+	c.pose = pose
+	ursprung.add_child(c)
+	return c
+
+# ---------- Eingabe ----------
+func _knopf(was: String) -> bool:
+	if optionen.has("auto") or optionen.has("demo"):
+		return _auto_knopf.get(was, false)
+	if not _xr:
+		match was:
+			"beben": return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+			"faden": return Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+			"klebnetz": return Input.is_key_pressed(KEY_F)
+			"sprung": return Input.is_key_pressed(KEY_SPACE)
+		return false
+	var r := _rechts as XRController3D
+	var l := _links as XRController3D
+	match was:
+		"beben": return r.get_float("trigger") > 0.6
+		"faden": return l.get_float("trigger") > 0.4
+		"klebnetz": return l.is_button_pressed("ax_button")
+		"sprung": return r.is_button_pressed("ax_button")
+	return false
+
+func _neu_gedrueckt(was: String) -> bool:
+	var jetzt := _knopf(was)
+	var neu: bool = jetzt and not _knopf_alt.get(was, false)
+	_knopf_alt[was] = jetzt
+	return neu
+
+# ---------- Die Spinne im Netz: laufen, springen, zurückziehen ----------
+func _blick_yaw() -> float:
+	var v := -_kopf.global_basis.z
+	if Vector2(v.x, v.z).length() < 0.25:          # Blick fast senkrecht: nach der Oberkante des Kopfes richten
+		v = _kopf.global_basis.y * (1.0 if v.y < 0.0 else -1.0)
+	return atan2(-v.x, -v.z)
+
+func _stick() -> Vector2:
+	if optionen.has("auto") or optionen.has("demo"):
+		return Vector2.ZERO
+	if not _xr:
+		return Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), float(Input.is_key_pressed(KEY_W)) - float(Input.is_key_pressed(KEY_S)))
+	var v := (_links as XRController3D).get_vector2("primary")
+	return v if v.length() > 0.15 else Vector2.ZERO
+
+func _spinne_bewegen(dt: float) -> void:
+	_sprung_pause = maxf(0.0, _sprung_pause - dt)
+	_seil_uhr = maxf(0.0, _seil_uhr - dt)
+	if _xr:
+		var x := (_rechts as XRController3D).get_vector2("primary").x
+		if absf(x) > 0.7 and _drehen_bereit:
+			_drehen_bereit = false
+			var um := _kopf.global_position
+			_rig.rotate_y(-signf(x) * deg_to_rad(30.0))
+			var neu := _kopf.global_position
+			_rig.global_position += Vector3(um.x - neu.x, 0, um.z - neu.z)
+		elif absf(x) < 0.4:
+			_drehen_bereit = true
+	if _neu_gedrueckt("sprung") and phase != ENDE:
+		_sprung_knopf(_sprung_ziel())
+	var schnell := 0.0
+	if _springt:
+		_sprung_uhr += dt
+		var q := clampf(_sprung_uhr / _sprung_dauer, 0, 1)
+		_rig.position = _sprung_von.lerp(_sprung_nach, q) + Vector3(0, sin(PI * q) * _sprung_hoehe, 0)
+		schnell = 1.0
+		if q >= 1.0:
+			_springt = false
+			_landen()
+	else:
+		var s := _stick()
+		var v := Vector3(s.x, 0, -s.y).rotated(Vector3.UP, _blick_yaw()) + Vector3(_lauf.x, 0, _lauf.y)
+		v = v.limit_length(1.0) * Regeln.LAUF_TEMPO
+		_rig.position += v * dt
+		schnell = 0.75 * v.length() / Regeln.LAUF_TEMPO
+		# Nicht über den Rand des Netzes hinaus
+		var k := Vector2(_kopf.global_position.x, _kopf.global_position.z)
+		if k.length() > Regeln.SPINNE_RADIUS:
+			var zu_weit := k - k.normalized() * Regeln.SPINNE_RADIUS
+			_rig.position -= Vector3(zu_weit.x, 0, zu_weit.y)
+	if _blende:
+		var alt: float = _blende.get_shader_parameter("staerke") if _blende.get_shader_parameter("staerke") != null else 0.0
+		_blende.set_shader_parameter("staerke", lerpf(alt, schnell, 1.0 - exp(-8.0 * dt)))
+	var bauch := _kopf.global_position + Vector3(0, -0.55, 0) + Basis(Vector3.UP, _blick_yaw()) * Vector3(0, 0, 0.25)
+	feld.linie("seil", _seil_uhr > 0.0, bauch, _anker, 0.005)
+
+## Man springt dorthin, wo man hinschaut.
+func _sprung_ziel() -> Vector3:
+	var k := _kopf.global_position
+	var v := -_kopf.global_basis.z
+	var weit := Regeln.SPINNE_SPRUNG
+	if v.y < -0.1:
+		weit = clampf((k.y - Regeln.BODEN) / -v.y * Vector2(v.x, v.z).length(), 1.2, Regeln.SPINNE_SPRUNG)
+	return k + Basis(Vector3.UP, _blick_yaw()) * Vector3(0, 0, -weit)
+
+## Erster Druck: großer Sprung. Zweiter Druck: Der Sicherheitsfaden reißt die Spinne zurück.
+func _sprung_knopf(ziel: Vector3) -> void:
+	if _seil_uhr > 0.0:
+		_seil_uhr = 0.6
+		var weg := _rig.position.distance_to(_seil_start)
+		_abheben(_seil_start, 0.18 + weg * 0.06, 0.25)
+		_effekt("rueckzug", {"pos": _kopf.global_position})
+	elif _sprung_pause <= 0.0 and not _springt:
+		var k := _kopf.global_position
+		var z := Vector2(ziel.x, ziel.z).limit_length(Regeln.SPINNE_RADIUS)
+		_sprung_pause = Regeln.SPINNE_SPRUNG_PAUSE
+		_seil_uhr = Regeln.SEIL_DAUER
+		_seil_start = _rig.position
+		_anker = Vector3(k.x, Regeln.BODEN, k.z)
+		_abheben(_rig.position + Vector3(z.x - k.x, 0, z.y - k.z), Regeln.SPINNE_FLUGZEIT, Regeln.SPINNE_HOEHE)
+		_effekt("absprung", {"pos": _anker})
+	_brummen(_rechts, 0.6, 0.1)
+
+func _abheben(nach: Vector3, dauer: float, hoch: float) -> void:
+	_springt = true
+	_sprung_uhr = 0.0
+	_sprung_dauer = dauer
+	_sprung_hoehe = hoch
+	_sprung_von = _rig.position
+	_sprung_nach = Vector3(nach.x, 0, nach.z)
+
+## Beim Aufkommen wippt das Netz und wirft Insekten in der Nähe weg.
+func _landen() -> void:
+	var ort := Vector3(_kopf.global_position.x, Regeln.BODEN, _kopf.global_position.z)
+	for t: Tier in tiere.values():
+		var d := t.b.pos - ort
+		if t.zustand == FLIEGT and d.length() < 1.1:
+			_stoss(t, Vector3(d.x, 0, d.z).normalized() * 4.0 + Vector3(0, 1.8, 0))
+	_effekt("landung", {"pos": ort})
+	_brummen(_rechts, 0.8, 0.15)
+	_brummen(_links, 0.8, 0.15)
+
+func _brummen(hand: Node3D, staerke: float, dauer: float) -> void:
+	if hand is XRController3D:
+		hand.trigger_haptic_pulse("haptic", 0.0, staerke, dauer, 0.0)
+
+func _maus_haende() -> void:
+	if optionen.has("auto") or optionen.has("demo"):
+		_auto_verteidigen()
+		return
+	var m := get_viewport().get_mouse_position()
+	var ziel := _kopf.project_position(m, 1.35)
+	_rechts.global_position = ziel + Vector3(0.05, -0.1, 0.38)
+	_rechts.rotation = Vector3(0.2, 0.1, 0)
+	_links.look_at(_kopf.project_position(m, 3.0))
+
+func _auto_ziel(weit: float) -> Tier:
+	var nah: Tier = null
+	var best := weit
+	var k := _kopf.global_position
+	var mitte := Vector3(k.x, 0.95, k.z)
+	for t: Tier in tiere.values():
+		var d := t.b.pos.distance_to(mitte)
+		if t.zustand == FLIEGT and d < best and not (_demo and _demo.held == t and _demo.uhr < 7.5):
+			best = d
+			nah = t
+	return nah
+
+## Vorführung und Test: Die Riesenspinne spielt selbst.
+func _auto_verteidigen() -> void:
+	var dt := minf(get_process_delta_time(), 0.05)
+	_auto_uhr += dt
+	var g := Basis(Vector3.UP, _blick_yaw())
+	var kopf := _kopf.global_position
+	var schulter := kopf + g * Vector3(0.24, -0.3, 0.05)
+	var wunsch := Transform3D(g * Basis.from_euler(Vector3(0.55, -0.15 + sin(_auto_uhr * 1.7) * 0.1, -0.2)), kopf + g * Vector3(0.34, -0.42 + sin(_auto_uhr * 2.1) * 0.02, -0.38))
+	# Laufen: dem nächsten Insekt entgegen, aber beim Futter bleiben
+	var nah := _auto_ziel(9.0)
+	_lauf = Vector2.ZERO
+	if nah and not _springt and _seil_uhr <= 0.0:
+		var hin := Vector2(nah.b.pos.x - kopf.x, nah.b.pos.z - kopf.z)
+		var platz := (Vector2(kopf.x, kopf.z) + hin.normalized() * maxf(0.0, hin.length() - 0.65)).limit_length(1.9)
+		_lauf = ((platz - Vector2(kopf.x, kopf.z)) * 1.5).limit_length(0.8)
+	var springen := false
+	if phase == SPIEL and _auto_uhr > 2.6 and fmod(_auto_uhr, 0.4) < 0.2:
+		if _seil_uhr > 0.0:
+			springen = not _springt and _seil_uhr < Regeln.SEIL_DAUER - 2.0 and _seil_uhr > 1.0
+		elif _sprung_pause <= 0.0 and nah:
+			springen = nah.b.pos.distance_to(kopf) > 1.9
+	if not optionen.has("auto") and _demo and _demo.held and _demo.uhr < 1.5:
+		springen = false
+	# Zeigt dem Sprung sein Ziel
+	if springen and nah and _seil_uhr <= 0.0 and not _knopf_alt.get("sprung", false):
+		_knopf_alt["sprung"] = true
+		var d := Vector3(nah.b.pos.x - kopf.x, 0, nah.b.pos.z - kopf.z)
+		_sprung_knopf(kopf + d.normalized() * clampf(d.length() - 0.5, 1.2, Regeln.SPINNE_SPRUNG))
+	_schlag -= dt
+	if _schlag <= -0.45:
+		var t := _auto_ziel(1.05)
+		if t:
+			_schlag = 0.42
+			_schlag_ziel = t.nr
+	var weich := 9.0
+	if _schlag > -0.12 and tiere.has(_schlag_ziel):
+		var p: Vector3 = tiere[_schlag_ziel].b.pos
+		var dir := (p - schulter).normalized()
+		var bas := Basis.looking_at(dir)
+		# Ausholen, dann nach vorn zustechen
+		var tief := -0.3 if _schlag > 0.16 else lerpf(0.2, -0.3, clampf((_schlag + 0.12) / 0.28, 0, 1))
+		var ort := schulter + dir * clampf(schulter.distance_to(p) - 0.5 + tief, 0.02, 0.8) + bas.y * 0.06
+		wunsch = Transform3D(bas * Basis.from_euler(Vector3(-0.1, 0, 0)), ort)
+		weich = 14.0 if _schlag > 0.16 else 45.0
+	_rechts.global_transform = _rechts.global_transform.orthonormalized().interpolate_with(wunsch, 1.0 - exp(-weich * dt))
+	# Linke Hand: Faden auf ein Tier in mittlerer Entfernung
+	var takt := fmod(_auto_uhr, 4.5)
+	var opfer: Tier = null
+	for t: Tier in tiere.values():
+		var d := t.b.pos - kopf
+		if t.zustand == FLIEGT and d.length() > 1.2 and d.length() < 4.2 and (g.inverse() * d).z < -0.4 and t.nr != _schlag_ziel and not (_demo and _demo.held == t and _demo.uhr < 7.5):
+			if opfer == null or t.nr == _faden_ziel:
+				opfer = t
+	_faden_ziel = opfer.nr if opfer else -1
+	var l_ort := kopf + g * Vector3(-0.3, -0.38, -0.42)
+	var l_blick := opfer.b.pos if opfer else l_ort + g * Vector3(0.1, -0.12, -1)
+	var l_wunsch := Transform3D(Basis.looking_at(l_blick - l_ort), l_ort)
+	_links.global_transform = _links.global_transform.orthonormalized().interpolate_with(l_wunsch, 1.0 - exp(-9.0 * dt))
+	_auto_knopf = {
+		"faden": opfer != null and takt > 0.8 and takt < 3.4,
+		"beben": phase != ENDE and _auto_uhr > 9.0 and _beben_pause <= 0.0 and fmod(_auto_uhr, 0.4) < 0.2,
+		"klebnetz": _auto_uhr > 7.0 and _klebnetz_pause <= 0.0,
+		"sprung": springen,
+	}
+	if phase == WARTEN:
+		_auto_knopf["beben"] = _auto_uhr > 5.6 and fmod(_auto_uhr, 0.4) < 0.2
+
+# ---------- Spieler und Schwarm ----------
+func _von_peer(p: int) -> Tier:
+	for t: Tier in tiere.values():
+		if t.peer == p and p != 0:
+			return t
+	return null
+
+func _neues_tier(art: String, titel: String, peer: int, farbe: int) -> Tier:
+	var t := Tier.new()
+	_nr += 1
+	t.nr = _nr
+	t.peer = peer
+	t.titel = titel
+	t.farbe = farbe
+	t.b.art = art
+	tiere[t.nr] = t
+	_an_rand(t)
+	return t
+
+func _modell_dazu(t: Tier) -> void:
+	t.modell = InsektModell.new().bauen(t.b.art, Regeln.FARBEN[t.farbe], t.titel, 0.6 if t.helfer_zeit > 0.0 else 1.0)
+	add_child(t.modell)
+	t.modell.ton_an()
+	t.modell.setze(t.b.pos, t.b.yaw, 0.0, true)
+
+func _neuer_spieler(peer: int, titel: String, art: String) -> void:
+	var t := _von_peer(peer)
+	if t:
+		_entfernen(t)
+	var belegt := []
+	for x: Tier in tiere.values():
+		if x.peer != 0:
+			belegt.append(x.farbe)
+	var farbe := 0
+	while belegt.has(farbe) and farbe < Regeln.FARBEN.size() - 1:
+		farbe += 1
+	t = _neues_tier(art, titel if titel != "" else Regeln.ARTEN[art]["titel"], peer, farbe)
+	_modell_dazu(t)
+	_auffuellen()
+	netz.ereignis.rpc_id(peer, "du", {"nr": t.nr, "pos": t.b.pos, "yaw": t.b.yaw})
+	klang.spiele("ruf")
+	print("DABEI ", t.titel, " als ", art)
+
+func _spieler_weg(peer: int) -> void:
+	var t := _von_peer(peer)
+	if t:
+		print("WEG ", t.titel)
+		_entfernen(t)
+		_auffuellen()
+
+func _entfernen(t: Tier) -> void:
+	tiere.erase(t.nr)
+	if t.modell:
+		t.modell.queue_free()
+
+## Füllt den Schwarm mit Computer-Insekten auf oder schickt überzählige weg.
+func _auffuellen() -> void:
+	var echte := 0
+	var computer: Array[Tier] = []
+	for t: Tier in tiere.values():
+		if t.peer != 0:
+			echte += 1
+		elif t.helfer_zeit <= 0.0:
+			computer.append(t)
+	var soll := maxi(0, Regeln.SCHWARM_GROESSE - echte)
+	while computer.size() > soll:
+		_entfernen(computer.pop_back())
+	while computer.size() < soll:
+		var t := _neues_tier(Regeln.REIHENFOLGE[_nr % Regeln.REIHENFOLGE.size()], "", 0, 7)
+		_modell_dazu(t)
+		computer.append(t)
+	_liste_senden()
+
+func _liste_senden() -> void:
+	var l := {}
+	for t: Tier in tiere.values():
+		l[t.nr] = [t.titel, t.b.art, t.farbe, t.helfer_zeit > 0.0]
+	netz.ereignis.rpc("liste", l)
+
+func _an_rand(t: Tier) -> void:
+	var a := randf() * TAU
+	var r := Regeln.FELD_RADIUS - 0.6
+	t.b.pos = Vector3(sin(a) * r, Regeln.BODEN + (1.0 if t.b.fliegt() else 0.07), -cos(a) * r)
+	t.lieblings = randi() % Regeln.FUTTER.size()
+	var hin := Regeln.futter_ort(t.lieblings) - t.b.pos
+	t.b.yaw = atan2(-hin.x, -hin.z)
+	t.b.impuls = Vector3.ZERO
+	t.b.steigen = 0.0
+	t.biss_pause = 0.5
+	t.flucht = 0.0
+
+func _lage(peer: int, pos: Vector3, yaw: float, pitch: float) -> void:
+	var t := _von_peer(peer)
+	if t and t.zustand == FLIEGT:
+		t.b.pos = pos
+		t.b.yaw = yaw
+		t.b.pitch = pitch
+		t.b._grenzen()
+
+func _an(t: Tier, was: String, daten := {}) -> void:
+	if t.peer != 0:
+		netz.ereignis.rpc_id(t.peer, was, daten)
+
+## Effekt auf allen Geräten zeigen.
+func _effekt(was: String, daten: Dictionary) -> void:
+	Effekte.zeigen(was, daten, feld, klang)
+	netz.ereignis.rpc(was, daten)
+
+func _stoss(t: Tier, v: Vector3) -> void:
+	if t.peer == 0:
+		t.b.stossen(v)
+	else:
+		_an(t, "stoss", {"v": v})
+
+# ---------- Fähigkeiten der Tiere ----------
+func _faehigkeit(t: Tier) -> void:
+	if t == null or t.zustand != FLIEGT or t.kann_pause > 0.0 or t.helfer_zeit > 0.0:
+		return
+	var a: Dictionary = Regeln.ARTEN[t.b.art]
+	t.kann_pause = a["kann_pause"]
+	t.wirkt = a["kann_dauer"]
+	match t.b.art:
+		"ameise":
+			for i in Regeln.HELFER_ANZAHL:
+				var h := _neues_tier("ameise", "", 0, t.farbe)
+				h.helfer_zeit = Regeln.HELFER_DAUER
+				h.b.pos = t.b.pos + Vector3(0.35 if i % 2 == 0 else -0.35, 0, 0.2)
+				h.b.yaw = t.b.yaw
+				_modell_dazu(h)
+			_liste_senden()
+			_effekt("ruf", {"pos": t.b.pos, "farbe": t.farbe})
+		"hundertfuesser":
+			var kopf := _kralle.to_global(Werkzeuge.KOPF)
+			var trifft := t.b.pos.distance_to(kopf) < Regeln.GIFT_WEITE
+			var ende := kopf if trifft else t.b.pos + t.b.vorne() * Regeln.GIFT_WEITE
+			if trifft:
+				_vergiftet = Regeln.GIFT_DAUER
+				_brummen(_rechts, 0.8, 0.4)
+			_effekt("gift", {"von": t.b.pos + Vector3(0, 0.1, 0), "nach": ende})
+		"wanze":
+			_effekt("wolke", {"pos": t.b.pos + Vector3(0, 0.15, 0)})
+		"heuschrecke":
+			if t.peer == 0:
+				t.b.springen()
+			_effekt("sprung", {"pos": t.b.pos})
+		"motte":
+			_effekt("tarnung", {"pos": t.b.pos})
+		"wespe":
+			_effekt("sturz", {"pos": t.b.pos, "farbe": t.farbe})
+
+func _zappeln(peer: int) -> void:
+	var t := _von_peer(peer)
+	if t and t.zustand == GEFANGEN:
+		t.zappeln += 1
+		_brummen(_links, 0.4, 0.05)
+		if t.zappeln >= Regeln.ZAPPELN_NOETIG:
+			_befreien(t)
+
+func _befreien(t: Tier) -> void:
+	t.zustand = FLIEGT
+	t.biss_pause = 0.8
+	var weg := -_druese.global_basis.z
+	t.b.pos = _druese.to_global(Werkzeuge.DUESE) + weg * 0.3
+	_an(t, "befreit", {"pos": t.b.pos, "yaw": atan2(-weg.x, -weg.z), "v": weg * 5.0 + Vector3(0, 2, 0)})
+	_effekt("frei", {"pos": t.b.pos, "farbe": t.farbe})
+
+func _erledigt(t: Tier) -> void:
+	if t.helfer_zeit > 0.0:
+		_entfernen(t)
+		_liste_senden()
+		return
+	t.zustand = TOT
+	t.uhr = Regeln.NEUSTART_ZEIT
+	_an(t, "tot", {"zeit": Regeln.NEUSTART_ZEIT})
+
+# ---------- Spielablauf ----------
+func _start() -> void:
+	phase = SPIEL
+	zeit = Regeln.RUNDEN_DAUER
+	leben = Regeln.FUTTER_LEBEN
+	reste = Regeln.volles_futter()
+	erlegt = 0
+	gefangen = 0
+	_beben_pause = 0.0
+	_klebnetz_pause = 0.0
+	_sprung_pause = 0.0
+	_seil_uhr = 0.0
+	for t: Tier in tiere.values():
+		t.schaden = 0.0
+		t.kann_pause = 0.0
+		t.zustand = FLIEGT
+		_an_rand(t)
+		_an(t, "lebt", {"pos": t.b.pos, "yaw": t.b.yaw})
+	_effekt("start", {})
+	print("START")
+
+func _ende() -> void:
+	phase = ENDE
+	_ende_uhr = 2.5
+	var bester := ""
+	var best := 0.0
+	for t: Tier in tiere.values():
+		if t.schaden > best and t.titel != "":
+			best = t.schaden
+			bester = t.titel
+	_effekt("ende", {"gerettet": leben > 0.0, "bester": bester, "schaden": best, "erlegt": erlegt, "gefangen": gefangen})
+	_tafel_ende = ("DAS FUTTER IST GERETTET!" if leben > 0.0 else "DER SCHWARM IST SATT!") + "\n%d erlegt, %d eingesponnen" % [erlegt, gefangen] + ("\nGrößter Vielfraß: %s" % bester if bester != "" else "")
+	print("ENDE leben=", leben, " erlegt=", erlegt, " gefangen=", gefangen, " bester=", bester)
+
+var _tafel_ende := ""
+
+func _process(dt: float) -> void:
+	dt = minf(dt, 0.05)
+	if not _xr:
+		_maus_haende()
+	_beben_pause = maxf(0.0, _beben_pause - dt)
+	_klebnetz_pause = maxf(0.0, _klebnetz_pause - dt)
+	_klebnetz = maxf(0.0, _klebnetz - dt)
+	_vergiftet = maxf(0.0, _vergiftet - dt)
+	_ende_uhr = maxf(0.0, _ende_uhr - dt)
+	var druck := _neu_gedrueckt("beben")
+	if phase != SPIEL:
+		if druck and _ende_uhr <= 0.0:
+			_start()
+	else:
+		if druck:
+			_beben()
+		if _neu_gedrueckt("klebnetz"):
+			_klebnetz_an()
+		zeit -= dt
+		if zeit <= 0.0 or leben <= 0.0:
+			zeit = maxf(0.0, zeit)
+			_ende()
+	_spinne_bewegen(dt)
+	spinne.setze(_kopf.global_transform, _rechts.global_transform, _links.global_transform)
+	_faden_ziehen(dt)
+	for t: Tier in tiere.values():
+		_tier_schritt(t, dt)
+	_krallen_schlag(dt)
+	feld.futter_zeigen(reste)
+	klang.musik("musik_spiel" if phase == SPIEL else "musik_menue")
+	_anzeigen()
+	_sende_uhr -= dt
+	if _sende_uhr <= 0.0:
+		_sende_uhr = 1.0 / 30.0
+		_welt_senden()
+
+func _beben() -> void:
+	if _beben_pause > 0.0:
+		return
+	_beben_pause = Regeln.BEBEN_PAUSE
+	var mitte := Vector3(_kopf.global_position.x, Regeln.BODEN + 0.3, _kopf.global_position.z)
+	for t: Tier in tiere.values():
+		var d := t.b.pos - mitte
+		if t.zustand == FLIEGT and d.length() < Regeln.BEBEN_WEITE:
+			var weg := Vector3(d.x, 0, d.z).normalized()
+			_stoss(t, weg * Regeln.BEBEN_KRAFT + Vector3(0, 2.6, 0))
+			t.biss_pause = maxf(t.biss_pause, 0.6)
+	_effekt("beben", {"pos": mitte})
+	_brummen(_rechts, 1.0, 0.25)
+	_brummen(_links, 1.0, 0.25)
+
+func _klebnetz_an() -> void:
+	if _klebnetz_pause > 0.0:
+		return
+	_klebnetz_pause = Regeln.KLEBNETZ_PAUSE
+	_klebnetz = Regeln.KLEBNETZ_DAUER
+	_effekt("klebnetz", {"pos": Vector3(0, Regeln.BODEN + 0.02, 0)})
+	_brummen(_links, 0.6, 0.3)
+
+func _faden_ziehen(dt: float) -> void:
+	var will := _knopf("faden")
+	if _faden_leer and (not will or _faden_rest > 1.5):
+		_faden_leer = _faden_rest < 0.4
+	_faden_an = will and not _faden_leer and _faden_rest > 0.0
+	if _faden_an:
+		_faden_rest -= dt
+		if _faden_rest <= 0.0:
+			_faden_leer = true
+	else:
+		_faden_rest = minf(Regeln.FADEN_DAUER, _faden_rest + dt * Regeln.FADEN_DAUER / Regeln.FADEN_LADEN)
+	_druese.get_node("Kokon").visible = tiere.values().any(func(t: Tier) -> bool: return t.zustand == GEFANGEN)
+	if _faden_ton.playing != _faden_an:
+		_faden_ton.playing = _faden_an
+	var duese := _druese.to_global(Werkzeuge.DUESE)
+	if not _faden_an:
+		_faden_opfer = -1
+		_faden_lang = 0.0
+		_faden_ende = duese
+		feld.linie("faden", false, duese, duese, 0.006)
+		return
+	var richtung := -_druese.global_basis.z
+	if _faden_lang == 0.0:
+		_effekt("schuss", {"pos": duese})
+	_faden_lang = minf(_faden_lang + dt * 16.0, Regeln.FADEN_WEITE)     # Der Faden schießt hinaus
+	# Klebt schon etwas? Sonst das Tier suchen, auf das der Faden am besten zielt.
+	var t: Tier = tiere.get(_faden_opfer)
+	if t == null or not _faden_haelt(t) or t.b.pos.distance_to(duese) > Regeln.FADEN_WEITE + 0.8:
+		t = null
+		var best := deg_to_rad(Regeln.FADEN_WINKEL)
+		for x: Tier in tiere.values():
+			var w := richtung.angle_to(x.b.pos - duese)
+			if _faden_haelt(x) and x.b.pos.distance_to(duese) < _faden_lang + 0.2 and w < best:
+				best = w
+				t = x
+		if t:
+			_effekt("klebt", {"pos": t.b.pos})
+			_brummen(_links, 0.7, 0.1)
+	_faden_opfer = t.nr if t else -1
+	if t == null:
+		_faden_ende = duese + richtung * _faden_lang + Vector3(0, -0.02 * _faden_lang * _faden_lang, 0)
+		feld.linie("faden", true, duese, _faden_ende, 0.006)
+		return
+	_brummen(_links, 0.2, 0.05)
+	_faden_ende = t.b.pos
+	feld.linie("faden", true, duese, _faden_ende, 0.006)
+	var d := t.b.pos - duese
+	if d.length() < 0.3:
+		_faden_opfer = -1
+		gefangen += 1
+		if t.helfer_zeit > 0.0:
+			_effekt("zack", {"pos": t.b.pos, "farbe": t.farbe})
+			_erledigt(t)
+			return
+		t.zustand = GEFANGEN
+		t.zappeln = 0
+		t.uhr = Regeln.GEFANGEN_MAX if t.peer != 0 else 2.5
+		_an(t, "gefangen", {})
+		_effekt("schnapp", {"pos": t.b.pos, "farbe": t.farbe})
+		_brummen(_links, 1.0, 0.2)
+	else:
+		var zug := -d.normalized() * Regeln.FADEN_KRAFT
+		if t.peer == 0:
+			t.b.pos += zug * dt
+		else:
+			netz.zug.rpc_id(t.peer, zug)
+
+func _faden_haelt(t: Tier) -> bool:
+	return t.zustand == FLIEGT and not feld.in_wolke(t.b.pos) and not (_demo and _demo.held == t and _demo.uhr < 7.5)
+
+func _krallen_schlag(dt: float) -> void:
+	var kopf := _kralle.to_global(Werkzeuge.KOPF)
+	# Beim Laufen zählt nur die Hand, im Sprung auch der Schwung des ganzen Körpers.
+	var in_hand := _rig.to_local(kopf)
+	var tempo := (kopf.distance_to(_kopf_alt) if _springt else in_hand.distance_to(_stachel_alt)) / maxf(dt, 0.001)
+	_stachel_alt = in_hand
+	_schlag_tempo = lerpf(_schlag_tempo, tempo, 0.5)
+	if _vergiftet <= 0.0 and _schlag_tempo > Regeln.KRALLE_TEMPO:
+		for t: Tier in tiere.values():
+			if t.zustand != FLIEGT or (_demo and _demo.held == t and _demo.uhr < 7.5):
+				continue
+			var nah := Geometry3D.get_closest_point_to_segment(t.b.pos, _kopf_alt, kopf)
+			if nah.distance_to(t.b.pos) < Regeln.KRALLE_RADIUS:
+				erlegt += 1
+				_effekt("zack", {"pos": t.b.pos, "farbe": t.farbe})
+				_brummen(_rechts, 1.0, 0.15)
+				_erledigt(t)
+	_kopf_alt = kopf
+	_kralle.get_node("Vergiftet").visible = _vergiftet > 0.0
+	_kralle.get_node("Scharf").visible = _vergiftet <= 0.0
+
+func _tier_schritt(t: Tier, dt: float) -> void:
+	t.biss_pause = maxf(0.0, t.biss_pause - dt)
+	t.kann_pause = maxf(0.0, t.kann_pause - dt)
+	t.wirkt = maxf(0.0, t.wirkt - dt)
+	if t.helfer_zeit > 0.0:
+		t.helfer_zeit -= dt
+		if t.helfer_zeit <= 0.0:
+			_entfernen(t)
+			_liste_senden()
+			return
+	match t.zustand:
+		TOT:
+			t.uhr -= dt
+			if t.uhr <= 0.0:
+				t.zustand = FLIEGT
+				_an_rand(t)
+				_an(t, "lebt", {"pos": t.b.pos, "yaw": t.b.yaw})
+				t.modell.setze(t.b.pos, t.b.yaw, 0.0, true)
+		GEFANGEN:
+			t.uhr -= dt
+			t.b.pos = _druese.to_global(Vector3(0, 0.08, -0.02))
+			if t.uhr <= 0.0:
+				_erledigt(t)
+		FLIEGT:
+			if t.peer == 0:
+				_computer(t, dt)
+			if phase == SPIEL and t.biss_pause <= 0.0:
+				var f := Regeln.naechstes_futter(t.b.pos, reste)
+				if f >= 0 and t.b.pos.distance_to(Regeln.futter_ort(f)) < Regeln.FUTTER_RADIUS + 0.13:
+					_beissen(t, f)
+	t.modell.visible = t.zustand != TOT
+	t.modell.tarnen(t.b.art == "motte" and t.wirkt > 0.0 and t.zustand == FLIEGT)
+	t.modell.scale = Vector3.ONE * (0.35 if t.zustand == GEFANGEN else (0.6 if t.helfer_zeit > 0.0 else 1.0))
+	t.modell.setze(t.b.pos, t.b.yaw, t.b.pitch)
+
+func _beissen(t: Tier, f: int) -> void:
+	var s: float = minf(reste[f], Regeln.ARTEN[t.b.art]["biss"] * (0.5 if t.helfer_zeit > 0.0 else 1.0))
+	reste[f] -= s
+	leben = 0.0
+	for x in reste:
+		leben += x
+	t.schaden += s
+	t.biss_pause = Regeln.BISS_PAUSE
+	t.flucht = randf_range(1.0, 2.0)
+	var ort := Regeln.futter_ort(f)
+	var aussen := Vector3(ort.x, 0, ort.z).normalized()
+	t.ziel = ort + aussen.rotated(Vector3.UP, randf_range(-0.8, 0.8)) * 2.4 + Vector3(0, 0.7, 0)
+	t.lieblings = randi() % Regeln.FUTTER.size()
+	_stoss(t, aussen * 3.0 + Vector3(0, 1.8, 0))
+	_an(t, "gebissen", {"schaden": s})
+	_effekt("biss", {"pos": ort, "farbe": t.farbe, "futter": f, "weg": reste[f] <= 0.0})
+
+## So denken die Computer-Insekten.
+func _computer(t: Tier, dt: float) -> void:
+	t.laune += dt
+	t.flucht = maxf(0.0, t.flucht - dt)
+	if reste[t.lieblings] <= 0.0:
+		t.lieblings = maxi(0, Regeln.naechstes_futter(t.b.pos, reste))
+	var ziel := t.ziel if t.flucht > 0.0 else Regeln.futter_ort(t.lieblings)
+	var d := ziel - t.b.pos
+	var winkel := wrapf(atan2(-d.x, -d.z) - t.b.yaw, -PI, PI)
+	var lenk := Vector2(clampf(-winkel * 1.6 + sin(t.laune * 2.3) * 0.5, -1, 1), 0.8)
+	if t.b.fliegt():
+		lenk.y = clampf(atan2(d.y, Vector2(d.x, d.z).length()) * 1.4 + sin(t.laune * 1.7) * 0.25, -1, 1)
+	t.lenk = lenk
+	t.b.schritt(dt, lenk, _faktor() * 0.8, Regeln.STURZFLUG_FAKTOR if t.b.art == "wespe" and t.wirkt > 0.0 else 1.0)
+	if phase == SPIEL and not (_demo and _demo.held == t) and t.kann_pause <= 0.0 and t.flucht <= 0.0 and d.length() < 3.0 and absf(winkel) < 0.5 and randf() < dt * 0.5:
+		_faehigkeit(t)
+
+func _faktor() -> float:
+	return Regeln.KLEBNETZ_FAKTOR if _klebnetz > 0.0 else 1.0
+
+func _anzeigen() -> void:
+	var sprung := "ZURÜCK (A)" if _seil_uhr > 0.0 else ("Sprung (A)" if _sprung_pause <= 0.0 else "Sprung %d" % ceili(_sprung_pause))
+	_r_info.text = ("GELÄHMT!\n" if _vergiftet > 0.0 else "") + sprung + "\n" + ("Beben bereit" if _beben_pause <= 0.0 else "Beben %d" % ceili(_beben_pause))
+	# Die Tafel schwebt der Spinne voraus
+	var g := Basis(Vector3.UP, _blick_yaw())
+	var platz := Transform3D(g, _kopf.global_position * Vector3(1, 0, 1) + g * Vector3(0, 0, -5.0) + Vector3(0, 2.3, 0))
+	_tafel.transform = _tafel.transform.interpolate_with(platz, 1.0 - exp(-2.5 * get_process_delta_time()))
+	_l_info.text = "Faden %d %%" % int(100.0 * maxf(0.0, _faden_rest) / Regeln.FADEN_DAUER) + "\n" + ("Klebnetz bereit (X)" if _klebnetz_pause <= 0.0 else "Klebnetz %d" % ceili(_klebnetz_pause))
+	match phase:
+		WARTEN:
+			var leute := []
+			for t: Tier in tiere.values():
+				if t.peer != 0:
+					leute.append(t.titel)
+			_tafel.text = "SWARM ALARM\n%s\niPhone-Code: %s\nRechts: Stachel   Links: Faden feuern\nA: Sprung, nochmal A: zurück   X: Klebnetz\nLinker Stick: krabbeln\nRechter Zeigefinger: Start" % ["Dabei: " + ", ".join(leute) if leute else "Warte auf iPhones …", _adresse.get_slice(".", 3) if _adresse != "" else "kein WLAN"]
+		SPIEL:
+			_tafel.text = "%d:%02d\nFutter %d" % [int(zeit) / 60, int(zeit) % 60, ceili(leben)]
+		ENDE:
+			_tafel.text = _tafel_ende + ("\nRechter Zeigefinger: Nochmal" if _ende_uhr <= 0.0 else "")
+
+func _welt_senden() -> void:
+	if multiplayer.get_peers().is_empty():
+		return
+	var w := PackedFloat32Array([phase, zeit, leben, _klebnetz, _vergiftet, 1.0 if _faden_an else 0.0])
+	w.append_array(reste)
+	w.append_array([_faden_ende.x, _faden_ende.y, _faden_ende.z, 1.0 if _seil_uhr > 0.0 else 0.0, _anker.x, _anker.y, _anker.z])
+	for n: Node3D in [_kopf, _rechts, _links]:
+		var q := n.global_basis.get_rotation_quaternion()
+		w.append_array([n.global_position.x, n.global_position.y, n.global_position.z, q.x, q.y, q.z, q.w])
+	for t: Tier in tiere.values():
+		w.append_array([t.nr, t.b.pos.x, t.b.pos.y, t.b.pos.z, t.b.yaw, t.b.pitch, t.zustand, t.kann_pause])
+	netz.welt.rpc(w)

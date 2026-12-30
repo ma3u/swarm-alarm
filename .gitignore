@@ -1,0 +1,7 @@
+.godot/
+android/
+bau/
+*.keystore
+export_credentials.cfg
+.DS_Store
+geheim.env
