@@ -1,19 +1,21 @@
 class_name Riesenspinne
 extends Node3D
 ## Die Verteidigerin. In der Brille sieht man nur die eigenen Vorderbeine,
-## die iPhones sehen das ganze Tier.
+## die iPhones sehen das ganze Tier: eine echte Vogelspinne aus dem Foto-Scan (siehe werkzeug/tiere_gelenke.gd).
 
 const OBEN := 0.36
-const UNTEN := 0.36
+const DICK_ICH := 0.55         # Die eigenen Beine sind schlanker, sonst verdecken sie die Sicht
+const WEIT := 1.35             # So weit außen stehen die Füße
+const AUGEN := Vector3(0, 0.222, -0.225)
+const HUEFTEN := [[0.95, Vector3(0.34, -0.03, -0.02)], [1.6, Vector3(0.34, -0.04, 0.13)], [2.35, Vector3(0.29, -0.08, 0.29)], [-0.95, Vector3(-0.29, -0.06, -0.02)], [-1.6, Vector3(-0.27, -0.07, 0.14)], [-2.35, Vector3(-0.24, -0.06, 0.29)]]   # Fußwinkel, Hüfte im Scan
 static var _bauteile := {}
 
 var _ich := false
-var _gesicht: Node3D
 var _leib: Node3D
-var _hinten: Node3D
+var _haut: ShaderMaterial
 var _kiefer: Array[Node3D] = []
 var _arme := {}               # Seite -> [Oberes Glied, unteres Glied]
-var _beine := []              # [Oberes Glied, unteres Glied, Fußwinkel]
+var _beine := []              # [Oberes Glied, unteres Glied, Fußwinkel, Hüfte]
 var _fuesse := []             # [Ort, von, nach, Restzeit des Schritts]
 var _yaw := 0.0
 var _uhr := 0.0
@@ -24,101 +26,70 @@ var _fress_uhr := 0.0
 
 func bauen(ich: bool) -> Riesenspinne:
 	_ich = ich
-	_stoffe = {
-		"panzer": Bau.panzer(Color("6b4630"), 0.62), "dunkel": Bau.panzer(Color("33201a"), 0.4), "haar": Formen.stoff(Color("7a5b45")),
-		"zeichen": Formen.stoff(Color("b3401c"), 0.15), "auge": InsektModell._augenstoff(), "schleim": Bau.schleim(),
-	}
+	_haut = TierScan.stoff("spinne", Color.BLACK, not ich)
+	_haut.set_shader_parameter("pumpen", 0.022)
+	_stoffe = {"dunkel": Bau.panzer(Color("1a0f0c"), 0.12), "auge": Bau.panzer(Color("070506"), 0.04), "schleim": Bau.schleim()}
 	if _bauteile.is_empty():
 		_teile_bauen()
-	_gesicht = Node3D.new()
 	_leib = Node3D.new()
-	add_child(_gesicht)
 	add_child(_leib)
-	_gesicht.visible = not ich
 	_leib.visible = not ich
 	if not ich:
-		Bau.zeigen(_gesicht, _bauteile["gesicht"], _stoffe)
+		Formen.teil(_leib, load("res://modelle/tier_spinne.res"), _haut)
+		Bau.zeigen(_leib, _bauteile["augen"], _stoffe)
 		for x: float in [-1.0, 1.0]:
 			var k := Node3D.new()
-			k.position = Vector3(x * 0.065, -0.08, -0.1)
-			_gesicht.add_child(k)
+			k.position = Vector3(x * 0.075, -0.16, -0.46)
+			_leib.add_child(k)
 			Bau.zeigen(k, _bauteile["kiefer_r" if x > 0 else "kiefer_l"], _stoffe)
 			_kiefer.append(k)
-		Bau.zeigen(_leib, _bauteile["brust"], _stoffe)
-		_hinten = Node3D.new()
-		_hinten.position = Vector3(0, 0.02, 0.42)
-		_leib.add_child(_hinten)
-		Bau.zeigen(_hinten, _bauteile["hinten"], _stoffe)
-		for w: float in [0.85, 1.55, 2.3, -0.85, -1.55, -2.3]:
-			_beine.append([Bau.zeigen(self, _bauteile["glied_dick"], _stoffe), Bau.zeigen(self, _bauteile["glied"], _stoffe), w])
+		for h: Array in HUEFTEN:
+			_beine.append([_bein(0), _bein(1), h[0], h[1]])
 	for seite: String in ["r", "l"]:
-		var ober := Bau.zeigen(self, _bauteile["glied_dick"], _stoffe)
+		var ober := _bein(0)
 		ober.visible = not ich
-		_arme[seite] = [ober, Bau.zeigen(self, _bauteile["glied"], _stoffe)]
+		_arme[seite] = [ober, _bein(1)]
 	_ruf = AudioStreamPlayer3D.new()
 	_ruf.stream = Klang.toene["laut_spinne"]
 	_ruf.unit_size = 3.0
-	_gesicht.add_child(_ruf)
+	_leib.add_child(_ruf)
 	return self
 
+## Oberes (0) oder unteres (1) Beinteil aus dem Scan, 1 lang.
+func _bein(teil: int) -> Node3D:
+	return Formen.teil(self, load("res://modelle/tier_spinne_bein%d.res" % teil), _haut)
+
 static func _teile_bauen() -> void:
-	# Glieder sind 1 lang (von y = -0.5 bis 0.5) und werden auf Länge gezogen.
-	for art: String in ["glied_dick", "glied"]:
-		var d := 0.05 if art == "glied_dick" else 0.036
-		var b := Bau.new(4)
-		# Muskulös am Anfang, dünn zum Gelenk hin, mit hellen und dunklen Ringen
-		b.kugel("panzer", Vector3(0, -0.2, 0), Vector3(d * 1.15, 0.36, d * 1.15), Vector3.ZERO, 16)
-		b.stab("panzer", Vector3(0, -0.5, 0), Vector3(0, 0.5, 0), d * 0.8, d * 0.5, 12)
-		b.kugel("panzer", Vector3(0, 0.27, 0), Vector3(d * 0.78, 0.2, d * 0.78), Vector3.ZERO, 12)
-		b.kugel("dunkel", Vector3(0, 0.5, 0), Vector3(d * 0.85, 0.06, d * 0.85), Vector3.ZERO, 12)
-		b.kugel("panzer", Vector3(0, -0.5, 0), Vector3(d * 0.95, 0.06, d * 0.95), Vector3.ZERO, 12)
-		for y: float in [-0.42, 0.06, 0.42]:
-			b.kugel("dunkel", Vector3(0, y, 0), Vector3(d * 0.92, 0.05, d * 0.92), Vector3.ZERO, 12)
-		b.haare(Vector3.ZERO, Vector3(d * 0.85, 0.5, d * 0.85), 420, 0.06, 0.0015)
-		_bauteile[art] = b.fertig()
 	var g := Bau.new(2)
-	g.kugel("panzer", Vector3(0, 0, 0.05), Vector3(0.17, 0.145, 0.18))
-	g.haare(Vector3(0, 0, 0.05), Vector3(0.17, 0.145, 0.18), 420, 0.05, 0.002)
-	for x: float in [-1.0, 1.0]:
-		g.kugel("auge", Vector3(x * 0.047, 0.045, -0.115), Vector3.ONE * 0.036, Vector3.ZERO, 12)
-		g.kugel("auge", Vector3(x * 0.1, 0.06, -0.07), Vector3.ONE * 0.022, Vector3.ZERO, 8)
-		g.kugel("auge", Vector3(x * 0.038, 0.105, -0.075), Vector3.ONE * 0.019, Vector3.ZERO, 8)
-		g.kugel("auge", Vector3(x * 0.085, 0.112, -0.025), Vector3.ONE * 0.015, Vector3.ZERO, 8)
-	_bauteile["gesicht"] = g.fertig()
-	for x: float in [-1.0, 1.0]:
+	for x: float in [-1.0, 1.0]:             # Acht kleine Augen auf einem Hügel, wie bei echten Vogelspinnen
+		for e: Array in [[0.02, 0.012, -0.02, 0.019], [0.05, 0.0, -0.022, 0.015], [0.048, 0.006, 0.014, 0.013], [0.026, 0.016, 0.014, 0.011]]:
+			g.kugel("auge", AUGEN + Vector3(x * e[0], e[1], e[2]), Vector3.ONE * e[3], Vector3.ZERO, 10)
+	_bauteile["augen"] = g.fertig()
+	for x: float in [-1.0, 1.0]:             # Giftklauen mit Tropfen
 		var k := Bau.new(3)
-		k.kugel("panzer", Vector3(0, -0.07, 0), Vector3(0.055, 0.11, 0.06))
-		k.haare(Vector3(0, -0.07, 0), Vector3(0.055, 0.11, 0.06), 130, 0.04, 0.0018)
-		k.bogen("dunkel", [Vector3(0, -0.15, -0.01), Vector3(x * 0.015, -0.21, -0.03), Vector3(0, -0.265, -0.025), Vector3(-x * 0.025, -0.31, 0.0)], 0.024, 0.002, 7)
-		k.bogen("schleim", [Vector3(-x * 0.025, -0.3, 0), Vector3(-x * 0.025, -0.37, 0), Vector3(-x * 0.024, -0.43, 0)], 0.006, 0.002, 5)
-		k.kugel("schleim", Vector3(-x * 0.024, -0.44, 0), Vector3(0.008, 0.013, 0.008), Vector3.ZERO, 7)
+		k.bogen("dunkel", [Vector3(0, 0.02, 0.0), Vector3(x * 0.012, -0.05, -0.03), Vector3(0, -0.12, -0.02), Vector3(-x * 0.02, -0.18, 0.02)], 0.03, 0.002, 9)
+		k.bogen("schleim", [Vector3(-x * 0.02, -0.17, 0.02), Vector3(-x * 0.02, -0.23, 0.02), Vector3(-x * 0.02, -0.29, 0.02)], 0.006, 0.002, 5)
+		k.kugel("schleim", Vector3(-x * 0.02, -0.3, 0.02), Vector3(0.008, 0.013, 0.008), Vector3.ZERO, 7)
 		_bauteile["kiefer_r" if x > 0 else "kiefer_l"] = k.fertig()
-	var b := Bau.new(5)
-	b.kugel("panzer", Vector3.ZERO, Vector3(0.25, 0.17, 0.29))
-	b.kugel("dunkel", Vector3(0, 0.05, 0.03), Vector3(0.14, 0.14, 0.2))
-	b.haare(Vector3.ZERO, Vector3(0.25, 0.17, 0.29), 320, 0.06, 0.0022)
-	_bauteile["brust"] = b.fertig()
-	var h := Bau.new(6)
-	h.kugel("panzer", Vector3(0, 0.14, 0.3), Vector3(0.4, 0.37, 0.5), Vector3(0.25, 0, 0), 22)
-	h.haare(Vector3(0, 0.14, 0.3), Vector3(0.4, 0.37, 0.5), 900, 0.085, 0.0026)
-	for i in 4:
-		var gr := 0.1 - i * 0.017
-		for x: float in [-1.0, 1.0]:
-			h.kugel("zeichen", Vector3(x * gr * 0.75, 0.485 - i * i * 0.022, 0.1 + i * 0.16), Vector3(gr, 0.03, gr * 0.55), Vector3(0.1 - i * 0.2, x * 0.5, -x * 0.25), 10)
-	for x: float in [-0.05, 0.05]:
-		h.stab("dunkel", Vector3(x, -0.02, 0.74), Vector3(x * 1.5, -0.07, 0.86), 0.035, 0.012)
-	_bauteile["hinten"] = h.fertig()
 
 func setze(kopf: Transform3D, rechts: Transform3D, links: Transform3D) -> void:
-	_gesicht.transform = kopf
 	var v := -kopf.basis.z + kopf.basis.y * 0.5      # Sie schaut aufs Netz: Oben am Kopf ist im Netz vorne
 	if Vector2(v.x, v.z).length() > 0.2:
 		_yaw = lerp_angle(_yaw, atan2(-v.x, -v.z), 0.1)
 	var dreh := Basis(Vector3.UP, _yaw)
 	var mitte := kopf.origin + dreh * Vector3(0, -0.16, 0.3)
 	_leib.transform = Transform3D(dreh, mitte)
-	_glied(_arme["r"], kopf.origin + Regeln.WALD * Vector3(0.18, -0.2, 0.04), rechts.origin + rechts.basis.z * 0.02, Regeln.WALD * Vector3(0.9, 0.2, 0.4), OBEN, UNTEN)
-	_glied(_arme["l"], kopf.origin + Regeln.WALD * Vector3(-0.18, -0.2, 0.04), links.origin + links.basis.z * 0.02, Regeln.WALD * Vector3(-0.9, 0.2, 0.4), OBEN, UNTEN)
+	for x: float in [1.0, -1.0]:
+		var hand := rechts if x > 0 else links
+		var ziel := hand.origin + hand.basis.z * (-0.06 if _ich else 0.02)      # Das Bein umschließt die Klaue
+		var schulter := kopf.origin + Regeln.WALD * Vector3(x * 0.18, -0.2, 0.04)
+		var l := OBEN
+		var knick := Regeln.WALD * Vector3(x * 0.9, 0.2, 0.4)
+		if not _ich:                               # Von außen sitzen die Vorderbeine an den echten Hüften
+			schulter = mitte + dreh * Vector3(x * 0.3, -0.05, -0.19)
+			l = maxf(0.5, schulter.distance_to(ziel) * 0.6)
+			knick = dreh * Vector3(x * 0.6, 1.0, 0)
+		_glied(_arme["r" if x > 0 else "l"], schulter, ziel, knick, l, l, DICK_ICH if _ich else 1.0)
 	_beine_setzen(mitte, dreh, absf(kopf.origin.y - Regeln.BODEN - Regeln.SPINNE_ABSTAND) > 0.55)
 
 ## Jeder Fuß bleibt kleben, bis er zu weit weg ist. Dann macht er einen schnellen Schritt.
@@ -127,8 +98,8 @@ func _beine_setzen(mitte: Vector3, dreh: Basis, luft: bool) -> void:
 	for i in _beine.size():
 		var w: float = _beine[i][2]
 		var aus := Vector3(-sin(_yaw - w), 0, -cos(_yaw - w))
-		var soll := Vector3(mitte.x, Regeln.BODEN, mitte.z) + aus * 1.15
-		var huefte := mitte + dreh * Vector3(signf(w) * 0.2, -0.02, (absf(w) - 1.5) * 0.16)
+		var soll := Vector3(mitte.x, Regeln.BODEN, mitte.z) + aus * WEIT
+		var huefte: Vector3 = mitte + dreh * (_beine[i][3] as Vector3)
 		if _fuesse.size() <= i:
 			_fuesse.append([soll, soll, soll, 0.0])
 		var f: Array = _fuesse[i]
@@ -153,18 +124,18 @@ func _beine_setzen(mitte: Vector3, dreh: Basis, luft: bool) -> void:
 
 ## Hier kommt der Sicherheitsfaden aus dem Hinterleib.
 func spinnwarze() -> Vector3:
-	return _hinten.to_global(Vector3(0, -0.07, 0.86)) if _hinten else global_position
+	return _leib.to_global(Vector3(0, -0.2, 1.16)) if _leib.visible else global_position
 
 ## Zwei Glieder von a nach b, mit dem Knie in Richtung "knick".
-static func _glied(g: Array, a: Vector3, b: Vector3, knick: Vector3, l1: float, l2: float) -> void:
+static func _glied(g: Array, a: Vector3, b: Vector3, knick: Vector3, l1: float, l2: float, dick := 1.0) -> void:
 	var d := b - a
 	var l := clampf(d.length(), 0.05, l1 + l2 - 0.01)
 	var x := (l1 * l1 - l2 * l2 + l * l) / (2.0 * l)
 	var r := d.normalized()
 	var k := (knick - r * knick.dot(r)).normalized()
 	var knie := a + r * x + k * sqrt(maxf(0.0, l1 * l1 - x * x))
-	g[0].transform = Formen.stab_lage(a, knie)
-	g[1].transform = Formen.stab_lage(knie, b)
+	g[0].transform = Formen.stab_lage(a, knie) * Transform3D(Basis.from_scale(Vector3(dick * 0.95, 1, dick * 0.95)))
+	g[1].transform = Formen.stab_lage(knie, b) * Transform3D(Basis.from_scale(Vector3(dick * 0.78, 1, dick * 0.78)))
 
 ## Die Kiefer mahlen eine Weile.
 func fressen() -> void:
@@ -180,6 +151,6 @@ func _process(dt: float) -> void:
 	for i in _kiefer.size():
 		_kiefer[i].rotation.z = (0.12 + 0.12 * sin(_uhr * 2.6) + (0.35 * absf(sin(_uhr * 17.0)) if _fress_uhr > 0.0 else 0.0)) * (1.0 if i == 1 else -1.0)
 		_kiefer[i].rotation.x = 0.1 * sin(_uhr * 1.9 + i)
-	if _hinten:
-		_hinten.scale = Vector3.ONE * (1.0 + sin(_uhr * 1.6) * 0.025)
-		_hinten.rotation.x = sin(_uhr * 0.9) * 0.04
+	_haut.set_shader_parameter("zeit", _uhr * 0.6)
+	_haut.set_shader_parameter("massstab", global_basis.get_scale().x)
+	_haut.set_shader_parameter("maul", 1.0 if _fress_uhr > 0.0 else 0.0)

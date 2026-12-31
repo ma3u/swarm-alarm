@@ -103,6 +103,24 @@ Fehlt eine Datei, berechnet das Spiel den Ton selbst. Die Beschreibungen, aus de
 
 Gras, Farne, Blumen, Steine, Baumstumpf und Rinden sind Foto-Scans von [Poly Haven](https://polyhaven.com) (Lizenz CC0). `werkzeug/scans_umbauen.gd` macht daraus kleine Modelle, die auch die Quest 2 schaffen sollen.
 
+## Tiere
+
+Spinne und Insekten sind Foto-Scans echter Tiere, nur die Motte ist noch selbst gebaut. Wir haben die Scans verkleinert, die Oberfläche neu berechnet, Beine und Flügel beweglich gemacht und der Spinne Haare, Augen und Klauen gegeben.
+
+| Im Spiel | Scan | Von | Lizenz |
+|---|---|---|---|
+| Riesenspinne | [King Baboon Tarantula](https://sketchfab.com/3d-models/king-baboon-tarantula-92c84c9dac9043ee81e87173e2ee0381) | [Auckland Museum](https://sketchfab.com/aucklandmuseum) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Ameise | [Streblognathus peetersi](https://sketchfab.com/3d-models/streblognathus-peetersi-b92aacdc5e914d6aa15aadedb554513c) | [Digital Archive of Natural History (DiNArDa)](https://sketchfab.com/disc3d) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Wespennest | [Paper Wasp Nest](https://sketchfab.com/3d-models/paper-wasp-nest-9ea5ff0781624bf6a8d8f3f0f8731ec7) | [RISD Nature Lab](https://sketchfab.com/RISDNaturelab) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Wespe | [Japanese Giant Hornet](https://sketchfab.com/3d-models/cc0-japanese-giant-hornet-f9c1f7e3f373491fbf01adf94ec8169e) | [ffish.asia / floraZia.com](https://sketchfab.com/ffishAsia-and-floraZia) | CC0 |
+| Heuschrecke | [Migratory Locust](https://sketchfab.com/3d-models/cc0-migratory-locust-l-migratoria-b63750b883b446358265beca24b566bf) | [ffish.asia / floraZia.com](https://sketchfab.com/ffishAsia-and-floraZia) | CC0 |
+| Wanze | [Yellow-spotted Stink Bug](https://sketchfab.com/3d-models/cc0-yellow-spotted-stink-bug-e-fullo-82c19914a91f4860a866624b7bb5a073) | [ffish.asia / floraZia.com](https://sketchfab.com/ffishAsia-and-floraZia) | CC0 |
+| Hundertfüßer | [Chinese Red-headed Centipede](https://sketchfab.com/3d-models/cc0-chinese-red-headed-centipede-8f8d1c0305d04637b7abaf4cb54d25a8) | [ffish.asia / floraZia.com](https://sketchfab.com/ffishAsia-and-floraZia) | CC0 |
+
+So entstehen die Modelle: `werkzeug/tiere_umbauen.gd` verkleinert den Scan (mit `form_verkleinern.c`) und malt Farbe und Poren neu auf (mit `haut_backen.c`). `werkzeug/tiere_gelenke.gd` findet Beine, Fühler und Flügel. `skripte/tier_scan.gd` bewegt sie.
+
+Der Scan der Ameise zeigt eine andere Art als die Rossameise, von der das Nest im morschen Stamm stammt.
+
 ## Schrift
 
 [Oxanium](https://github.com/sevmeyer/oxanium), SIL Open Font License, siehe [`schrift/LICENSE-Oxanium.txt`](schrift/LICENSE-Oxanium.txt).

@@ -259,11 +259,8 @@ func _nester() -> void:
 	# Wespen: graues Papiernest mit Einflugloch
 	var n := nest_ort("wespe") + Vector3(0, 0.45, -1.5)
 	b.stab("papier", n + Vector3(0, 1.15, 0), n + Vector3(0, 0.55, 0), 0.09, 0.2, 10)
-	b.kugel("loch", n + Vector3(0, -0.55, 0.36), Vector3(0.13, 0.12, 0.1), Vector3.ZERO, 12)
-	for i in 12:
-		var w := TAU * i / 12.0
-		b.kugel("papier", n + Vector3(cos(w) * 0.14, -0.55 + sin(w) * 0.13, 0.43), Vector3(0.045, 0.045, 0.04), Vector3.ZERO, 6)
-	_papiernest(n)
+	b.kugel("loch", n + Vector3(0.19, -0.3, 0.44), Vector3(0.1, 0.1, 0.09), Vector3.ZERO, 12)
+	_stellen("tier_nest", 0, n + Vector3(0, 0.1, 0), 1.75, Vector3(PI, PI, 0))      # Echtes Nest, das Einflugloch zeigt zum Netz
 	# Motte: Kokons an der Rinde
 	var m := nest_ort("motte") + Vector3(0, 0, -1.42)
 	for i in 4:
@@ -281,35 +278,3 @@ func _nester() -> void:
 	for i in 9:
 		gras.append(Transform3D(Basis.from_euler(Vector3(_z.randf_range(-0.3, 0.3), i * 0.9, _z.randf_range(-0.4, 0.4))).scaled(Vector3.ONE * _z.randf_range(3.0, 4.2)), nest_ort("heuschrecke") + Vector3(_z.randf_range(-0.4, 0.4), -0.75, _z.randf_range(-0.25, 0.2))))
 	_viele("grass_medium_01", 5, gras)
-
-## Wespen kauen Holz zu Brei und kleben ihn in Bögen übereinander. Jeder Bogen hat eine andere Farbe.
-func _papiernest(n: Vector3) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var hoch := 56
-	var rund := 40
-	for i in hoch + 1:
-		var q := float(i) / hoch
-		for j in rund + 1:
-			var a := TAU * j / rund
-			var aus := Vector3(cos(a), 0, sin(a))
-			var bogen := q * 13.0 + 0.55 * sin(a * 5.0 + floor(q * 5.0) * 1.7) + _rausch.get_noise_3dv(aus * 2.0 + Vector3(0, q * 6.0, 0)) * 1.4
-			var stufe := fposmod(bogen, 1.0)
-			var d := 0.62 * pow(sin(PI * clampf(q * 0.94 + 0.03, 0.0, 1.0)), 0.55) * (1.0 - 0.22 * q)
-			d *= 1.0 + 0.055 * stufe + 0.07 * _rausch.get_noise_3dv(aus * 4.0 + Vector3(5, q * 5.0, 0))
-			var ton := lerpf(0.62, 1.0, fposmod(sin(floor(bogen) * 12.9) * 43.7, 1.0)) * lerpf(0.55, 1.0, smoothstep(0.0, 0.35, stufe))
-			st.set_color(Color(0.66, 0.60, 0.50) * ton)
-			st.set_uv(Vector2(j / 8.0, q * 4.0))
-			st.add_vertex(n + aus * d + Vector3(0, 0.8 - q * 1.7, 0))
-	for i in hoch:
-		for j in rund:
-			var k := i * (rund + 1) + j
-			for e: int in [k, k + 1, k + rund + 1, k + 1, k + rund + 2, k + rund + 1]:
-				st.add_index(e)
-	st.generate_normals()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 0.95
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	Formen.teil(self, st.commit(), m)

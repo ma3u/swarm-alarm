@@ -57,7 +57,7 @@ var _happen: Array[Node3D] = []
 var _zucken := PackedFloat32Array([0, 0, 0, 0, 0])
 var _reste := Regeln.volles_futter()
 var _uhr := 0.0
-var _funken_mesh := Formen.kugel(0.018, 6)
+var _funken_mesh := Formen.kugel(0.014, 10)
 var _klebnetz_mesh: ArrayMesh
 var _linien := {}
 var _wolken := []          # [Ort, Restzeit]

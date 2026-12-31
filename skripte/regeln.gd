@@ -133,15 +133,16 @@ static func kein_futter() -> PackedFloat32Array:
 
 ## Echtes Wissen über die Tiere. Quellen stehen in der README.
 const WISSEN := {
-	"ameise": ["Ameisen legen Duftspuren. So finden die anderen den Weg zum Futter.", "Ist die Beute zu schwer, holt die Ameise Hilfe aus dem Nest."],
+	"ameise": ["Ameisen legen Duftspuren. So finden die anderen den Weg zum Futter.", "Ist die Beute zu schwer, holt die Ameise Hilfe aus dem Nest.", "Diese Ameise gibt es wirklich: Streblognathus peetersi. 3D-Scan: DiNArDa (CC BY 4.0)."],
 	"hundertfuesser": ["Hundertfüßer sind keine Insekten. Genau 100 Beine hat keiner: Die Zahl der Beinpaare ist fast immer ungerade.", "Die Giftklauen sind umgebaute Vorderbeine. Das haben nur Hundertfüßer."],
 	"wanze": ["Stinkwanzen haben Duftdrüsen. Der Gestank schreckt Feinde ab.", "Junge Stinkwanzen stinken aus dem Rücken, erwachsene aus der Brust."],
 	"heuschrecke": ["Feldheuschrecken haben ihre Ohren am Hinterleib.", "Grillen hören mit den Vorderbeinen, Feldheuschrecken mit dem Hinterleib."],
-	"wespe": ["Nur weibliche Wespen haben einen Stachel. Er ist ein umgebautes Organ zum Eierlegen.", "Wespen, Bienen und Ameisen sind miteinander verwandt."],
+	"wespe": ["Nur weibliche Wespen haben einen Stachel. Er ist ein umgebautes Organ zum Eierlegen.", "Wespen, Bienen und Ameisen sind miteinander verwandt.", "Das Wespennest im Wald ist echt. 3D-Scan: RISD Nature Lab (CC BY 4.0)."],
 	"motte": ["Motten entkommen Spinnennetzen: Ihre Schuppen bleiben kleben, die Motte rutscht heraus.", "Eine Spinne in Japan hat Spezialkleber: Er fließt unter die Schuppen und hält Motten fest."],
 	"spinne": ["Spinnen sind keine Insekten: Sie haben acht Beine, Insekten sechs.", "Echte Spinnen haben keinen Stachel. Sie beißen mit zwei Giftklauen.",
 		"Spinnen kauen nicht. Verdauungssaft macht die Beute flüssig, dann saugen sie sie aus.", "Radnetzspinnen fressen ihr altes Netz und machen daraus neue Seide.",
-		"Springspinnen kleben vor jedem Sprung einen Faden fest. Er hilft ihnen, sicher zu landen."],
+		"Springspinnen kleben vor jedem Sprung einen Faden fest. Er hilft ihnen, sicher zu landen.",
+		"Die Riesenspinne gibt es wirklich, nur kleiner: King-Baboon-Vogelspinne. 3D-Scan: Auckland Museum (CC BY 4.0)."],
 }
 
 static func wissen(art: String) -> String:
