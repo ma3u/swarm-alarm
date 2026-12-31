@@ -28,6 +28,13 @@ INSTAGRAM = "https://www.instagram.com/swarmalarm/"      # leer heißt: kein Lin
 TIERE = ["sandlaeufer", "walker", "minotaurus", "eichelbohrer", "ameise", "hundertfuesser", "wanze", "heuschrecke", "wespe", "motte"]
 SPINNEN = ["baboon", "pfau", "rinde", "spei", "bola"]
 
+# Welcher Spruch auf der Seite steht. Die Texte kommen aus docs/sprueche.md, die Aufnahmen aus sprueche/
+SPRUCH = {"sandlaeufer": "erwischt2", "walker": "erwischt2", "minotaurus": "sieg", "eichelbohrer": "sieg", "ameise": "erwischt2",
+    "hundertfuesser": "erwischt1", "wanze": "erwischt2", "heuschrecke": "erwischt1", "wespe": "sieg", "motte": "erwischt2",
+    "baboon": "beklaut", "pfau": "fang1", "rinde": "entwischt", "spei": "beklaut", "bola": "entwischt"}
+WANN = {"klau": "Schatz im Bau", "erwischt": "erwischt", "frei": "befreit", "fang": "Insekt gefangen", "beklaut": "Schatz verloren",
+    "entwischt": "Insekt entwischt", "sieg": "Runde gewonnen", "niederlage": "Runde verloren"}
+
 T = {
     "de": {
         "pfad": "", "hoch": "", "andere": "en/", "andere_lang": "en", "andere_name": "English",
@@ -45,6 +52,13 @@ T = {
         "ende": "Sind innerhalb von fünf Minuten alle Schätze gestohlen, gewinnt der Schwarm. Sonst gewinnt die Spinne. Jeder wählt sein Können, und das Spiel gleicht aus: Kleine bekommen Hilfe, und gegen viele Diebe wird die Spinne stärker.",
         "videos": "Seht euch eine Runde an",
         "video": ("2g-i7Ie4wrY", "video_de", "Vom Start bis zum Angriff", "1:18"),
+        "reels_h": "Kurz und kribbelig",
+        "reels": [("reel", "Worum geht es?", "0:32"), ("hornisse", "Bienen gegen Riesenhornisse", "0:25")],
+        "reels_text": "Noch mehr kurze Videos zeigen wir auf Instagram. Schreibt uns dort, welches Tier als Nächstes drankommen soll.",
+        "reels_knopf": "Swarm Alarm auf Instagram",
+        "reels_info": "Die Szenen sind am Mac aufgenommen, Stimmen und Musik künstlich erzeugt (ElevenLabs). Den Bienenschwarm haben wir für das Video gezeichnet, er kommt im Spiel nicht vor.",
+        "spruch": "Spruch hören",
+        "sprueche_text": "Neu: Die Tiere haben jetzt freche Sprüche. Wer einen Schatz klaut, gibt an, und wer im Netz hängt, meckert. Tippt auf eine Sprechblase und hört rein. Im Spiel gibt es sie mit der nächsten Testversion.",
         "abspielen": "Video abspielen",
         "video_text": "Das Video zeigt eine Testrunde am Mac, alle Rollen spielt der Computer. Damals haben die Insekten die Schätze noch gefressen. Heute stehlen sie sie.",
         "datenschutz": "Erst wenn ihr auf das Video tippt, wird es von YouTube geladen. Dabei gehen Daten an YouTube.",
@@ -90,9 +104,9 @@ T = {
         "brauchen": "Das braucht ihr",
         "liste": ["eine Meta Quest. Ausprobiert haben wir bisher nur die Quest 2", "mindestens ein iPhone oder iPad mit iOS 16 oder ein Android-Handy mit Android 7 oder neuer, am besten vier Geräte", "ein WLAN, in dem alle Geräte sind", "Geduld: Das Spiel ist ein früher Prototyp und kann ruckeln oder abstürzen"],
         "melden": "So meldet ihr euch",
-        "melden_text": "Schreibt uns auf GitHub, welche Geräte ihr habt und wie viele mitspielen. Dafür braucht ihr ein kostenloses GitHub-Konto. Ohne Konto geht es auch mit einem Kommentar unter dem Video.",
+        "melden_text": "Schreibt uns auf GitHub, welche Geräte ihr habt und wie viele mitspielen. Dafür braucht ihr ein kostenloses GitHub-Konto. Ohne Konto geht es auch mit einem Kommentar unter dem Video oder auf Instagram.",
         "melden_knopf": "Auf GitHub melden",
-        "melden_achtung": "Beides ist öffentlich. Schreibt also keine E-Mail-Adresse, Telefonnummer oder Nachnamen hinein. Kinder fragen vorher bitte ihre Eltern.",
+        "melden_achtung": "Alles davon ist öffentlich. Schreibt also keine E-Mail-Adresse, Telefonnummer oder Nachnamen hinein. Kinder fragen vorher bitte ihre Eltern.",
         "issue_titel": "Wir wollen testen", "issue": "Unsere Quest:\nUnsere iPhones und iPads:\nSo viele spielen mit:\n\nBitte keine E-Mail-Adresse, Telefonnummer oder Nachnamen eintragen. Alles hier ist öffentlich.",
         "quellen": "Woher die Tiere kommen",
         "quellen_text": "Die Tiere beruhen auf 3D-Scans von Sketchfab. Wir haben sie verkleinert, neu bemalt und beweglich gemacht. Unter CC BY 4.0 stehen:",
@@ -116,6 +130,13 @@ T = {
         "ende": "If all the treasures are gone within five minutes, the swarm wins. If not, the spider wins. Everyone picks their skill and the game evens things out: beginners get help, and the spider gets stronger against many thieves.",
         "videos": "Watch a round",
         "video": ("W9GEEqtmm6g", "video_en", "From the start screen to the attack", "1:18"),
+        "reels_h": "Short and creepy",
+        "reels": [("reel", "What is it all about?", "0:31"), ("hornisse", "Bees vs. giant hornet", "0:24")],
+        "reels_text": "You can find more short videos on Instagram. Tell us there which animal should come next.",
+        "reels_knopf": "Swarm Alarm on Instagram",
+        "reels_info": "The scenes were recorded on a Mac, and the voices and music are AI-generated (ElevenLabs). We drew the swarm of bees for the video, it is not in the game.",
+        "spruch": "Hear the line",
+        "sprueche_text": "New: the animals now have cheeky one-liners. Whoever steals a treasure shows off, and whoever gets stuck in the web grumbles. Tap a speech bubble to listen. They come to the game with the next test version.",
         "abspielen": "Play video",
         "video_text": "The video shows a test round on a Mac, with the computer playing every role. Back then the insects ate the treasures. Now they steal them.",
         "datenschutz": "The video only loads from YouTube when you tap it. YouTube then receives data about your visit.",
@@ -161,9 +182,9 @@ T = {
         "brauchen": "What you need",
         "liste": ["a Meta Quest. So far we have only tried the Quest 2", "at least one iPhone or iPad with iOS 16 or an Android phone with Android 7 or later, ideally four devices", "one Wi-Fi network for all devices", "patience: this is an early prototype that may stutter or crash"],
         "melden": "How to sign up",
-        "melden_text": "Tell us on GitHub which devices you have and how many of you will play. You need a free GitHub account for that. Without one, just leave a comment under the video.",
+        "melden_text": "Tell us on GitHub which devices you have and how many of you will play. You need a free GitHub account for that. Without one, just leave a comment under the video or on Instagram.",
         "melden_knopf": "Sign up on GitHub",
-        "melden_achtung": "Both are public, so please leave out e-mail addresses, phone numbers and last names. Kids, please ask your parents first.",
+        "melden_achtung": "All of these are public, so please leave out e-mail addresses, phone numbers and last names. Kids, please ask your parents first.",
         "issue_titel": "We want to test", "issue": "Our Quest:\nOur iPhones and iPads:\nNumber of players:\n\nPlease do not post e-mail addresses, phone numbers or last names. Everything here is public.",
         "quellen": "Where the animals come from",
         "quellen_text": "The animals are based on 3D scans from Sketchfab. We made them smaller, repainted them and made them move. These are licensed under CC BY 4.0:",
@@ -256,11 +277,36 @@ def bild(name, hoch, alt=""):
     return f'<img src="{hoch}bilder/{name}.webp" width="{b}" height="{h}" alt="{e(alt)}" loading="lazy">'
 
 
+def sprueche():
+    """Liest docs/sprueche.md: für jedes Tier der ausgesuchte Spruch auf Deutsch und Englisch."""
+    teile = open(os.path.join(DOCS, "sprueche.md"), encoding="utf-8").read().split("\n## ")[1:]
+    fertig = {}
+    for a, teil in zip(TIERE + SPINNEN, teile, strict=True):
+        assert teil.startswith(T["de"]["tiere" if a in TIERE else "spinnen"][a][0]), a
+        was, nr = SPRUCH[a].rstrip("12"), int(SPRUCH[a][-1]) if SPRUCH[a][-1].isdigit() else 1
+        zeilen = [[f.strip() for f in z.strip("| ").split(" | ")] for z in teil.splitlines() if z.startswith("| " + WANN[was] + " |")]
+        fertig[a] = {"de": zeilen[nr - 1][1], "en": zeilen[nr - 1][2]}
+    return fertig
+
+
+def reel(datei, name, dauer, hoch, sprache):
+    return f"""<figure class="reel">
+<video src="{hoch}video/{datei}_{sprache}.mp4" poster="{hoch}bilder/{datei}_{sprache}.jpg" width="720" height="1280" controls playsinline preload="none" aria-label="{e(name)}"></video>
+<figcaption>{e(name)} <span>{dauer}</span></figcaption>
+</figure>"""
+
+
 def tiere(namen, t, texte, vorn, sprache):
+    worte = sprueche()
+
+    def blase(a):
+        return (f'<button class="spruch" type="button" data-ton="{t["hoch"]}geschichten/spruch_{sprache}_{a}.mp3" '
+                f'aria-label="{e(t["spruch"])}: {e(worte[a][sprache])}">{e(worte[a][sprache])}</button>')
+
     def knopf(a):
-        return (f'<button class="hoeren" type="button" data-geschichte="{t["hoch"]}geschichten/{sprache}_{a}.mp3" '
+        return (f'<button class="hoeren" type="button" data-ton="{t["hoch"]}geschichten/{sprache}_{a}.mp3" '
                 f'aria-label="{e(t["hoeren"])}: {e(texte[a][0])}">{e(t["hoeren"])}</button>')
-    return "\n".join(f'<li>{bild(vorn + a, t["hoch"])}<h3>{e(texte[a][0])}</h3><p>{e(texte[a][1])}</p>{knopf(a)}</li>' for a in namen)
+    return "\n".join(f'<li>{bild(vorn + a, t["hoch"])}<h3>{e(texte[a][0])}</h3><p>{e(texte[a][1])}</p>{blase(a)}{knopf(a)}</li>' for a in namen)
 
 
 # Gerät: Kürzel der Texte, Adresse der Testversion, Bild auf der Testseite
@@ -317,12 +363,22 @@ def seite(sprache):
 <p class="leise">{e(t['datenschutz'])}</p>
 </div>
 </div>
+<div class="kurz">
+<div class="kurz-text">
+<h2>{e(t['reels_h'])}</h2>
+<p>{e(t['reels_text'])}</p>
+<p><a class="knopf" href="{INSTAGRAM}">{e(t['reels_knopf'])}</a></p>
+<p class="leise">{e(t['reels_info'])}</p>
+</div>
+{"".join(reel(*x, h, sprache) for x in t['reels'])}
+</div>
 </section>
 
 <section class="schwarm">
 <h2>{e(t['schwarm'])}</h2>
 <p class="vorweg">{e(t['schwarm_text'])}</p>
 <p class="vorweg stimme">{e(t['stimme'])}</p>
+<p class="vorweg stimme">{e(t['sprueche_text'])}</p>
 <ul class="tiere">
 {tiere(TIERE, t, t['tiere'], 'tier_', sprache)}
 </ul>
@@ -386,23 +442,26 @@ for (const a of document.querySelectorAll('[data-video]')) a.addEventListener('c
   f.focus();
 }});
 const ton = new Audio();
+const filme = document.querySelectorAll('video');
+for (const v of filme) v.addEventListener('play', () => {{ still(); for (const w of filme) if (w !== v) w.pause(); }});
 let dran = null;
 function still() {{
   ton.pause();
   if (!dran) return;
   dran.classList.remove('laeuft');
-  dran.textContent = {json.dumps(t['hoeren'])};
+  if (dran.matches('.hoeren')) dran.textContent = {json.dumps(t['hoeren'])};
   dran.style.removeProperty('--weit');
   dran = null;
 }}
-for (const k of document.querySelectorAll('[data-geschichte]')) k.addEventListener('click', () => {{
+for (const k of document.querySelectorAll('[data-ton]')) k.addEventListener('click', () => {{
   const war = dran === k;
   still();
   if (war) return;
   dran = k;
   k.classList.add('laeuft');
-  k.textContent = {json.dumps(t['stopp'])};
-  ton.src = k.dataset.geschichte;
+  if (k.matches('.hoeren')) k.textContent = {json.dumps(t['stopp'])};
+  for (const v of filme) v.pause();
+  ton.src = k.dataset.ton;
   ton.play().catch(() => {{ if (dran === k) still(); }});
 }});
 ton.addEventListener('timeupdate', () => {{ if (dran && ton.duration) dran.style.setProperty('--weit', 100 * ton.currentTime / ton.duration + '%'); }});
@@ -427,7 +486,7 @@ def testseite(was):
             hinweis = {"de": "Der Download startet von selbst. Öffnet danach die Datei. Wenn Android fragt, erlaubt eurem Browser einmal, Apps zu installieren. Das könnt ihr danach wieder ausschalten. Kinder fragen vorher bitte ihre Eltern.",
                 "en": "The download starts by itself. Then open the file. If Android asks, allow your browser to install apps. You can switch that off again afterwards. Children, please ask your parents first."}[s]
         else:
-            hinweis = "" if ziel else t['melden_achtung'].replace('Beides ist', 'Dort ist alles').replace('Both are public', 'Everything there is public')
+            hinweis = "" if ziel else t['melden_achtung'].replace('Alles davon ist', 'Dort ist alles').replace('All of these are public', 'Everything there is public')
         zurueck = {"de": "Mehr über das Spiel", "en": "More about the game"}[s]
         teile += f"""<section lang="{s}">
 <h1>{e(t['tester'])}</h1>
@@ -461,6 +520,7 @@ if __name__ == "__main__":
     for a in TIERE + SPINNEN:
         for s in ("de", "en"):
             shutil.copyfile(os.path.join(DOCS, "..", "geschichten", f"{s}_{a}.mp3"), os.path.join(ziel, f"{s}_{a}.mp3"))
+            shutil.copyfile(os.path.join(DOCS, "..", "sprueche", f"{s}_{a}_{SPRUCH[a]}.mp3"), os.path.join(ziel, f"spruch_{s}_{a}.mp3"))
     schreiben("index.html", seite("de"))
     schreiben("en/index.html", seite("en"))
     schreiben("iphone/index.html", testseite("iphone"))
