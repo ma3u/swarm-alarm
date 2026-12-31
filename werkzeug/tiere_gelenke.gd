@@ -3,10 +3,14 @@ extends SceneTree
 ## Alles, was wie eine Halbinsel weit hinausragt, ist ein Bein, ein Fühler oder ein Flügel.
 ## Aufruf: godot --path . -s werkzeug/tiere_gelenke.gd -- ORDNER bild|fertig tier [tier ...]
 
-const LANG := {"wespe": 0.50, "heuschrecke": 0.60, "wanze": 0.50, "hundertfuesser": 0.80, "ameise": 0.60, "spinne": 1.0, "motte": 0.66}
+const LANG := {"wespe": 0.50, "heuschrecke": 0.60, "wanze": 0.50, "hundertfuesser": 0.80, "ameise": 0.60, "spinne": 1.0, "motte": 0.66, "minotaurus": 0.52, "walker": 0.55, "sandlaeufer": 0.66, "eichelbohrer": 0.62}
 enum { RUMPF, BEIN, FUEHLER, FLUEGEL, GLIED, STARR, SCHWINGE }
-const SOHLE := {"heuschrecke": -0.17, "wanze": -0.12, "ameise": -0.13}      # So tief sollen alle Füße stehen
-const VORNE := {"wespe": -1.0, "heuschrecke": -1.0, "wanze": -1.0, "hundertfuesser": -1.0, "ameise": 1.0, "spinne": 1.0}
+const SOHLE := {"heuschrecke": -0.17, "wanze": -0.12, "ameise": -0.13, "minotaurus": -0.21, "walker": -0.27}      # So tief sollen alle Füße stehen
+const VORNE := {"wespe": -1.0, "heuschrecke": -1.0, "wanze": -1.0, "hundertfuesser": -1.0, "ameise": 1.0, "spinne": 1.0, "minotaurus": 0.0, "walker": 1.0, "sandlaeufer": 1.0, "eichelbohrer": 2.0}
+
+const SCHIEF := {"walker": [-16.0, 0.075]}      # Liegt schräg im Scan: Drehung in Grad, dann seitlich schieben
+const FUEHLER_AB := {"sandlaeufer": [-0.2, -0.3], "minotaurus": [-0.25, -0.15], "walker": [-1.0, -1.0], "eichelbohrer": [-0.15, -0.2]}      # Fühler: Wurzel und Spitze liegen so weit vorn
+const SAAT := {"walker": -0.08, "eichelbohrer": -0.05}      # Tiefer unten beginnt der Rumpf nicht: Füße unter dem Bauch
 
 var p := PackedVector3Array()      # Verschweißte Punkte
 var zu := PackedInt32Array()       # Ecke -> Punkt
@@ -23,7 +27,15 @@ func _initialize() -> void:
 			finden(a, 0.045, 0.03)
 		else:
 			drehen(a, VORNE[art])
-			finden(a)
+			if SCHIEF.has(art):
+				_wenden(a, Basis(Vector3.UP, deg_to_rad(SCHIEF[art][0])))
+				var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				for i in v.size():
+					v[i].x += SCHIEF[art][1]
+				a[Mesh.ARRAY_VERTEX] = v
+			if art == "eichelbohrer":
+				_ruessel(a)
+			finden(a, 0.03, 0.1, SAAT.get(art, -1.0))
 		for i in zweige.size():
 			var z: Dictionary = zweige[i]
 			print("%s %d: spitze %.2v wurzel %.2v lang %.2f punkte %d" % [art, i, z.spitze, z.wurzel, z.lang, z.punkte.size()])
@@ -56,7 +68,27 @@ static func _wenden(a: Array, b: Basis) -> void:
 	a[Mesh.ARRAY_NORMAL] = n
 	a[Mesh.ARRAY_TANGENT] = t
 
-func finden(a: Array, mitte := 0.03, mindest := 0.1) -> void:
+## Der Rüssel zeigt im Scan steil nach unten, tiefer als die Füße. Er wird nach vorn gehoben.
+static func _ruessel(a: Array) -> void:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var t: PackedFloat32Array = a[Mesh.ARRAY_TANGENT]
+	var wurzel := Vector3(0, 0.13, -0.21)
+	for i in v.size():
+		var g := smoothstep(-0.2, -0.32, v[i].z)
+		if g > 0.0:
+			var b := Basis(Vector3.RIGHT, deg_to_rad(32) * g)
+			v[i] = wurzel + b * (v[i] - wurzel)
+			n[i] = b * n[i]
+			var q := b * Vector3(t[i * 4], t[i * 4 + 1], t[i * 4 + 2])
+			t[i * 4] = q.x
+			t[i * 4 + 1] = q.y
+			t[i * 4 + 2] = q.z
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_TANGENT] = t
+
+func finden(a: Array, mitte := 0.03, mindest := 0.1, tief := -1.0) -> void:
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	p.clear()
@@ -81,7 +113,7 @@ func finden(a: Array, mitte := 0.03, mindest := 0.1) -> void:
 	weg.fill(INF)
 	var fach := {}
 	for i in p.size():
-		if absf(p[i].x) < mitte and absf(p[i].z) < 0.33:
+		if absf(p[i].x) < mitte and absf(p[i].z) < 0.33 and p[i].y > tief:
 			weg[i] = 0.0
 	var offen: Array[int] = []
 	for i in p.size():
@@ -227,8 +259,10 @@ func _fertig(a: Array, art: String, ordner: String) -> void:
 	else:
 		var gelenk := {}                         # Punkt -> [Wurzel, Art, Gewicht, Phase, Seite, weit]
 		var reihe := {1.0: [], -1.0: []}
+		zweige = zweige.filter(func(z: Dictionary) -> bool: return not _starr(art, z.spitze))
+		var ab: Array = FUEHLER_AB.get(art, [-0.3, -0.3])
 		for z: Dictionary in zweige:
-			z.art = FUEHLER if z.wurzel.z < -0.3 and z.spitze.z < -0.3 and z.punkte.size() < 600 and z.lang < 0.4 else BEIN
+			z.art = FUEHLER if z.wurzel.z < ab[0] and z.spitze.z < ab[1] and z.punkte.size() < 600 and z.lang < 0.4 else BEIN
 			if art == "wespe" and z.spitze.y > 0.15 and z.spitze.z > 0.3:
 				z.art = FLUEGEL
 			_kuerzen(z)
@@ -296,6 +330,17 @@ func _fertig(a: Array, art: String, ordner: String) -> void:
 	for k: String in ["farbe", "normal"]:
 		DirAccess.copy_absolute(ordner + "/" + k + ".jpg", ProjectSettings.globalize_path("res://modelle/tier_%s_%s.jpg" % [art, k]))
 	print("  gespeichert ", art, " ", m.get_aabb(), " hoch ", hoch)
+
+## Hörner und Flügelspitzen ragen auch weit hinaus, bleiben aber still.
+static func _starr(art: String, spitze: Vector3) -> bool:
+	match art:
+		"minotaurus":
+			return spitze.z < -0.39 and spitze.y > -0.05
+		"walker":
+			return spitze.y > 0.05 or spitze.z > 0.38
+		"eichelbohrer":
+			return spitze.z < -0.42 and absf(spitze.x) < 0.05
+	return false
 
 ## Ein Bein ist dünn. Sobald es zum Rumpf hin breit wird, ist das Gelenk erreicht.
 func _kuerzen(z: Dictionary) -> void:

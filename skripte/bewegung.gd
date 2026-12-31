@@ -42,6 +42,10 @@ func springen() -> void:
 	steigen = Regeln.SPRUNG_HOEHE
 	am_boden = false
 
+## Hornstoß: mit Schwung geradeaus.
+func rammen() -> void:
+	impuls += Vector3(-sin(yaw), 0, -cos(yaw)) * Regeln.HORN_SCHUB
+
 func stossen(v: Vector3) -> void:
 	impuls += Vector3(v.x, v.y if fliegt() else 0.0, v.z)
 	if not fliegt() and v.y > 0.0:

@@ -9,33 +9,64 @@ const SCHWARM_GROESSE := 4        # So viele Insekten sind es mindestens, der Re
 const NEUSTART_ZEIT := 3.0        # Pause, nachdem ein Insekt erlegt wurde.
 
 # --- Insekten ---
+## Texte stehen immer doppelt da: erst Deutsch, dann Englisch.
 const ARTEN := {
+	"sandlaeufer": {
+		"titel": ["Sandlaufkäfer", "Tiger Beetle"], "fliegt": false, "tempo": 2.6, "biss": 5.0,
+		"kann": ["Blitzlauf", "Sprint"], "kann_dauer": 1.0, "kann_pause": 4.0,
+		"info": ["Rennt so schnell, dass ihm alles vor den Augen verschwimmt.", "Runs so fast that everything turns into a blur."],
+	},
+	"walker": {
+		"titel": ["Walker", "Pine Chafer"], "fliegt": false, "tempo": 1.9, "biss": 7.0,
+		"kann": ["Zirpen", "Screech"], "kann_dauer": 0.8, "kann_pause": 10.0,
+		"info": ["Selten! Zirpt so laut, dass die Spinne ihre Beute loslässt.", "Rare! Screeches so loudly that the spider drops its catch."],
+	},
+	"minotaurus": {
+		"titel": ["Minotauruskäfer", "Minotaur Beetle"], "fliegt": false, "tempo": 1.9, "biss": 7.0,
+		"kann": ["Hornstoß", "Horn Charge"], "kann_dauer": 1.4, "kann_pause": 6.0,
+		"info": ["Stürmt mit drei Hörnern los. Die Klaue der Spinne prallt ab.", "Charges with three horns. The spider's claw bounces off."],
+	},
+	"eichelbohrer": {
+		"titel": ["Eichelbohrer", "Acorn Weevil"], "fliegt": false, "tempo": 1.7, "biss": 5.0,
+		"kann": ["Bohren", "Drill"], "kann_dauer": 5.0, "kann_pause": 9.0,
+		"info": ["Bohrt mit dem langen Rüssel. Der nächste Biss zählt dreifach.", "Drills with its long snout. The next bite counts three times."],
+	},
 	"ameise": {
-		"titel": "Ameise", "fliegt": false, "tempo": 2.4, "biss": 4.0,
-		"kann": "Verstärkung", "kann_dauer": 0.5, "kann_pause": 9.0, "info": "Flink. Ruft zwei Helfer, die mit angreifen.",
+		"titel": ["Ameise", "Ant"], "fliegt": false, "tempo": 2.4, "biss": 4.0,
+		"kann": ["Verstärkung", "Call Friends"], "kann_dauer": 0.5, "kann_pause": 9.0,
+		"info": ["Flink. Ruft zwei Helfer, die mit angreifen.", "Quick. Calls two helpers to join the attack."],
 	},
 	"hundertfuesser": {
-		"titel": "Hundertfüßer", "fliegt": false, "tempo": 2.2, "biss": 7.0,
-		"kann": "Giftklauen", "kann_dauer": 0.6, "kann_pause": 9.0, "info": "Packt mit Giftklauen zu und lähmt die Klaue der Spinne.",
+		"titel": ["Hundertfüßer", "Centipede"], "fliegt": false, "tempo": 2.2, "biss": 7.0,
+		"kann": ["Giftklauen", "Venom Claws"], "kann_dauer": 0.6, "kann_pause": 9.0,
+		"info": ["Packt mit Giftklauen zu und lähmt die Klaue der Spinne.", "Grabs with venom claws and numbs the spider's claw."],
 	},
 	"wanze": {
-		"titel": "Wanze", "fliegt": false, "tempo": 1.6, "biss": 10.0,
-		"kann": "Stinkwolke", "kann_dauer": 4.0, "kann_pause": 10.0, "info": "Langsam, frisst viel. Die Wolke schützt vor Fangfäden.",
+		"titel": ["Wanze", "Stink Bug"], "fliegt": false, "tempo": 1.6, "biss": 10.0,
+		"kann": ["Stinkwolke", "Stink Cloud"], "kann_dauer": 4.0, "kann_pause": 10.0,
+		"info": ["Langsam, frisst viel. Die Wolke schützt vor Fangfäden.", "Slow, but a big eater. The cloud keeps threads away."],
 	},
 	"heuschrecke": {
-		"titel": "Heuschrecke", "fliegt": false, "tempo": 1.7, "biss": 6.0,
-		"kann": "Mega-Sprung", "kann_dauer": 0.9, "kann_pause": 2.2, "info": "Springt weit und hoch über alles hinweg.",
+		"titel": ["Heuschrecke", "Grasshopper"], "fliegt": false, "tempo": 1.7, "biss": 6.0,
+		"kann": ["Mega-Sprung", "Mega Jump"], "kann_dauer": 0.9, "kann_pause": 2.2,
+		"info": ["Springt weit und hoch über alles hinweg.", "Leaps far and high over everything."],
 	},
 	"wespe": {
-		"titel": "Wespe", "fliegt": true, "tempo": 2.8, "biss": 5.0,
-		"kann": "Sturzflug", "kann_dauer": 0.8, "kann_pause": 4.0, "info": "Fliegt. Schießt im Sturzflug aufs Futter.",
+		"titel": ["Wespe", "Wasp"], "fliegt": true, "tempo": 2.8, "biss": 5.0,
+		"kann": ["Sturzflug", "Dive"], "kann_dauer": 0.8, "kann_pause": 4.0,
+		"info": ["Fliegt. Schießt im Sturzflug aufs Futter.", "Flies. Dives straight at the food."],
 	},
 	"motte": {
-		"titel": "Motte", "fliegt": true, "tempo": 2.3, "biss": 6.0,
-		"kann": "Schuppen", "kann_dauer": 3.0, "kann_pause": 8.0, "info": "Fliegt. Wirft Flügelschuppen ab, dann rutscht jeder Faden ab.",
+		"titel": ["Motte", "Moth"], "fliegt": true, "tempo": 2.3, "biss": 6.0,
+		"kann": ["Schuppen", "Scales"], "kann_dauer": 3.0, "kann_pause": 8.0,
+		"info": ["Fliegt. Wirft Flügelschuppen ab, dann rutscht jeder Faden ab.", "Flies. Sheds wing scales, so every thread slips off."],
 	},
 }
-const REIHENFOLGE := ["ameise", "hundertfuesser", "wanze", "heuschrecke", "wespe", "motte"]
+const REIHENFOLGE := ["sandlaeufer", "walker", "minotaurus", "eichelbohrer", "ameise", "hundertfuesser", "wanze", "heuschrecke", "wespe", "motte"]
+const SCHNELL := ["wespe", "sandlaeufer"]      # Ihre Fähigkeit ist ein Tempo-Schub.
+const BOHR_FAKTOR := 3.0          # So viel mehr zählt der Biss nach dem Bohren.
+const HORN_SCHUB := 6.0           # Tempo nach vorn beim Hornstoß.
+const HORN_TAUB := 1.0            # So lange ist die Klaue taub, wenn sie auf die Hörner trifft.
 const STURZFLUG_FAKTOR := 2.3
 const SPRUNG_WEITE := 4.5         # Tempo nach vorn beim Mega-Sprung.
 const SPRUNG_HOEHE := 4.3         # Tempo nach oben beim Mega-Sprung.
@@ -49,6 +80,35 @@ const BISS_PAUSE := 1.5
 const LENKEN := 2.6               # Wie schnell Insekten Kurven fliegen.
 const ZAPPELN_NOETIG := 22        # So oft tippen, um sich aus dem Kokon zu befreien.
 const GEFANGEN_MAX := 8.0        # Wer so lange nicht gefressen wird, kommt frei.
+
+# --- Spinnen zum Aussuchen ---
+## Die Zahlen sind Malnehmer: 1.5 heißt anderthalb Mal so viel, 0.5 die Hälfte. Was fehlt, bleibt normal.
+const SPINNEN := {
+	"baboon": {
+		"titel": ["Königs-Vogelspinne", "King Baboon Spider"], "x": ["Klebnetz", "Sticky web"],
+		"info": ["Die Starke: Ihr Beben fegt fast das ganze Netz leer.", "The strong one: its quake clears almost the whole web."],
+		"beben_weite": 1.4, "beben_kraft": 1.25, "beben_pause": 0.8,
+	},
+	"pfau": {
+		"titel": ["Pfauenspinne", "Peacock Spider"], "x": ["Tanz", "Dance"],
+		"info": ["Die Tänzerin: Springt oft. Wenn sie tanzt, staunen alle.", "The dancer: jumps a lot. When it dances, everyone stares."],
+		"sprung_pause": 0.4, "sprung_weite": 1.2, "lauf": 1.2, "klebnetz_pause": 0.8,
+	},
+	"rinde": {
+		"titel": ["Darwins Rindenspinne", "Darwin's Bark Spider"], "x": ["Klebnetz", "Sticky web"],
+		"info": ["Die Weberin: Ihr Faden reicht weiter und hält länger.", "The weaver: its thread reaches further and lasts longer."],
+		"faden_weite": 1.4, "faden_dauer": 1.7, "faden_kraft": 1.15,
+	},
+	"spei": {
+		"titel": ["Speispinne", "Spitting Spider"], "x": ["Klebnetz", "Sticky web"],
+		"info": ["Die Schützin: Spuckt ihr Klebnetz doppelt so oft.", "The shooter: spits its sticky web twice as often."],
+		"klebnetz_pause": 0.45, "lauf": 0.9,
+	},
+}
+const SPINNEN_FOLGE := ["baboon", "pfau", "rinde", "spei"]
+
+static func spinne(art: String, was: String) -> float:
+	return SPINNEN[art].get(was, 1.0)
 
 # --- Verteidiger ---
 const SPINNE_LEBEN := 100.0
@@ -97,8 +157,10 @@ const FELD_TIEFE := 5.5           # So weit reicht der Wald vor dem Netz für We
 const STEINE := [Vector3(-2.3, -1.6, 0.28), Vector3(2.4, -1.1, 0.3), Vector3(-2.6, 1.4, 0.27), Vector3(2.2, 2.0, 0.3), Vector3(0.3, -3.0, 0.28), Vector3(0.0, 2.8, 0.3)]
 
 ## Aus diesen Nestern kommen die Insekten: Ameisen aus einem Loch im morschen Stamm, der Hundertfüßer aus einem Spalt
-## in der Rinde, die Wanze aus den Blättern, die Heuschrecke aus dem Gras, die Wespe aus dem Papiernest.
+## in der Rinde, die Wanze und der Eichelbohrer aus den Blättern, Heuschrecke, Sandlaufkäfer und Minotauruskäfer vom Waldboden,
+## der Walker vom Kiefernstamm, die Wespe aus dem Papiernest.
 const NESTER := {
+	"sandlaeufer": Vector3(1.7, BODEN + 0.07, 3.7), "walker": Vector3(4.2, BODEN + 0.07, -0.9), "minotaurus": Vector3(0.2, BODEN + 0.07, 4.1), "eichelbohrer": Vector3(-2.9, BODEN + 0.07, -2.9),
 	"ameise": Vector3(-4.2, BODEN + 0.07, -0.9), "hundertfuesser": Vector3(4.15, BODEN + 0.07, 1.2), "wanze": Vector3(3.1, BODEN + 0.07, -2.75),
 	"heuschrecke": Vector3(-1.5, BODEN + 0.07, 3.85), "wespe": Vector3(2.9, BODEN - 3.7, -1.2), "motte": Vector3(-2.8, BODEN - 3.7, -0.3),
 }
@@ -131,21 +193,67 @@ static func kein_futter() -> PackedFloat32Array:
 	f.resize(FUTTER.size())
 	return f
 
-## Echtes Wissen über die Tiere. Quellen stehen in der README.
+## Echtes Wissen über die Tiere, Deutsch und Englisch. Quellen stehen in der README.
 const WISSEN := {
-	"ameise": ["Ameisen legen Duftspuren. So finden die anderen den Weg zum Futter.", "Ist die Beute zu schwer, holt die Ameise Hilfe aus dem Nest.", "Diese Ameise gibt es wirklich: Streblognathus peetersi. 3D-Scan: DiNArDa (CC BY 4.0)."],
-	"hundertfuesser": ["Hundertfüßer sind keine Insekten. Genau 100 Beine hat keiner: Die Zahl der Beinpaare ist fast immer ungerade.", "Die Giftklauen sind umgebaute Vorderbeine. Das haben nur Hundertfüßer."],
-	"wanze": ["Stinkwanzen haben Duftdrüsen. Der Gestank schreckt Feinde ab.", "Junge Stinkwanzen stinken aus dem Rücken, erwachsene aus der Brust."],
-	"heuschrecke": ["Feldheuschrecken haben ihre Ohren am Hinterleib.", "Grillen hören mit den Vorderbeinen, Feldheuschrecken mit dem Hinterleib."],
-	"wespe": ["Nur weibliche Wespen haben einen Stachel. Er ist ein umgebautes Organ zum Eierlegen.", "Wespen, Bienen und Ameisen sind miteinander verwandt.", "Das Wespennest im Wald ist echt. 3D-Scan: RISD Nature Lab (CC BY 4.0)."],
-	"motte": ["Motten entkommen Spinnennetzen: Ihre Schuppen bleiben kleben, die Motte rutscht heraus.", "Eine Spinne in Japan hat Spezialkleber: Er fließt unter die Schuppen und hält Motten fest.",
-		"Diese Motte ist ein Wiener Nachtpfauenauge, der größte Schmetterling Europas: bis zu 16 Zentimeter breit.", "In echt fressen Nachtpfauenaugen als Falter nie. Satt fressen sich nur die Raupen.",
-		"Die Motte gibt es wirklich: Saturnia pyri. 3D-Scan: Yale Peabody Museum (CC BY 4.0)."],
-	"spinne": ["Spinnen sind keine Insekten: Sie haben acht Beine, Insekten sechs.", "Echte Spinnen haben keinen Stachel. Sie beißen mit zwei Giftklauen.",
-		"Spinnen kauen nicht. Verdauungssaft macht die Beute flüssig, dann saugen sie sie aus.", "Radnetzspinnen fressen ihr altes Netz und machen daraus neue Seide.",
-		"Springspinnen kleben vor jedem Sprung einen Faden fest. Er hilft ihnen, sicher zu landen.",
-		"Die Riesenspinne gibt es wirklich, nur kleiner: King-Baboon-Vogelspinne. 3D-Scan: Auckland Museum (CC BY 4.0)."],
+	"sandlaeufer": [
+		["Sandlaufkäfer rennen so schnell, dass sie dabei nichts mehr sehen. Zum Zielen halten sie kurz an.", "Tiger beetles run so fast that they go blind for a moment. They stop to take aim again."],
+		["Ein Sandlaufkäfer aus Amerika schafft in einer Sekunde etwa 54 Mal seine eigene Länge.", "One American tiger beetle covers about 54 times its own length in a single second."],
+		["Das hier ist ein Feld-Sandlaufkäfer: Cicindela campestris. 3D-Scan: DiNArDa (CC BY 4.0).", "This is a green tiger beetle: Cicindela campestris. 3D scan: DiNArDa (CC BY 4.0)."]],
+	"walker": [
+		["Der Walker ist selten. In Deutschland gilt er als gefährdet.", "The pine chafer is rare. In Germany it is listed as vulnerable."],
+		["Die Männchen haben riesige Fächer an den Fühlern.", "The males carry huge fans on their antennae."],
+		["Fasst man einen Walker an, zirpt er laut.", "Touch a pine chafer and it screeches loudly."],
+		["Diesen Käfer gibt es wirklich: Polyphylla fullo. 3D-Scan: DiNArDa (CC BY 4.0).", "This beetle is real: Polyphylla fullo. 3D scan: DiNArDa (CC BY 4.0)."]],
+	"minotaurus": [
+		["Nur die Männchen haben drei Hörner. Damit kämpfen sie gegeneinander.", "Only the males have three horns. They use them to fight each other."],
+		["Minotauruskäfer graben Gänge, die bis zu anderthalb Meter tief sind.", "Minotaur beetles dig tunnels up to one and a half metres deep."],
+		["Diesen Käfer gibt es wirklich: Typhaeus typhoeus. 3D-Scan: DiNArDa (CC BY 4.0).", "This beetle is real: Typhaeus typhoeus. 3D scan: DiNArDa (CC BY 4.0)."]],
+	"eichelbohrer": [
+		["Das Weibchen bohrt mit dem Rüssel Löcher in Eicheln und legt seine Eier hinein.", "The female drills holes into acorns with her snout and lays her eggs inside."],
+		["Beim Weibchen ist der Rüssel fast so lang wie der ganze Körper.", "The female's snout is almost as long as her whole body."],
+		["Diesen Käfer gibt es wirklich: Curculio. 3D-Scan: Peter_TR (CC BY 4.0).", "This beetle is real: Curculio. 3D scan: Peter_TR (CC BY 4.0)."]],
+	"ameise": [
+		["Ameisen legen Duftspuren. So finden die anderen den Weg zum Futter.", "Ants lay scent trails. That is how the others find the way to the food."],
+		["Ist die Beute zu schwer, holt die Ameise Hilfe aus dem Nest.", "If the prey is too heavy, the ant fetches help from the nest."],
+		["Diese Ameise gibt es wirklich: Streblognathus peetersi. 3D-Scan: DiNArDa (CC BY 4.0).", "This ant is real: Streblognathus peetersi. 3D scan: DiNArDa (CC BY 4.0)."]],
+	"hundertfuesser": [
+		["Hundertfüßer sind keine Insekten. Genau 100 Beine hat keiner: Die Zahl der Beinpaare ist fast immer ungerade.", "Centipedes are not insects. None has exactly 100 legs: the number of leg pairs is almost always odd."],
+		["Die Giftklauen sind umgebaute Vorderbeine. Das haben nur Hundertfüßer.", "The venom claws are modified front legs. Only centipedes have them."]],
+	"wanze": [
+		["Stinkwanzen haben Duftdrüsen. Der Gestank schreckt Feinde ab.", "Stink bugs have scent glands. The smell scares enemies away."],
+		["Junge Stinkwanzen stinken aus dem Rücken, erwachsene aus der Brust.", "Young stink bugs stink from their backs, adults from their chests."]],
+	"heuschrecke": [
+		["Feldheuschrecken haben ihre Ohren am Hinterleib.", "Grasshoppers have their ears on their abdomen."],
+		["Grillen hören mit den Vorderbeinen, Feldheuschrecken mit dem Hinterleib.", "Crickets hear with their front legs, grasshoppers with their abdomen."]],
+	"wespe": [
+		["Nur weibliche Wespen haben einen Stachel. Er ist ein umgebautes Organ zum Eierlegen.", "Only female wasps have a stinger. It is a modified egg-laying organ."],
+		["Wespen, Bienen und Ameisen sind miteinander verwandt.", "Wasps, bees and ants are related to each other."],
+		["Das Wespennest im Wald ist echt. 3D-Scan: RISD Nature Lab (CC BY 4.0).", "The wasp nest in the forest is real. 3D scan: RISD Nature Lab (CC BY 4.0)."]],
+	"motte": [
+		["Motten entkommen Spinnennetzen: Ihre Schuppen bleiben kleben, die Motte rutscht heraus.", "Moths escape from spider webs: their scales stick, and the moth slips out."],
+		["Eine Spinne in Japan hat Spezialkleber: Er fließt unter die Schuppen und hält Motten fest.", "A spider in Japan has special glue: it flows under the scales and holds moths tight."],
+		["Diese Motte ist ein Wiener Nachtpfauenauge, der größte Schmetterling Europas: bis zu 16 Zentimeter breit.", "This moth is a giant peacock moth, the largest in Europe: up to 16 centimetres wide."],
+		["In echt fressen Nachtpfauenaugen als Falter nie. Satt fressen sich nur die Raupen.", "Real adult peacock moths never eat. Only the caterpillars do."],
+		["Die Motte gibt es wirklich: Saturnia pyri. 3D-Scan: Yale Peabody Museum (CC BY 4.0).", "This moth is real: Saturnia pyri. 3D scan: Yale Peabody Museum (CC BY 4.0)."]],
+	"spinne": [
+		["Spinnen sind keine Insekten: Sie haben acht Beine, Insekten sechs.", "Spiders are not insects: they have eight legs, insects have six."],
+		["Echte Spinnen haben keinen Stachel. Sie beißen mit zwei Giftklauen.", "Real spiders have no stinger. They bite with two fangs."],
+		["Spinnen kauen nicht. Verdauungssaft macht die Beute flüssig, dann saugen sie sie aus.", "Spiders do not chew. Digestive juice turns prey to liquid, then they drink it."],
+		["Radnetzspinnen fressen ihr altes Netz und machen daraus neue Seide.", "Orb-weaving spiders eat their old web and make new silk from it."],
+		["Springspinnen kleben vor jedem Sprung einen Faden fest. Er hilft ihnen, sicher zu landen.", "Jumping spiders attach a thread before every jump. It helps them land safely."]],
+	"baboon": [
+		["Die Königs-Vogelspinne lebt in tiefen Höhlen, die sie selbst gräbt.", "The king baboon spider lives in deep burrows that it digs itself."],
+		["Diese Spinne gibt es wirklich, nur kleiner. 3D-Scan: Auckland Museum (CC BY 4.0).", "This spider is real, just smaller. 3D scan: Auckland Museum (CC BY 4.0)."]],
+	"pfau": [
+		["Echte Pfauenspinnen sind nur etwa fünf Millimeter groß.", "Real peacock spiders are only about five millimetres long."],
+		["Das Männchen tanzt und zeigt dabei seinen bunten Hinterleib, um ein Weibchen zu beeindrucken.", "The male dances and shows off his colourful abdomen to impress a female."]],
+	"rinde": [
+		["Darwins Rindenspinne spinnt die zäheste Seide, die man kennt.", "Darwin's bark spider spins the toughest silk known."],
+		["Ihre Haltefäden werden bis zu 25 Meter lang. So hängt ihr Netz sogar über Flüssen.", "Its anchor threads are up to 25 metres long. So its web can even hang across rivers."]],
+	"spei": [
+		["Die Speispinne spuckt klebrige Seide im Zickzack auf ihre Beute.", "The spitting spider shoots sticky silk at its prey in a zigzag."],
+		["Der Kleber fliegt mit bis zu 28 Metern pro Sekunde. Das ist so schnell wie ein Auto auf der Autobahn.", "The glue flies at up to 28 metres per second. That is as fast as a car on the motorway."]],
 }
 
 static func wissen(art: String) -> String:
-	return "Wusstest du? " + WISSEN[art].pick_random()
+	return Sprache.t("Wusstest du? ", "Did you know? ") + Sprache.w(WISSEN[art].pick_random())

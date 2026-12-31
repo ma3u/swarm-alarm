@@ -9,6 +9,9 @@ func _ready() -> void:
 		var t := a.trim_prefix("--").split("=", true, 1)
 		optionen[t[0]] = t[1] if t.size() > 1 else "ja"
 
+	if optionen.has("sprache"):
+		Sprache.setzen(optionen["sprache"])
+
 	var netz := Netz.new()
 	netz.name = "Netz"
 	add_child(netz)

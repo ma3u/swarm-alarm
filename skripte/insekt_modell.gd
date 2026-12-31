@@ -36,7 +36,7 @@ func bauen(a: String, f: Color, titel: String, gross := 1.0) -> InsektModell:
 	add_child(_koerper)
 	_scan()
 	if titel != "":
-		schild = Formen.schild(self, titel, Vector3(0, 0.36, 0), 0.07, farbe)
+		schild = Formen.schild(self, Sprache.figur(titel), Vector3(0, 0.36, 0), 0.07, farbe)
 	return self
 
 ## Das echte Tier aus dem Foto-Scan, dazu Schleim am Maul.

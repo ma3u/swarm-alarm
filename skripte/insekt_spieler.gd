@@ -6,7 +6,7 @@ extends Node3D
 enum { MENUE, VERBINDET, DRIN }
 const RUHE := Transform3D(Regeln.WALD, Vector3(0, Regeln.BODEN + Regeln.SPINNE_ABSTAND, 0))   # Kopf der Spinne in der Netzmitte
 const MENUE_ORT := Vector3(0.1, -0.57, -2.62)      # Auf dem Ast vor dem Netz, aufrecht gemessen
-const MENUE_NAH := {"ameise": 0.72, "hundertfuesser": 0.72, "wanze": 0.88, "heuschrecke": 0.8, "wespe": 0.66, "motte": 1.0}      # Abstand der Kamera
+const MENUE_NAH := {"ameise": 0.72, "hundertfuesser": 0.72, "wanze": 0.88, "heuschrecke": 0.8, "wespe": 0.66, "motte": 1.0, "minotaurus": 0.72}      # Abstand der Kamera
 const KOPF_LAENGE := 40          # 6 Werte Spielstand, 5 Leckerbissen, 7 Werte Fäden, Leben der Spinne, 3 x 7 Werte Spinne
 
 var netz: Netz
@@ -42,7 +42,10 @@ var _punkte: Label
 var _code_zeigen: Button
 var _wisch_start := Vector2.INF
 var _suche_uhr := 0.0
-var _art := "ameise"
+var _art: String = Regeln.REIHENFOLGE[0]
+var _spinnen_art := "baboon"        # Diese Spinne hat die Quest gewählt
+var _sprache_knopf: Button
+var _tempo_bild: ColorRect          # Beim Blitzlauf verschwimmt das Bild
 var _gefunden := ""
 var _finger_stick := -1
 var _finger_knopf := -1
@@ -83,6 +86,7 @@ func _ready() -> void:
 	_spinne_ruhe()
 	_schichten = CanvasLayer.new()
 	add_child(_schichten)
+	_tempo_bauen()
 	anzeige = HandyAnzeige.new()
 	anzeige.visible = false
 	_schichten.add_child(anzeige)
@@ -144,7 +148,15 @@ func _menue_bauen() -> void:
 		k.offset_bottom = 44
 		k.pressed.connect(_weiter.bind(richtung))
 
-	_los = _knopf("Mitmachen", fett, 32)
+	_sprache_knopf = _knopf("", null, 20)
+	_knopf_faerben(_sprache_knopf, Color(0.02, 0.05, 0.03, 0.55), Color.WHITE)
+	_sprache_knopf.position = Vector2(80, 84)
+	_sprache_knopf.custom_minimum_size = Vector2(150, 48)
+	_sprache_knopf.pressed.connect(func() -> void:
+		Sprache.wechseln()
+		_texte())
+
+	_los = _knopf("", fett, 32)
 	_an_rechts(_los, -152, -68)
 	_los.anchor_top = 1.0
 	_los.anchor_bottom = 1.0
@@ -158,11 +170,11 @@ func _menue_bauen() -> void:
 	_status.anchor_bottom = 1.0
 
 	# Name und Code stehen oben, damit die Tastatur sie nicht verdeckt
-	_name = _eingabe("Dein Name", 12, 30, 84)
-	_code = _eingabe("Code aus der Brille", 15, 96, 150)
+	_name = _eingabe("", 12, 30, 84)
+	_code = _eingabe("", 15, 96, 150)
 	_code.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER_DECIMAL
 	_code.visible = false
-	_code_zeigen = _knopf("Code eingeben", null, 20)
+	_code_zeigen = _knopf("", null, 20)
 	_knopf_faerben(_code_zeigen, Color.TRANSPARENT, Color(1, 1, 1, 0.75))
 	_an_rechts(_code_zeigen, 92, 144)
 	_code_zeigen.visible = false
@@ -173,10 +185,45 @@ func _menue_bauen() -> void:
 	var gemerkt := ConfigFile.new()
 	if gemerkt.load("user://spieler.cfg") == OK:
 		_name.text = gemerkt.get_value("ich", "name", "")
-		_art = gemerkt.get_value("ich", "art", "ameise")
+		_art = gemerkt.get_value("ich", "art", _art)
 	if not Regeln.ARTEN.has(_art):
-		_art = "ameise"
+		_art = Regeln.REIHENFOLGE[0]
 	_waehlen(_art)
+	_texte()
+
+## Alle festen Texte der Startseite in der gewählten Sprache.
+func _texte() -> void:
+	_sprache_knopf.text = Sprache.t("English", "Deutsch")
+	_los.text = Sprache.t("Mitmachen", "Join in")
+	_name.placeholder_text = Sprache.t("Dein Name", "Your name")
+	_code.placeholder_text = Sprache.t("Code aus der Brille", "Code from the headset")
+	_code_zeigen.text = Sprache.t("Code eingeben", "Enter code")
+	_titel.text = Sprache.w(Regeln.ARTEN[_art]["titel"])
+	_info.text = Sprache.w(Regeln.ARTEN[_art]["info"])
+	_meldung_uhr = 0.0
+
+## Der Sandlaufkäfer rennt schneller, als er sehen kann: Der Rand des Bildes verschwimmt.
+func _tempo_bauen() -> void:
+	_tempo_bild = ColorRect.new()
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = "
+shader_type canvas_item;
+uniform sampler2D bild : hint_screen_texture, filter_linear;
+uniform float staerke = 0.0;
+void fragment() {
+	vec2 weg = SCREEN_UV - vec2(0.5);
+	float rand = smoothstep(0.05, 0.55, length(weg));
+	vec3 f = vec3(0.0);
+	for (int i = 0; i < 12; i++) f += texture(bild, SCREEN_UV - weg * rand * staerke * 0.45 * float(i) / 11.0).rgb;
+	COLOR = vec4(mix(f / 12.0, vec3(1.0, 1.0, 0.85), rand * staerke * 0.35), 1.0);
+}
+"
+	_tempo_bild.material = m
+	_tempo_bild.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tempo_bild.visible = false
+	_schichten.add_child(_tempo_bild)
+	_tempo_bild.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 ## Unten liegt ein grüner Schatten, damit man die Schrift lesen kann.
 func _schrift_schatten() -> void:
@@ -284,8 +331,8 @@ func _knopf_faerben(k: Button, c: Color, text: Color) -> void:
 func _waehlen(a: String) -> void:
 	_art = a
 	_mein_modell_neu(Regeln.FARBEN[0])
-	_titel.text = Regeln.ARTEN[a]["titel"]
-	_info.text = Regeln.ARTEN[a]["info"]
+	_titel.text = Sprache.w(Regeln.ARTEN[a]["titel"])
+	_info.text = Sprache.w(Regeln.ARTEN[a]["info"])
 	var punkte := []
 	for x: String in Regeln.REIHENFOLGE:
 		punkte.append("●" if x == a else "○")
@@ -307,10 +354,10 @@ func _spiel_gefunden(adresse: String) -> void:
 func _mitmachen() -> void:
 	var ziel := _code.text if _code.text.strip_edges() != "" else _gefunden
 	if ziel == "":
-		_melde_menue("Noch kein Spiel gefunden. Läuft es auf der Quest, und sind alle im selben WLAN?")
+		_melde_menue(Sprache.t("Noch kein Spiel gefunden. Läuft es auf der Quest, und sind alle im selben WLAN?", "No game found yet. Is it running on the Quest, and is everyone on the same Wi-Fi?"))
 		return
 	if netz.beitreten(ziel) != OK:
-		_melde_menue("Der Code passt nicht. Er steht in der Brille auf der großen Tafel.")
+		_melde_menue(Sprache.t("Der Code passt nicht. Er steht in der Brille auf der großen Tafel.", "That code does not work. You can find it on the big board in the headset."))
 		return
 	var c := ConfigFile.new()
 	c.set_value("ich", "name", _name.text)
@@ -328,6 +375,8 @@ func _getrennt() -> void:
 	var war := modus
 	modus = MENUE
 	nr = -1
+	_schub = 0.0
+	_tempo_bild.visible = false
 	_menue.visible = true
 	anzeige.visible = false
 	for m: InsektModell in modelle.values():
@@ -337,7 +386,7 @@ func _getrennt() -> void:
 	_mein_modell_neu(Regeln.FARBEN[0])
 	_gefunden = ""
 	netz.suche_starten()
-	_melde_menue("Verbindung zur Quest verloren." if war == DRIN else "Die Quest hat nicht geantwortet. Versuch es noch einmal.")
+	_melde_menue(Sprache.t("Verbindung zur Quest verloren.", "Lost the connection to the Quest.") if war == DRIN else Sprache.t("Die Quest hat nicht geantwortet. Versuch es noch einmal.", "The Quest did not answer. Please try again."))
 
 # ---------- Nachrichten von der Quest ----------
 func _welt(w: PackedFloat32Array) -> void:
@@ -397,6 +446,8 @@ func _ereignis(was: String, d: Dictionary) -> void:
 	match was:
 		"liste":
 			_liste_neu(d)
+		"spinne":
+			_spinne_neu(d["art"])
 		"du":
 			nr = d["nr"]
 			if modelle.has(nr):
@@ -421,8 +472,8 @@ func _ereignis(was: String, d: Dictionary) -> void:
 		"tot":
 			zustand = Verteidiger.TOT
 			_tot_uhr = d["zeit"]
-			_tot_text = d["wie"]
-			anzeige.wissen = Regeln.wissen("spinne" if randf() < 0.4 else _art)
+			_tot_text = Sprache.erwischt(d["wie"])
+			anzeige.wissen = Regeln.wissen([_art, _art, _spinnen_art, "spinne"].pick_random())
 			mein_modell.visible = false
 			anzeige.blitz = 1.0
 			anzeige.blitz_farbe = Color("ff2140")
@@ -440,19 +491,35 @@ func _ereignis(was: String, d: Dictionary) -> void:
 			b.stossen(d["v"])
 			Input.vibrate_handheld(50)
 		"gebissen":
-			_melde(("ZUGEBISSEN! −%d" if d.has("spinne") else "MAMPF! −%d") % int(d["schaden"]), "", 0.8)
+			_melde((Sprache.t("ZUGEBISSEN! −%d", "GOTCHA! −%d") if d.has("spinne") else Sprache.t("MAMPF! −%d", "MUNCH! −%d")) % int(d["schaden"]), "", 0.8)
 			Input.vibrate_handheld(60)
 		"ende":
 			anzeige.wissen = Regeln.wissen(_art)
-			_ende_text = "DIE SPINNE GEWINNT!" if d["gerettet"] else ("SPINNE BESIEGT!" if d["spinne_tot"] else "IHR SEID SATT!")
+			_ende_text = Sprache.t("DIE SPINNE GEWINNT!", "THE SPIDER WINS!") if d["gerettet"] else (Sprache.t("SPINNE BESIEGT!", "SPIDER DEFEATED!") if d["spinne_tot"] else Sprache.t("IHR SEID SATT!", "YOU ATE IT ALL!"))
 			anzeige.gross_text = _ende_text
-			anzeige.klein_text = "Größter Vielfraß: %s" % d["bester"] if d["bester"] != "" else ""
+			anzeige.klein_text = Sprache.t("Größter Vielfraß: %s", "Biggest eater: %s") % Sprache.figur(d["bester"]) if d["bester"] != "" else ""
+			Effekte.zeigen(was, d, feld, klang)
+		"tanz":
+			spinne.tanzen()
 			Effekte.zeigen(was, d, feld, klang)
 		"gefressen":
 			spinne.fressen()
 			Effekte.zeigen(was, d, feld, klang)
 		_:
 			Effekte.zeigen(was, d, feld, klang)
+
+## Die Quest hat eine andere Spinne gewählt.
+func _spinne_neu(a: String) -> void:
+	if a == _spinnen_art or not Regeln.SPINNEN.has(a):
+		return
+	_spinnen_art = a
+	anzeige.spinnen_art = a
+	var sichtbar := spinne.visible
+	spinne.queue_free()
+	spinne = Riesenspinne.new().bauen(false, a)
+	spinne.visible = sichtbar
+	add_child(spinne)
+	spinne.setze(_spinnen_kopf, _kralle.transform, _druese.transform)
 
 func _erscheinen(d: Dictionary) -> void:
 	zustand = Verteidiger.FLIEGT
@@ -517,7 +584,9 @@ func _kann() -> void:
 	netz.faehigkeit.rpc_id(1)
 	if _art == "heuschrecke":
 		b.springen()
-	elif _art == "wespe":
+	elif _art == "minotaurus":
+		b.rammen()
+	elif _art in Regeln.SCHNELL:
 		_schub = Regeln.ARTEN[_art]["kann_dauer"]
 
 ## Bei Krabblern schaut man schräg auf das Netz: Hoch am Stick heißt hoch im Baum.
@@ -551,7 +620,7 @@ func _process(dt: float) -> void:
 		MENUE:
 			_menue_schritt(dt)
 		VERBINDET:
-			_status.text = "Verbinde …"
+			_status.text = Sprache.t("Verbinde …", "Connecting …")
 			_versuch_uhr -= dt
 			if _versuch_uhr <= 0.0:
 				multiplayer.multiplayer_peer.close()
@@ -578,7 +647,7 @@ func _menue_schritt(dt: float) -> void:
 		mein_modell.maul = 1.0
 	elif t >= 4.0 and t < 4.5:                 # Zuschnappen
 		var q := sin((t - 4.0) / 0.5 * PI)
-		ort += Vector3(0.04, 0.05, -0.3) * q * MENUE_NAH[_art]
+		ort += Vector3(0.04, 0.05, -0.3) * q * MENUE_NAH.get(_art, 0.8)
 		dreh = -0.1
 		mein_modell.maul = 1.0 - q
 		if t - dt < 4.0:
@@ -586,7 +655,7 @@ func _menue_schritt(dt: float) -> void:
 			feld.funken(_buehne.to_global(ort + Vector3(0, 0.02, -0.3)), Color("a8e02a"), 14)
 	mein_modell.setze(ort, dreh, kippen)
 	kamera.fov = 60
-	var nah: float = MENUE_NAH[_art]
+	var nah: float = MENUE_NAH.get(_art, 0.8)
 	var mitte := 0.2 if fliegt else 0.09
 	kamera.look_at_from_position(_buehne.to_global(MENUE_ORT + Vector3(0.1 + sin(_dreh * 0.4) * 0.12, mitte + 0.17 * nah, -nah)), _buehne.to_global(MENUE_ORT + Vector3(0, mitte - 0.11 * nah, 0)), Regeln.OBEN)
 	_nur_figur(true)
@@ -594,7 +663,7 @@ func _menue_schritt(dt: float) -> void:
 	_code_zeigen.visible = _suche_uhr > 6.0 and not _code.visible      # Erst anbieten, wenn die Suche nichts findet
 	_knopf_faerben(_los, Color("d8263c") if _gefunden != "" or _code.text != "" else Color("2f3b2a"), Color.WHITE)
 	if _meldung_uhr <= 0.0:
-		_status.text = "Spiel gefunden!" if _gefunden != "" else "Suche die Quest …"
+		_status.text = Sprache.t("Spiel gefunden!", "Game found!") if _gefunden != "" else Sprache.t("Suche die Quest …", "Looking for the Quest …")
 
 ## Auf der Startseite sind Riesenspinne und Futter weg, im Spiel sind sie da.
 func _nur_figur(an: bool) -> void:
@@ -618,6 +687,8 @@ func _spiel_schritt(dt: float) -> void:
 	_kann_pause = maxf(0.0, _kann_pause - dt)
 	_schub = maxf(0.0, _schub - dt)
 	_zug_uhr -= dt
+	_tempo_bild.visible = _schub > 0.0 and _art == "sandlaeufer" and zustand == Verteidiger.FLIEGT
+	_tempo_bild.material.set_shader_parameter("staerke", minf(1.0, _schub * 4.0))
 	anzeige.bereit = 1.0 - _kann_pause / float(Regeln.ARTEN[_art]["kann_pause"])
 	var lenk := anzeige.stick
 	if _finger_stick < 0:
@@ -645,14 +716,17 @@ func _spiel_schritt(dt: float) -> void:
 			_tot_uhr -= dt
 			if phase == Verteidiger.SPIEL:
 				anzeige.gross_text = _tot_text
-				anzeige.klein_text = "Neuer Angriff in %d" % maxi(1, ceili(_tot_uhr))
+				anzeige.klein_text = Sprache.t("Neuer Angriff in %d", "Next attack in %d") % maxi(1, ceili(_tot_uhr))
 				_meldung_uhr = 0.05
 	kamera_folgen(kamera, b, dt, _spinnen_kopf.origin)
 	anzeige.futter_suchen(kamera, b.pos, reste)
 	if _meldung_uhr <= 0.0:
 		anzeige.gross_text = _ende_text
 		if _ende_text == "":
-			anzeige.klein_text = "Übt schon mal! Die Spinne wacht gleich auf." if phase == Verteidiger.WARTEN else ("DU KLEBST FEST" if klebnetz > 0.0 else "")
+			anzeige.klein_text = Sprache.t("Übt schon mal! Die Spinne wacht gleich auf.", "Practise a little! The spider is about to wake up.") if phase == Verteidiger.WARTEN else (_langsam_text() if klebnetz > 0.0 else "")
+
+func _langsam_text() -> String:
+	return Sprache.t("WAS FÜR EIN TANZ!", "WHAT A DANCE!") if _spinnen_art == "pfau" else Sprache.t("DU KLEBST FEST", "YOU ARE STUCK")
 
 ## Nur zum Testen: Das Handy spielt selbst.
 func _auto() -> Vector2:

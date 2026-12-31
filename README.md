@@ -1,5 +1,7 @@
 # Swarm Alarm
 
+[English version](README.en.md)
+
 Ein Partyspiel für die ganze Familie: **Eine Person** trägt die Meta Quest und ist eine riesige Spinne. **Alle anderen** greifen mit dem iPhone als eklige Insekten an. Das große Netz hängt zwischen den Bäumen eines sonnigen Waldes. Darin kleben fünf Leckerbissen. Die Insekten wollen sie auffressen, die Spinne verteidigt sie zwei Minuten lang.
 
 Die Spinne fängt Insekten mit ihrem Faden und rollt sie ein. Beißen die Insekten sie, verliert sie Leben. Frisst sie einen Kokon, bekommt sie Leben zurück. Sie verliert, wenn das Futter weg ist oder ihr Leben auf null fällt.
@@ -12,6 +14,10 @@ Weitere Videos: [Motte](docs/video/motte.mp4), [Wespe](docs/video/wespe.mp4), [H
 
 **Stand:** früher Prototyp. Getestet am Mac mit mehreren Spielen im selben Netzwerk, noch nicht auf einer echten Quest.
 
+## Tester gesucht
+
+Wir suchen Familien, die mitspielen und uns sagen, was besser werden muss. Schreibt uns dazu hier ein [Issue](https://github.com/ma3u/swarm-alarm/issues/new): Welche Quest und welches iPhone habt ihr, und wie viele spielen mit? Issues sind öffentlich, also bitte keine E-Mail-Adressen oder Telefonnummern hineinschreiben.
+
 ## So wird gespielt
 
 ### Spinne (Quest)
@@ -23,9 +29,20 @@ Weitere Videos: [Motte](docs/video/motte.mp4), [Wespe](docs/video/wespe.mp4), [H
 | Linke Hand zum Mund | Den Kokon fressen und Leben zurückbekommen |
 | A | Großer Sprung dorthin, wo man hinschaut, auch nach vorne durch das Netz in den Wald |
 | Nochmal A | Der Sicherheitsfaden reißt die Spinne zurück. Nach fünf Sekunden macht er das allein |
-| X | Klebnetz: Alle Insekten werden langsam |
+| X | Klebnetz: Alle Insekten werden langsam. Die Pfauenspinne tanzt stattdessen, mit derselben Wirkung |
 | Rechter Zeigefinger | Start, im Spiel Netzbeben |
 | Linker Stick | Im Netz klettern: links, rechts, hoch und runter |
+| Vor dem Start: X oder rechter Stick | Andere Spinne aussuchen |
+| Vor dem Start: B | Deutsch oder Englisch |
+
+Vier Spinnen stehen zur Wahl:
+
+| Spinne | Besonderheit im Spiel |
+|---|---|
+| Königs-Vogelspinne | Ihr Netzbeben ist stärker und reicht weiter |
+| Pfauenspinne | springt oft und weit, und ihr Tanz lässt alle staunen |
+| Darwins Rindenspinne | Ihr Faden reicht weiter und hält länger |
+| Speispinne | spuckt ihr Klebnetz doppelt so oft |
 
 ### Insekten (iPhone)
 
@@ -33,6 +50,10 @@ Links lenken, rechts die Fähigkeit auslösen. Krabbler klettern auf dem Netz, W
 
 | Tier | Kommt aus | Fähigkeit |
 |---|---|---|
+| Sandlaufkäfer | Gras am Wegrand | Blitzlauf: rasend schnell, aber alles verschwimmt |
+| Walker (selten) | Loch im rechten Stamm | zirpt so laut, dass die Spinne ihre Beute loslässt |
+| Minotauruskäfer | Erdhaufen mit Gang | stürmt mit drei Hörnern los, die Giftklaue prallt ab |
+| Eichelbohrer | Eicheln am Zweig | bohrt mit dem Rüssel, der nächste Biss zählt dreifach |
 | Ameise | Loch im morschen Stamm | ruft zwei Helfer |
 | Hundertfüßer | Spalt unter loser Rinde | packt mit Giftklauen zu und lähmt die Giftklaue der Spinne |
 | Wanze | Blätter mit ihren Eiern | Stinkwolke, in der kein Faden klebt |
@@ -40,12 +61,21 @@ Links lenken, rechts die Fähigkeit auslösen. Krabbler klettern auf dem Netz, W
 | Wespe | Papiernest am Ast | Sturzflug |
 | Motte | Kokon an der Rinde | wirft Schuppen ab, dann rutscht jeder Faden ab |
 
-Alle Geräte müssen im selben WLAN sein. Das iPhone findet die Quest allein. Klappt das nicht, tippt man auf „Code eingeben“ und gibt den Code ein, der in der Brille steht.
+Der Knopf oben links stellt auf Englisch oder Deutsch um. Beim ersten Start richtet sich das Spiel nach der Sprache des Geräts.
+
+Alle Geräte müssen im selben WLAN sein und dieselbe Version des Spiels haben. Das iPhone findet die Quest allein. Klappt das nicht, tippt man auf „Code eingeben“ und gibt den Code ein, der in der Brille steht.
 
 ## Was davon ist echt?
 
 Die Fähigkeiten sind echten Tieren nachempfunden. Das Spiel zeigt dazu kurze Fakten.
 
+- **Sandlaufkäfer** rennen so schnell, dass sie dabei nichts mehr sehen. Eine Art aus Amerika schafft etwa 54 Körperlängen in der Sekunde ([Cornell University](https://news.cornell.edu/node/278125)).
+- **Der Walker** gilt in Deutschland als gefährdet ([Rote-Liste-Zentrum](https://www.rote-liste-zentrum.de/detail/pdf/55050)). Die Männchen haben große Fächer an den Fühlern, und bei Berührung zirpen die Käfer laut ([Wikipedia](https://de.wikipedia.org/wiki/Walker_(K%C3%A4fer))).
+- **Minotauruskäfer** graben Gänge bis etwa anderthalb Meter Tiefe. Nur die Männchen haben Hörner und kämpfen damit ([UK Beetles](https://www.ukbeetles.co.uk/typhaeus-typhoeus)).
+- **Eichelbohrer** bohren mit dem Rüssel Löcher in Eicheln und legen ihre Eier hinein ([Bayerische Landesanstalt für Wald und Forstwirtschaft](https://www.lwf.bayern.de)).
+- **Darwins Rindenspinne** spinnt die zäheste bekannte Seide, ihre Haltefäden werden bis zu 25 Meter lang ([Studie](https://pmc.ncbi.nlm.nih.gov/articles/PMC2939878)).
+- **Speispinnen** spucken ihren Kleber mit bis zu 28 Metern pro Sekunde im Zickzack ([Studie](https://pmc.ncbi.nlm.nih.gov/articles/PMC3011943)).
+- **Pfauenspinnen** sind nur etwa fünf Millimeter groß. Die Männchen tanzen und zeigen ihren bunten Hinterleib ([Wikipedia](https://en.wikipedia.org/wiki/Maratus)).
 - **Motten** verlieren Flügelschuppen und rutschen so aus Netzen ([Studie](https://pmc.ncbi.nlm.nih.gov/articles/PMC7014792), [Artikel](https://www.aip.org/inside-science/spider-glue-turns-moths-defenses-against-them)).
 - **Springspinnen** kleben vor dem Sprung einen Faden fest, der die Landung stabilisiert ([Studie](https://pmc.ncbi.nlm.nih.gov/articles/PMC3758018)).
 - **Radnetzspinnen** fressen ihr altes Netz und machen daraus neue Seide ([Artikel](https://indianapublicmedia.org/amomentofscience/spiders-recycling/)).
@@ -63,7 +93,7 @@ Die Fähigkeiten sind echten Tieren nachempfunden. Das Spiel zeigt dazu kurze Fa
 - **Stinkwanzen** legen ihre Eier in Gruppen unter Blätter ([University of Illinois](https://extension.illinois.edu/insects/brown-marmorated-stink-bug)).
 - **Manche Motten** schlüpfen aus Seidenkokons, die an Ästen oder Stämmen hängen ([Brandywine Conservancy](https://brandywine.org/conservancy/blog/awaiting-emergence)).
 
-Erfunden ist die Mischung: Heuschrecken bauen keine Nester, bei uns springen sie einfach aus dem Gras. Keine echte Spinne baut ein Riesennetz und springt darin herum. In echt fliegt das Nachtpfauenauge nur nachts und rührt kein Futter an. Auch Donuts fressen Spinnen nicht, sie bewachen sie nur im Spiel.
+Erfunden ist die Mischung: Käfer fressen in echt keine Donuts, und einen Hornstoß gegen Spinnen hat noch niemand gemessen. Heuschrecken bauen keine Nester, bei uns springen sie einfach aus dem Gras. Keine echte Spinne baut ein Riesennetz und springt darin herum. In echt fliegt das Nachtpfauenauge nur nachts und rührt kein Futter an. Auch Donuts fressen Spinnen nicht, sie bewachen sie nur im Spiel.
 
 ## Selbst verändern
 
@@ -88,7 +118,9 @@ godot --headless --path . --export-debug Quest bau/SwarmAlarm-Quest.apk
 ./werkzeug/aufnehmen.sh docs/video
 ```
 
-Mit der Maus: linke Taste Start und Beben, rechte Taste Faden, F Klebnetz, E fressen, WASD laufen, Leertaste springen.
+Mit der Maus: linke Taste Start und Beben, rechte Taste Faden, F Klebnetz, E fressen, WASD laufen, Leertaste springen. Vor dem Start: F oder Pfeiltasten für eine andere Spinne, L für die Sprache.
+
+Zum Testen gibt es `--sprache=de` oder `en` und `--spinne=baboon`, `pfau`, `rinde` oder `spei`.
 
 Für die Quest braucht man außerdem das Android SDK, ein JDK, die Android-Bauvorlage (Godot-Menü „Projekt“, „Android-Build-Vorlage installieren“) und das [OpenXR-Vendors-Plugin](https://github.com/GodotVR/godot_openxr_vendors) in Version 5.2.1. Es gehört in `addons/godotopenxrvendors` und liegt wegen seiner Größe nicht in diesem Repo.
 
@@ -106,11 +138,15 @@ Gras, Farne, Blumen, Blätter, Steine, Baumstumpf und Rinden sind Foto-Scans von
 
 ## Tiere
 
-Die Spinne und alle Insekten sind Foto-Scans echter Tiere. Wir haben die Scans verkleinert, die Oberfläche neu berechnet, Beine und Flügel beweglich gemacht und der Spinne Haare, Augen und Klauen gegeben. Die Motte hat Pelz und Augen bekommen, und das Loch von der Museumsnadel ist geschlossen.
+Die Spinne und alle Insekten sind Foto-Scans echter Tiere. Wir haben die Scans verkleinert, die Oberfläche neu berechnet, Beine und Flügel beweglich gemacht und der Spinne Haare, Augen und Klauen gegeben. Die Motte hat Pelz und Augen bekommen, und das Loch von der Museumsnadel ist geschlossen. Beim Eichelbohrer haben wir den Rüssel etwas angehoben und den violetten Farbstich aus dem Foto in Braun geändert.
 
 | Im Spiel | Scan | Von | Lizenz |
 |---|---|---|---|
 | Riesenspinne | [King Baboon Tarantula](https://sketchfab.com/3d-models/king-baboon-tarantula-92c84c9dac9043ee81e87173e2ee0381) | [Auckland Museum](https://sketchfab.com/aucklandmuseum) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Sandlaufkäfer | [Cicindela campestris](https://sketchfab.com/3d-models/cicindela-campestris-b13a625c2e3b4b6aa26a27711a0cac39) | [Digital Archive of Natural History (DiNArDa)](https://sketchfab.com/disc3d) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Walker | [Polyphylla fullo](https://sketchfab.com/3d-models/polyphylla-fullo-7b2b1df0b54648c98117f7b1a9609249) | [Digital Archive of Natural History (DiNArDa)](https://sketchfab.com/disc3d) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Minotauruskäfer | [Typhaeus typhoeus](https://sketchfab.com/3d-models/typhaeus-typhoeus-942948687b7b45a2a55b6591fa6270d0) | [Digital Archive of Natural History (DiNArDa)](https://sketchfab.com/disc3d) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Eichelbohrer | [Acorn weevil (Curculio)](https://sketchfab.com/3d-models/acorn-weevil-curculio-1c488868adfe42fd85f1721c2f340749) | [Peter_TR](https://sketchfab.com/Peter_TR) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Ameise | [Streblognathus peetersi](https://sketchfab.com/3d-models/streblognathus-peetersi-b92aacdc5e914d6aa15aadedb554513c) | [Digital Archive of Natural History (DiNArDa)](https://sketchfab.com/disc3d) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Motte | [YPM ENT.404179 Giant peacock moth, Saturnia pyri](https://sketchfab.com/3d-models/ypm-ent404179-giant-peacock-moth-saturnia-pyri-6226952a6cf4405bae11fa4bd7d48cd6) | [Yale Peabody Museum](https://sketchfab.com/yalepeabodymuseum) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Wespennest | [Paper Wasp Nest](https://sketchfab.com/3d-models/paper-wasp-nest-9ea5ff0781624bf6a8d8f3f0f8731ec7) | [RISD Nature Lab](https://sketchfab.com/RISDNaturelab) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
@@ -120,6 +156,8 @@ Die Spinne und alle Insekten sind Foto-Scans echter Tiere. Wir haben die Scans v
 | Hundertfüßer | [Chinese Red-headed Centipede](https://sketchfab.com/3d-models/cc0-chinese-red-headed-centipede-8f8d1c0305d04637b7abaf4cb54d25a8) | [ffish.asia / floraZia.com](https://sketchfab.com/ffishAsia-and-floraZia) | CC0 |
 
 So entstehen die Modelle: `werkzeug/tiere_umbauen.gd` verkleinert den Scan (mit `form_verkleinern.c`) und malt Farbe und Poren neu auf (mit `haut_backen.c`). `werkzeug/tiere_gelenke.gd` findet Beine, Fühler und Flügel. `skripte/tier_scan.gd` bewegt sie.
+
+Alle vier Spinnen beruhen auf demselben Scan der Vogelspinne. Pfauen-, Rinden- und Speispinne haben eigene Farben und Muster bekommen, die Pfauenspinne auch große Augen und einen bunten Fächer. In echt sehen sie anders aus.
 
 Der Scan der Ameise zeigt eine andere Art als die Rossameise, von der das Nest im morschen Stamm stammt.
 

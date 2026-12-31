@@ -33,11 +33,32 @@ static func zeigen(was: String, d: Dictionary, feld: Spielfeld, klang: Klang) ->
 			feld.funken(ort, Color("d8263c"), 22)
 			klang.spiele("biss", ort)
 		"beben":
-			feld.welle(ort, Color("c9a26a"), Regeln.BEBEN_WEITE)
+			feld.welle(ort, Color("c9a26a"), d.get("weite", Regeln.BEBEN_WEITE))
 			klang.spiele("beben", ort)
 		"klebnetz":
 			feld.klebnetz(ort)
 			klang.spiele("klebnetz", ort)
+		"tanz":                                   # Bunte Funken im Kreis
+			for i in 8:
+				feld.funken(ort + Vector3(cos(TAU * i / 8.0), 0.0, sin(TAU * i / 8.0)) * 0.9, Color.from_hsv(i / 8.0, 0.75, 1.0), 9)
+			feld.welle(ort, Color("38a8ff"), 2.4)
+			klang.spiele("tanz", ort)
+		"blitz":
+			feld.funken(ort, Color("f5e6a8"), 14)
+			klang.spiele("blitz", ort)
+		"zirpen":
+			for w: float in [0.8, 1.6, 2.6]:
+				feld.welle(ort, Color("fff2b0"), w)
+			klang.spiele("zirpen", ort)
+		"hornstoss":
+			feld.funken(ort, Color("d8b98a"), 12)
+			klang.spiele("horn", ort)
+		"abgeprallt":
+			feld.funken(ort, Color("fff7c2"), 24)
+			klang.spiele("gift", ort)
+		"bohren":
+			feld.funken(ort, Color("c98a4a"), 16)
+			klang.spiele("bohren", ort)
 		"schnapp":
 			feld.funken(ort, Color("f2f4ea"), 20)
 			klang.spiele("gefangen", ort)

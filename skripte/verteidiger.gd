@@ -26,7 +26,7 @@ class Tier:
 	var ziel := Vector3.ZERO
 	var lieblings := 0            # Welchen Leckerbissen ein Computer-Insekt ansteuert
 	var jagt := false             # Greift die Spinne an statt das Futter
-	var ende_text := "GESTOCHEN!"
+	var ende_text := "gestochen"
 	var laune := randf() * 10.0
 	var modell: InsektModell
 	var lenk := Vector2.ZERO
@@ -45,6 +45,7 @@ var spinnen_leben := Regeln.SPINNE_LEBEN
 var gefressen := 0
 var erlegt := 0
 var gefangen := 0
+var spinnen_art: String = Regeln.SPINNEN_FOLGE[0]      # Welche Spinne man ist
 
 var _nr := 0
 var _xr := false
@@ -90,6 +91,7 @@ var _sende_uhr := 0.0
 var _knopf_alt := {}
 var _adresse := ""
 var spinne: Riesenspinne
+var _wahl_alt := 0                 # Stick bei der Auswahl: -1 links, 1 rechts
 var _figur: Riesenspinne           # Startseite: So sieht man selbst aus
 var _demo: Demo
 var _auto_knopf := {}
@@ -99,6 +101,13 @@ var _schlag_ziel := -1
 var _faden_ziel := -1
 
 func _ready() -> void:
+	var gemerkt := ConfigFile.new()
+	if gemerkt.load("user://spinne.cfg") == OK:
+		spinnen_art = gemerkt.get_value("ich", "art", spinnen_art)
+	spinnen_art = optionen.get("spinne", spinnen_art)
+	if not Regeln.SPINNEN.has(spinnen_art):
+		spinnen_art = Regeln.SPINNEN_FOLGE[0]
+	_faden_rest = _faden_voll()
 	_rig_bauen()
 	var f := netz.gastgeber_starten()
 	if f != OK:
@@ -153,7 +162,7 @@ func _rig_bauen() -> void:
 		_blende_bauen()
 	_rechts.add_child(_kralle)
 	_links.add_child(_druese)
-	spinne = Riesenspinne.new().bauen(true)
+	spinne = Riesenspinne.new().bauen(true, spinnen_art)
 	add_child(spinne)
 	_r_info = Formen.schild(_rechts, "", Vector3(0, 0.06, 0.05), 0.02, Color("ffd98a"))
 	_l_info = Formen.schild(_links, "", Vector3(0, 0.2, 0.03), 0.02, Color("8ff0ff"))
@@ -207,6 +216,7 @@ func _knopf(was: String) -> bool:
 			"klebnetz": return Input.is_key_pressed(KEY_F)
 			"sprung": return Input.is_key_pressed(KEY_SPACE)
 			"fressen": return Input.is_key_pressed(KEY_E)
+			"sprache": return Input.is_key_pressed(KEY_L)
 		return false
 	var r := _rechts as XRController3D
 	var l := _links as XRController3D
@@ -215,6 +225,7 @@ func _knopf(was: String) -> bool:
 		"faden": return l.get_float("trigger") > 0.4
 		"klebnetz": return l.is_button_pressed("ax_button")
 		"sprung": return r.is_button_pressed("ax_button")
+		"sprache": return r.is_button_pressed("by_button")
 	return false
 
 func _neu_gedrueckt(was: String) -> bool:
@@ -222,6 +233,48 @@ func _neu_gedrueckt(was: String) -> bool:
 	var neu: bool = jetzt and not _knopf_alt.get(was, false)
 	_knopf_alt[was] = jetzt
 	return neu
+
+# ---------- Spinne aussuchen ----------
+## Vor dem Start und nach einer Runde: X oder rechter Stick wechselt die Spinne, B die Sprache.
+func _aussuchen() -> void:
+	if _neu_gedrueckt("klebnetz"):
+		_spinne_waehlen(1)
+	if _neu_gedrueckt("sprache"):
+		Sprache.wechseln()
+		_wissen = Regeln.wissen(spinnen_art)
+	var x := 0.0
+	if _xr:
+		x = (_rechts as XRController3D).get_vector2("primary").x
+	elif not optionen.has("auto") and not optionen.has("demo"):
+		x = float(Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_LEFT))
+	var seite := int(signf(x)) if absf(x) > (0.6 if _wahl_alt == 0 else 0.3) else 0
+	if seite != 0 and _wahl_alt == 0:
+		_spinne_waehlen(seite)
+	_wahl_alt = seite
+
+func _spinne_waehlen(richtung: int) -> void:
+	var folge := Regeln.SPINNEN_FOLGE
+	spinnen_art = folge[posmod(folge.find(spinnen_art) + richtung, folge.size())]
+	spinne.queue_free()
+	spinne = Riesenspinne.new().bauen(true, spinnen_art)
+	add_child(spinne)
+	if _figur:
+		_figur.queue_free()
+		_figur = null
+	_faden_rest = _faden_voll()
+	var c := ConfigFile.new()
+	c.set_value("ich", "art", spinnen_art)
+	c.save("user://spinne.cfg")
+	netz.ereignis.rpc("spinne", {"art": spinnen_art})
+	klang.spiele("frei")
+	_brummen(_links, 0.4, 0.08)
+
+## So stark ist die gewählte Spinne: Grundwert mal ihr Malnehmer.
+func _wert(grund: float, was: String) -> float:
+	return grund * Regeln.spinne(spinnen_art, was)
+
+func _faden_voll() -> float:
+	return _wert(Regeln.FADEN_DAUER, "faden_dauer")
 
 # ---------- Die Spinne im Netz: laufen, springen, zurückziehen ----------
 ## Setzt die Spinne in die Mitte vor das Netz, egal wie groß man ist und wo man im Zimmer steht.
@@ -264,9 +317,9 @@ func _spinne_bewegen(dt: float) -> void:
 	elif not _draussen:
 		var s := _stick()                          # Hoch am Stick heißt hoch im Netz
 		var v := Vector3(s.x, 0, -s.y) + Vector3(_lauf.x, 0, _lauf.y)
-		v = v.limit_length(1.0) * Regeln.LAUF_TEMPO
+		v = v.limit_length(1.0) * _wert(Regeln.LAUF_TEMPO, "lauf")
 		_rig.position += v * dt
-		schnell = 0.75 * v.length() / Regeln.LAUF_TEMPO
+		schnell = 0.75 * v.length() / _wert(Regeln.LAUF_TEMPO, "lauf")
 		# Nicht über den Rand des Netzes hinaus
 		var k := Vector2(_kopf.global_position.x, _kopf.global_position.z)
 		if k.length() > Regeln.SPINNE_RADIUS:
@@ -280,7 +333,7 @@ func _spinne_bewegen(dt: float) -> void:
 
 ## Man springt dorthin, wo man hinschaut: nach vorne in den Wald oder an eine andere Stelle im Netz.
 func _sprung_ziel() -> Vector3:
-	return _kopf.global_position - _kopf.global_basis.z * Regeln.SPINNE_SPRUNG
+	return _kopf.global_position - _kopf.global_basis.z * _wert(Regeln.SPINNE_SPRUNG, "sprung_weite")
 
 ## Erster Druck: großer Sprung. Zweiter Druck: Der Sicherheitsfaden reißt die Spinne zurück.
 func _sprung_knopf(ziel: Vector3) -> void:
@@ -291,7 +344,7 @@ func _sprung_knopf(ziel: Vector3) -> void:
 		_draussen = ziel.y < Regeln.BODEN - 0.6
 		var z := Vector2(ziel.x, ziel.z).limit_length(Regeln.SPINNE_RADIUS)
 		var y := maxf(ziel.y, Regeln.BODEN - Regeln.SPINNE_TIEFE) if _draussen else k.y
-		_sprung_pause = Regeln.SPINNE_SPRUNG_PAUSE
+		_sprung_pause = _wert(Regeln.SPINNE_SPRUNG_PAUSE, "sprung_pause")
 		_seil_uhr = Regeln.SEIL_DAUER
 		_seil_start = _rig.position
 		_anker = Vector3(k.x, Regeln.BODEN, k.z)
@@ -468,9 +521,10 @@ func _neuer_spieler(peer: int, titel: String, art: String) -> void:
 	var farbe := 0
 	while belegt.has(farbe) and farbe < Regeln.FARBEN.size() - 1:
 		farbe += 1
-	t = _neues_tier(art, titel if titel != "" else Regeln.ARTEN[art]["titel"], peer, farbe)
+	t = _neues_tier(art, titel if titel != "" else "#" + art, peer, farbe)
 	_modell_dazu(t)
 	_auffuellen()
+	netz.ereignis.rpc_id(peer, "spinne", {"art": spinnen_art})
 	netz.ereignis.rpc_id(peer, "du", {"nr": t.nr, "pos": t.b.pos, "yaw": t.b.yaw})
 	klang.spiele("ruf")
 	print("DABEI ", t.titel, " als ", art)
@@ -590,6 +644,22 @@ func _faehigkeit(t: Tier) -> void:
 			if t.peer == 0:
 				t.b.springen()
 			_effekt("sprung", {"pos": t.b.pos})
+		"sandlaeufer":
+			_effekt("blitz", {"pos": t.b.pos})
+		"eichelbohrer":
+			_effekt("bohren", {"pos": t.b.pos})
+		"minotaurus":
+			if t.peer == 0:
+				t.b.rammen()
+			_effekt("hornstoss", {"pos": t.b.pos})
+		"walker":                              # Vor Schreck reißt der Faden, und alle Gefangenen kommen frei
+			_faden_rest = 0.0
+			_faden_leer = true
+			_effekt("zirpen", {"pos": t.b.pos})
+			_brummen(_links, 1.0, 0.3)
+			for x: Tier in tiere.values():
+				if x.zustand == GEFANGEN:
+					_befreien(x)
 		"motte":
 			_effekt("schuppen", {"pos": t.b.pos})
 		"wespe":
@@ -613,7 +683,7 @@ func _befreien(t: Tier) -> void:
 	_an(t, "befreit", {"pos": t.b.pos, "yaw": t.b.yaw, "v": weg * 5.0 + Vector3(0, 0.0 if t.b.fliegt() else 2.0, 0)})
 	_effekt("frei", {"pos": t.b.pos, "farbe": t.farbe})
 
-func _erledigt(t: Tier, wie := "GESTOCHEN!") -> void:
+func _erledigt(t: Tier, wie := "gestochen") -> void:
 	if t.helfer_zeit > 0.0:
 		_entfernen(t)
 		_liste_senden()
@@ -648,7 +718,7 @@ func _start() -> void:
 
 func _ende() -> void:
 	phase = ENDE
-	_wissen = Regeln.wissen("spinne")
+	_wissen = Regeln.wissen(["spinne", spinnen_art, spinnen_art].pick_random())
 	_ende_uhr = 2.5
 	var bester := ""
 	var best := 0.0
@@ -657,10 +727,20 @@ func _ende() -> void:
 			best = t.schaden
 			bester = t.titel
 	_effekt("ende", {"gerettet": leben > 0.0 and spinnen_leben > 0.0, "spinne_tot": spinnen_leben <= 0.0, "bester": bester, "schaden": best, "erlegt": erlegt, "gefangen": gefangen})
-	_tafel_ende = ("DIE SPINNE IST BESIEGT!" if spinnen_leben <= 0.0 else ("DAS FUTTER IST GERETTET!" if leben > 0.0 else "DER SCHWARM IST SATT!")) + "\n%d gefressen, %d erstochen" % [gefressen, erlegt] + ("\nGrößter Vielfraß: %s" % bester if bester != "" else "")
+	_bester = bester
 	print("ENDE leben=", leben, " spinne=", spinnen_leben, " gefressen=", gefressen, " erlegt=", erlegt, " gefangen=", gefangen, " bester=", bester)
 
-var _tafel_ende := ""
+var _bester := ""
+
+func _ende_tafel() -> String:
+	var kopf := Sprache.t("DAS FUTTER IST GERETTET!", "THE FOOD IS SAVED!")
+	if spinnen_leben <= 0.0:
+		kopf = Sprache.t("DIE SPINNE IST BESIEGT!", "THE SPIDER IS DEFEATED!")
+	elif leben <= 0.0:
+		kopf = Sprache.t("DER SCHWARM IST SATT!", "THE SWARM IS FULL!")
+	kopf += "\n" + Sprache.t("%d gefressen, %d erstochen", "%d eaten, %d stung") % [gefressen, erlegt]
+	return kopf + ("\n" + Sprache.t("Größter Vielfraß: %s", "Biggest eater: %s") % Sprache.figur(_bester) if _bester != "" else "")
+
 var _wissen := Regeln.wissen("spinne")
 
 func _process(dt: float) -> void:
@@ -674,6 +754,7 @@ func _process(dt: float) -> void:
 	_ende_uhr = maxf(0.0, _ende_uhr - dt)
 	var druck := _neu_gedrueckt("beben")
 	if phase != SPIEL:
+		_aussuchen()
 		if druck and _ende_uhr <= 0.0:
 			_start()
 	else:
@@ -703,23 +784,28 @@ func _process(dt: float) -> void:
 func _beben() -> void:
 	if _beben_pause > 0.0:
 		return
-	_beben_pause = Regeln.BEBEN_PAUSE
+	_beben_pause = _wert(Regeln.BEBEN_PAUSE, "beben_pause")
+	var weite := _wert(Regeln.BEBEN_WEITE, "beben_weite")
 	var mitte := Vector3(_kopf.global_position.x, Regeln.BODEN + 0.3, _kopf.global_position.z)
 	for t: Tier in tiere.values():
 		var d := t.b.pos - mitte
-		if t.zustand == FLIEGT and d.length() < Regeln.BEBEN_WEITE:
-			_stoss(t, _schubs(t, d, Regeln.BEBEN_KRAFT, 2.6))
+		if t.zustand == FLIEGT and d.length() < weite and not _hoerner(t):
+			_stoss(t, _schubs(t, d, _wert(Regeln.BEBEN_KRAFT, "beben_kraft"), 2.6))
 			t.biss_pause = maxf(t.biss_pause, 0.6)
-	_effekt("beben", {"pos": mitte})
+	_effekt("beben", {"pos": mitte, "weite": weite})
 	_brummen(_rechts, 1.0, 0.25)
 	_brummen(_links, 1.0, 0.25)
 
 func _klebnetz_an() -> void:
 	if _klebnetz_pause > 0.0:
 		return
-	_klebnetz_pause = Regeln.KLEBNETZ_PAUSE
+	_klebnetz_pause = _wert(Regeln.KLEBNETZ_PAUSE, "klebnetz_pause")
 	_klebnetz = Regeln.KLEBNETZ_DAUER
-	_effekt("klebnetz", {"pos": Vector3(0, Regeln.BODEN + 0.02, 0)})
+	if spinnen_art == "pfau":            # Sie tanzt, und alle bleiben vor Staunen fast stehen
+		spinne.tanzen()
+		_effekt("tanz", {"pos": Vector3(_kopf.global_position.x, Regeln.BODEN + 0.3, _kopf.global_position.z)})
+	else:
+		_effekt("klebnetz", {"pos": Vector3(0, Regeln.BODEN + 0.02, 0)})
 	_brummen(_links, 0.6, 0.3)
 
 func _faden_ziehen(dt: float) -> void:
@@ -732,7 +818,7 @@ func _faden_ziehen(dt: float) -> void:
 		if _faden_rest <= 0.0:
 			_faden_leer = true
 	else:
-		_faden_rest = minf(Regeln.FADEN_DAUER, _faden_rest + dt * Regeln.FADEN_DAUER / Regeln.FADEN_LADEN)
+		_faden_rest = minf(_faden_voll(), _faden_rest + dt * _faden_voll() / Regeln.FADEN_LADEN)
 	_druese.get_node("Kokon").visible = tiere.values().any(func(t: Tier) -> bool: return t.zustand == GEFANGEN)
 	if _faden_ton.playing != _faden_an:
 		_faden_ton.playing = _faden_an
@@ -744,12 +830,13 @@ func _faden_ziehen(dt: float) -> void:
 		feld.linie("faden", false, duese, duese, 0.006)
 		return
 	var richtung := -_druese.global_basis.z
+	var weite := _wert(Regeln.FADEN_WEITE, "faden_weite")
 	if _faden_lang == 0.0:
 		_effekt("schuss", {"pos": duese})
-	_faden_lang = minf(_faden_lang + dt * 16.0, Regeln.FADEN_WEITE)     # Der Faden schießt hinaus
+	_faden_lang = minf(_faden_lang + dt * 16.0, weite)     # Der Faden schießt hinaus
 	# Klebt schon etwas? Sonst das Tier suchen, auf das der Faden am besten zielt.
 	var t: Tier = tiere.get(_faden_opfer)
-	if t == null or not _faden_haelt(t) or t.b.pos.distance_to(duese) > Regeln.FADEN_WEITE + 0.8:
+	if t == null or not _faden_haelt(t) or t.b.pos.distance_to(duese) > weite + 0.8:
 		t = null
 		var best := deg_to_rad(Regeln.FADEN_WINKEL)
 		for x: Tier in tiere.values():
@@ -783,7 +870,7 @@ func _faden_ziehen(dt: float) -> void:
 		_effekt("schnapp", {"pos": t.b.pos, "farbe": t.farbe})
 		_brummen(_links, 1.0, 0.2)
 	else:
-		var zug := -d.normalized() * Regeln.FADEN_KRAFT
+		var zug := -d.normalized() * _wert(Regeln.FADEN_KRAFT, "faden_kraft")
 		if t.peer == 0:
 			t.b.pos += zug * dt
 		else:
@@ -791,6 +878,10 @@ func _faden_ziehen(dt: float) -> void:
 
 func _faden_haelt(t: Tier) -> bool:
 	return t.zustand == FLIEGT and not feld.in_wolke(t.b.pos) and not (t.b.art == "motte" and t.wirkt > 0.0) and not (_demo and _demo.held == t and _demo.uhr < 7.5)
+
+## Der Minotauruskäfer stürmt gerade mit gesenkten Hörnern.
+func _hoerner(t: Tier) -> bool:
+	return t.b.art == "minotaurus" and t.wirkt > 0.0
 
 func _kokon() -> Tier:
 	for t: Tier in tiere.values():
@@ -811,18 +902,24 @@ func _fressen_pruefen() -> void:
 	_effekt("gefressen", {"pos": t.b.pos, "farbe": t.farbe})
 	_brummen(_links, 1.0, 0.3)
 	spinne.fressen()
-	_erledigt(t, "GEFRESSEN!")
+	_erledigt(t, "gefressen")
 
 func _spinne_verletzt(s: float) -> void:
 	spinnen_leben = maxf(0.0, spinnen_leben - s)
 	_brummen(_rechts, 0.9, 0.2)
 	_brummen(_links, 0.9, 0.2)
 
+## So viel frisst ein Insekt mit einem Biss.
+func _biss(t: Tier) -> float:
+	var gebohrt := t.b.art == "eichelbohrer" and t.wirkt > 0.0
+	return Regeln.ARTEN[t.b.art]["biss"] * (0.5 if t.helfer_zeit > 0.0 else 1.0) * (Regeln.BOHR_FAKTOR if gebohrt else 1.0)
+
 ## Ein Insekt beißt die Spinne selbst.
 func _spinne_beissen(t: Tier) -> void:
-	var s: float = Regeln.ARTEN[t.b.art]["biss"] * (0.5 if t.helfer_zeit > 0.0 else 1.0)
+	var s := _biss(t)
 	_spinne_verletzt(s)
 	t.schaden += s
+	t.wirkt = 0.0 if t.b.art == "eichelbohrer" else t.wirkt
 	t.biss_pause = Regeln.BISS_PAUSE
 	t.flucht = randf_range(1.0, 2.0)
 	var k := _kopf.global_position
@@ -846,6 +943,11 @@ func _krallen_schlag(dt: float) -> void:
 			if t.zustand != FLIEGT or (_demo and _demo.held == t and _demo.uhr < 7.5):
 				continue
 			var nah := Geometry3D.get_closest_point_to_segment(t.b.pos, _kopf_alt, kopf)
+			if nah.distance_to(t.b.pos) < Regeln.KRALLE_RADIUS and _hoerner(t):
+				_vergiftet = Regeln.HORN_TAUB
+				_effekt("abgeprallt", {"pos": t.b.pos})
+				_brummen(_rechts, 1.0, 0.3)
+				break
 			if nah.distance_to(t.b.pos) < Regeln.KRALLE_RADIUS:
 				erlegt += 1
 				_effekt("zack", {"pos": t.b.pos, "farbe": t.farbe})
@@ -901,12 +1003,13 @@ func _an_der_spinne(t: Tier) -> bool:
 	return Vector2(d.x, d.z).length() < 0.45 and t.b.pos.y > Regeln.BODEN - 0.3
 
 func _beissen(t: Tier, f: int) -> void:
-	var s: float = minf(reste[f], Regeln.ARTEN[t.b.art]["biss"] * (0.5 if t.helfer_zeit > 0.0 else 1.0))
+	var s: float = minf(reste[f], _biss(t))
 	reste[f] -= s
 	leben = 0.0
 	for x in reste:
 		leben += x
 	t.schaden += s
+	t.wirkt = 0.0 if t.b.art == "eichelbohrer" else t.wirkt
 	t.biss_pause = Regeln.BISS_PAUSE
 	t.flucht = randf_range(1.0, 2.0)
 	var ort := Regeln.futter_ort(f)
@@ -935,7 +1038,7 @@ func _computer(t: Tier, dt: float) -> void:
 	else:
 		lenk = lenk.rotated(sin(t.laune * 2.3) * 0.45) * 0.85
 	t.lenk = lenk
-	t.b.schritt(dt, lenk, _faktor() * 0.8, Regeln.STURZFLUG_FAKTOR if t.b.art == "wespe" and t.wirkt > 0.0 else 1.0)
+	t.b.schritt(dt, lenk, _faktor() * 0.8, Regeln.STURZFLUG_FAKTOR if t.b.art in Regeln.SCHNELL and t.wirkt > 0.0 else 1.0)
 	if phase == SPIEL and not (_demo and _demo.held == t) and t.kann_pause <= 0.0 and t.flucht <= 0.0 and d.length() < 3.0 and absf(winkel) < 0.5 and randf() < dt * 0.5:
 		_faehigkeit(t)
 
@@ -943,8 +1046,8 @@ func _faktor() -> float:
 	return Regeln.KLEBNETZ_FAKTOR if _klebnetz > 0.0 else 1.0
 
 func _anzeigen() -> void:
-	var sprung := "ZURÜCK (A)" if _seil_uhr > 0.0 else ("Sprung (A)" if _sprung_pause <= 0.0 else "Sprung %d" % ceili(_sprung_pause))
-	_r_info.text = ("GELÄHMT!\n" if _vergiftet > 0.0 else "") + sprung + "\n" + ("Beben bereit" if _beben_pause <= 0.0 else "Beben %d" % ceili(_beben_pause))
+	var sprung := Sprache.t("ZURÜCK (A)", "BACK (A)") if _seil_uhr > 0.0 else (Sprache.t("Sprung", "Jump") + (" (A)" if _sprung_pause <= 0.0 else " %d" % ceili(_sprung_pause)))
+	_r_info.text = (Sprache.t("GELÄHMT!", "NUMB!") + "\n" if _vergiftet > 0.0 else "") + sprung + "\n" + (Sprache.t("Beben bereit", "Quake ready") if _beben_pause <= 0.0 else Sprache.t("Beben %d", "Quake %d") % ceili(_beben_pause))
 	# Die Tafel schwebt der Spinne voraus
 	var g := Regeln.WALD
 	var platz := Transform3D(g, _kopf.global_position + g * Vector3(0, 2.0 if phase == SPIEL else 0.7, -4.4))
@@ -952,21 +1055,24 @@ func _anzeigen() -> void:
 	if phase == WARTEN:           # Startseite: klein und nah, vor dem Netz
 		platz = Transform3D(g * Basis.from_scale(Vector3.ONE * 0.3), _kopf.global_position + g * Vector3(0, 0.17, -0.8))
 	_tafel.transform = _tafel.transform.interpolate_with(platz, 1.0 - exp(-2.5 * get_process_delta_time()))
-	_l_info.text = "Leben %d\n" % ceili(spinnen_leben) + ("ZUM MUND: FRESSEN!\n" if _kokon() else "") + "Faden %d %%" % int(100.0 * maxf(0.0, _faden_rest) / Regeln.FADEN_DAUER) + "\n" + ("Klebnetz bereit (X)" if _klebnetz_pause <= 0.0 else "Klebnetz %d" % ceili(_klebnetz_pause))
+	var x_name := Sprache.w(Regeln.SPINNEN[spinnen_art]["x"])
+	_l_info.text = Sprache.t("Leben %d", "Health %d") % ceili(spinnen_leben) + "\n" + (Sprache.t("ZUM MUND: FRESSEN!", "TO YOUR MOUTH: EAT!") + "\n" if _kokon() else "") + Sprache.t("Faden", "Thread") + " %d %%" % int(100.0 * maxf(0.0, _faden_rest) / _faden_voll()) + "\n" + x_name + (" (X)" if _klebnetz_pause <= 0.0 else " %d" % ceili(_klebnetz_pause))
 	_figur_zeigen(g)
 	match phase:
 		WARTEN:
 			var leute := []
 			for t: Tier in tiere.values():
 				if t.peer != 0:
-					leute.append(t.titel)
-			_tafel.text = "RIESENSPINNE\nStart: rechter Zeigefinger\n%s\niPhone-Code: %s" % ["Dabei: " + ", ".join(leute) if leute else "Warte auf iPhones …", _adresse.get_slice(".", 3) if _adresse != "" else "kein WLAN"]
-			_r_info.text = "Giftklaue\nSprung (A)"
-			_l_info.text = "Faden\nKlebnetz (X)\nKlettern (Stick)"
+					leute.append(Sprache.figur(t.titel))
+			_tafel.text = "%s\n%s\n\n%s\n%s: %s" % [Sprache.w(Regeln.SPINNEN[spinnen_art]["titel"]).to_upper(), Sprache.w(Regeln.SPINNEN[spinnen_art]["info"]),
+				Sprache.t("Dabei: ", "Joined: ") + ", ".join(leute) if leute else Sprache.t("Warte auf iPhones …", "Waiting for iPhones …"),
+				Sprache.t("iPhone-Code", "iPhone code"), _adresse.get_slice(".", 3) if _adresse != "" else Sprache.t("kein WLAN", "no Wi-Fi")]
+			_r_info.text = Sprache.t("START: Zeigefinger\nEnglish (B)", "START: index finger\nDeutsch (B)")
+			_l_info.text = Sprache.t("Andere Spinne (X)\nKlettern (Stick)", "Other spider (X)\nClimb (stick)")
 		SPIEL:
-			_tafel.text = "%d:%02d\nFutter %d   Leben %d" % [int(zeit) / 60, int(zeit) % 60, ceili(leben), ceili(spinnen_leben)]
+			_tafel.text = Sprache.t("%d:%02d\nFutter %d   Leben %d", "%d:%02d\nFood %d   Health %d") % [int(zeit) / 60, int(zeit) % 60, ceili(leben), ceili(spinnen_leben)]
 		ENDE:
-			_tafel.text = _tafel_ende + "\n\n" + _wissen + ("\nRechter Zeigefinger: Nochmal" if _ende_uhr <= 0.0 else "")
+			_tafel.text = _ende_tafel() + "\n\n" + _wissen + ("\n" + Sprache.t("Rechter Zeigefinger: Nochmal\nX: Andere Spinne (%s)", "Right index finger: play again\nX: other spider (%s)") % Sprache.w(Regeln.SPINNEN[spinnen_art]["titel"]) if _ende_uhr <= 0.0 else "")
 
 ## Startseite in der Brille: Die eigene Figur dreht sich langsam vor einem.
 func _figur_zeigen(g: Basis) -> void:
@@ -976,7 +1082,7 @@ func _figur_zeigen(g: Basis) -> void:
 			_figur = null
 		return
 	if _figur == null:
-		_figur = Riesenspinne.new().bauen(false)
+		_figur = Riesenspinne.new().bauen(false, spinnen_art)
 		add_child(_figur)
 		var licht := OmniLight3D.new()
 		licht.position = Vector3(0.6, 2.6, -1.4)

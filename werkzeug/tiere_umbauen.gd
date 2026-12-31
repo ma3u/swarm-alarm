@@ -22,11 +22,14 @@ func _tier(ordner: String, backen: String, art: String) -> void:
 	var u := PackedVector2Array()
 	var ix := PackedInt32Array()
 	var bild: Image
+	var bilder: Array[Texture2D] = []                      # Manche Scans haben mehrere Farbbilder
+	var welches := PackedInt32Array()
 	for mi: MeshInstance3D in szene.find_children("*", "MeshInstance3D", true, false):
 		var mat: BaseMaterial3D = mi.mesh.surface_get_material(0)
 		if mat.resource_name == "Material.001":            # Farbtafel des Fotografen
 			continue
-		bild = mat.albedo_texture.get_image()
+		if not mat.albedo_texture in bilder:
+			bilder.append(mat.albedo_texture)
 		var g := mi.transform
 		var el: Node = mi.get_parent()
 		while el is Node3D:
@@ -39,9 +42,25 @@ func _tier(ordner: String, backen: String, art: String) -> void:
 		for p: Vector3 in a[Mesh.ARRAY_NORMAL]:
 			n.append((g.basis * p).normalized())
 		u.append_array(a[Mesh.ARRAY_TEX_UV])
+		welches.resize(u.size())
+		for i in range(o, u.size()):
+			welches[i] = bilder.find(mat.albedo_texture)
 		for i: int in a[Mesh.ARRAY_INDEX]:
 			ix.append(o + i)
 	szene.free()
+	bild = bilder[0].get_image()
+	if bilder.size() > 1:                                  # Nebeneinander in ein Bild legen
+		var kante := 2048
+		bild = Image.create_empty(kante * bilder.size(), kante, false, Image.FORMAT_RGB8)
+		for k in bilder.size():
+			var b := bilder[k].get_image()
+			b.decompress()
+			b.convert(Image.FORMAT_RGB8)
+			b.resize(kante, kante, Image.INTERPOLATE_LANCZOS)
+			bild.blit_rect(b, Rect2i(0, 0, kante, kante), Vector2i(k * kante, 0))
+		for i in u.size():
+			u[i].y = fposmod(u[i].y, 1.0)
+			u[i].x = (clampf(fposmod(u[i].x, 1.0), 0.0005, 0.9995) + welches[i]) / bilder.size()
 	# Auf Länge 1 bringen, Mitte in den Nullpunkt
 	var lo := v[0]
 	var hi := v[0]
@@ -79,6 +98,8 @@ func _tier(ordner: String, backen: String, art: String) -> void:
 	var klein := ff.get_buffer(ni * 4).to_int32_array()
 	if art == "motte":
 		_flicken(p1, klein)
+	if art == "eichelbohrer":
+		klein = _ohne_zacken(p1, klein)
 	var fein := _packen(p1, klein)
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, fein)
@@ -105,6 +126,8 @@ func _tier(ordner: String, backen: String, art: String) -> void:
 	OS.execute(backen, [ordner + "/gross.bin", ordner + "/klein.bin", ordner + "/bild.rgb", str(bild.get_width()), str(bild.get_height()), ordner + "/farbe.rgb", ordner + "/normal.rgb", str(gross)], aus, true)
 	for k: String in ["farbe", "normal"]:
 		var b := Image.create_from_data(gross, gross, false, Image.FORMAT_RGB8, FileAccess.get_file_as_bytes(ordner + "/" + k + ".rgb"))
+		if art == "eichelbohrer" and k == "farbe":
+			_braun(b)
 		b.save_jpg(ordner + "/" + k + ".jpg", 0.9)
 	var fertig := ArrayMesh.new()
 	fertig.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a2)
@@ -140,6 +163,27 @@ static func _flicken(p: PackedVector3Array, ix: PackedInt32Array) -> void:
 		for r in rand.size():
 			ix.append_array([rand[r], rand[(r + 1) % rand.size()], p.size() - 1])
 		print("  Loch geschlossen: ", rand.size(), " Ecken bei ", m / rand.size())
+
+## Der Eichelbohrer ist im Foto violett angehaucht. In echt ist er braun.
+static func _braun(b: Image) -> void:
+	for y in b.get_height():
+		for x in b.get_width():
+			var c := b.get_pixel(x, y)
+			var h := c.get_luminance()
+			b.set_pixel(x, y, Color(lerpf(c.r, h * 1.3, 0.5), lerpf(c.g, h * 0.95, 0.5), minf(c.b, h * 0.62)))
+
+## Lange, hauchdünne Dreiecke sind Fehler im Scan, zum Beispiel vom Fuß quer zum Bauch.
+static func _ohne_zacken(p: PackedVector3Array, ix: PackedInt32Array) -> PackedInt32Array:
+	var gut := PackedInt32Array()
+	for t in ix.size() / 3:
+		var a := p[ix[t * 3]]
+		var b := p[ix[t * 3 + 1]]
+		var c := p[ix[t * 3 + 2]]
+		var lang := maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a)))
+		if lang < 0.08 or (b - a).cross(c - a).length() / lang > 0.25 * lang:
+			gut.append_array([ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]])
+	print("  Zacken entfernt: ", (ix.size() - gut.size()) / 3)
+	return gut
 
 static func _packen(p: PackedVector3Array, ix: PackedInt32Array) -> Array:
 	var stool := SurfaceTool.new()

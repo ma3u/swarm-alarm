@@ -288,7 +288,10 @@ func _wiese(menge: int, gross_von: float, gross_bis: float, x := 8.5, z_von := -
 	for i in int(ceil(menge * _dichte)):
 		var p := Vector2(_z.randf_range(-x, x), _z.randf_range(z_von, z_bis))
 		var b := Basis.from_euler(Vector3(_z.randf_range(-0.12, 0.12), _z.randf() * TAU, _z.randf_range(-0.12, 0.12)))
-		l.append(Transform3D(b.scaled(Vector3.ONE * _z.randf_range(gross_von, gross_bis)), Vector3(p.x, _hoehe(p.x, p.y) - 0.04, p.y)))
+		var gross := _z.randf_range(gross_von, gross_bis)
+		if p.x > -0.8 and p.x < 2.7 and p.y > -0.5 and p.y < 2.2:      # Freie Sicht aus den Nestern am Boden
+			continue
+		l.append(Transform3D(b.scaled(Vector3.ONE * gross), Vector3(p.x, _hoehe(p.x, p.y) - 0.04, p.y)))
 	return l
 
 func _pflanzen() -> void:
@@ -330,6 +333,7 @@ func _nester() -> void:
 	var stoffe := {
 		"loch": Formen.stoff(Color("060403")), "rand": Bau.panzer(Color("6e4a2c"), 0.9, 1.0), "mehl": Bau.panzer(Color("a9814f"), 1.0, 0.6),
 		"papier": Bau.panzer(Color("a79a86"), 0.95, 0.7), "streifen": Bau.panzer(Color("6f6353"), 0.95, 0.6), "seide": Bau.panzer(Color("cfc4a4"), 0.7, 0.5), "ei": Formen.stoff(Color("dfe6b4")),
+		"erde": Bau.panzer(Color("8a6440"), 1.0, 0.8), "eichel": Bau.panzer(Color("a8743a"), 0.35, 0.3),
 	}
 	stoffe["loch"].shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var b := Bau.new(70)
@@ -363,13 +367,41 @@ func _nester() -> void:
 		b.kugel("seide", o, Vector3(0.085, 0.19, 0.085), Vector3(0.1, 0, 0.3 * sin(i * 3.0)), 12)
 		if i == 1:
 			b.kugel("loch", o + Vector3(0, -0.15, 0.03), Vector3(0.05, 0.05, 0.05), Vector3.ZERO, 8)
+	# Walker: ausgefranstes Loch im rechten Stamm
+	var k := nest_ort("walker") + Vector3(0.14, 0, 0)
+	b.kugel("loch", k, Vector3(0.14, 0.2, 0.17), Vector3.ZERO, 14)
+	for i in 16:
+		var w2 := TAU * i / 16.0
+		b.kugel("rand", k + Vector3(0.0, sin(w2) * 0.23, cos(w2) * 0.2), Vector3(0.09, 0.07, 0.07) * _z.randf_range(0.8, 1.3), Vector3.ZERO, 8)
+	# Minotaurus: Erdhaufen mit tiefem Gang
+	var e := nest_ort("minotaurus") + Vector3(0, -0.12, 0)
+	b.kugel("erde", e + Vector3(0, -0.42, 0), Vector3(0.42, 0.52, 0.42), Vector3.ZERO, 14)
+	for i in 90:
+		var r2 := 0.17 + 0.2 * sqrt(_z.randf())
+		b.kugel("erde", e + _kreis(_z.randf() * TAU, r2) + Vector3(0, 0.12 - (r2 - 0.17) * 0.75, 0), Vector3.ONE * _z.randf_range(0.03, 0.07), Vector3.ZERO, 6)
+	b.kugel("loch", e + Vector3(0, 0.06, 0), Vector3(0.17, 0.08, 0.17), Vector3.ZERO, 14)
+	# Eichelbohrer: Eicheln, eine davon mit Bohrloch
+	var c := nest_ort("eichelbohrer")
+	b.stab("rand", c + Vector3(-1.15, 0.8, 0), c + Vector3(0.45, 0.42, 0), 0.05, 0.015, 8)
+	for i in 5:
+		var o2 := c + Vector3(-0.3 + i * 0.15, 0.22 + 0.07 * sin(i * 2.3), 0.05 * sin(i * 4.0))
+		b.stab("rand", o2, Vector3(o2.x, c.y + 0.42 - (o2.x - c.x - 0.45) * 0.24, c.z), 0.012, 0.012, 5)
+		b.kugel("eichel", o2, Vector3(0.062, 0.1, 0.062), Vector3(0, 0, 0.3 * sin(i * 3.0)), 12)
+		b.kugel("rand", o2 + Vector3(0, 0.07, 0), Vector3(0.072, 0.045, 0.072), Vector3.ZERO, 10)
+		if i == 2:
+			b.kugel("loch", o2 + Vector3(0, -0.02, 0.055), Vector3(0.018, 0.018, 0.012), Vector3.ZERO, 8)
 	Bau.zeigen(self, b.fertig(), stoffe)
 	var blatt := []
 	for i in 5:
 		blatt.append(Transform3D(Basis.from_euler(Vector3(_z.randf_range(-0.8, 0.8), i * 1.3, _z.randf_range(-0.8, 0.8))).scaled(Vector3.ONE * 4.0), w_ + Vector3(0, -0.25, -0.1)))
+	for i in 6:
+		blatt.append(Transform3D(Basis.from_euler(Vector3(_z.randf_range(-0.6, 0.6), i * 1.1, _z.randf_range(-0.6, 0.6))).scaled(Vector3.ONE * 3.4), c + Vector3(-0.35 + i * 0.14, 0.12, -0.18)))
 	_viele("periwinkle_plant", 1, blatt)
 	# Heuschrecke: ein dichtes Grasbüschel am unteren Netzrand
 	var gras := []
 	for i in 9:
 		gras.append(Transform3D(Basis.from_euler(Vector3(_z.randf_range(-0.3, 0.3), i * 0.9, _z.randf_range(-0.4, 0.4))).scaled(Vector3.ONE * _z.randf_range(3.0, 4.2)), nest_ort("heuschrecke") + Vector3(_z.randf_range(-0.4, 0.4), -0.75, _z.randf_range(-0.25, 0.2))))
+	# Sandlaufkäfer: ein lockeres Grasbüschel am Wegrand
+	for i in 6:
+		gras.append(Transform3D(Basis.from_euler(Vector3(_z.randf_range(-0.3, 0.3), i * 1.1, _z.randf_range(-0.4, 0.4))).scaled(Vector3.ONE * _z.randf_range(2.4, 3.4)), nest_ort("sandlaeufer") + Vector3(_z.randf_range(-0.35, 0.35), -0.65, _z.randf_range(-0.25, 0.1))))
 	_viele("grass_medium_01", 5, gras)

@@ -2,9 +2,9 @@ class_name TierScan
 ## Echte Insekten aus dem Foto-Scan. Die Bewegung rechnet die Grafikkarte:
 ## In jeder Ecke des Modells steht, zu welchem Gelenk sie gehört (siehe werkzeug/tiere_gelenke.gd).
 
-const HALS := {"ameise": -0.15, "hundertfuesser": -0.25, "wanze": -0.13, "heuschrecke": -0.13, "wespe": -0.135, "spinne": -0.30, "motte": -0.022}   # Hier beginnt der Kopf
+const HALS := {"ameise": -0.15, "hundertfuesser": -0.25, "wanze": -0.13, "heuschrecke": -0.13, "wespe": -0.135, "spinne": -0.30, "motte": -0.022, "sandlaeufer": -0.15, "walker": -0.15, "minotaurus": -0.15, "eichelbohrer": -0.1}   # Hier beginnt der Kopf
 const MAUL := {"ameise": Vector3(0.026, 0.036, -0.208), "hundertfuesser": Vector3(0, -0.034, -0.345), "wanze": Vector3(0, 0.058, -0.16), "heuschrecke": Vector3(-0.004, 0.073, -0.175), "wespe": Vector3(0, 0.012, -0.203)}
-const HELL := {"ameise": 1.0, "hundertfuesser": 0.8, "wanze": 0.7, "heuschrecke": 0.6, "wespe": 0.75, "spinne": 0.62, "motte": 0.62}      # Helle Tiere dunkler, sonst überstrahlt die Sonne
+const HELL := {"ameise": 1.0, "hundertfuesser": 0.8, "wanze": 0.7, "heuschrecke": 0.6, "wespe": 0.75, "spinne": 0.62, "motte": 0.62, "sandlaeufer": 1.0, "walker": 0.8, "minotaurus": 1.0, "eichelbohrer": 0.8}      # Helle Tiere dunkler, sonst überstrahlt die Sonne
 const SHADER := "
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
@@ -20,12 +20,17 @@ uniform float hell = 1.35;
 uniform float pumpen = 0.004;
 uniform float massstab = 1.0;
 uniform float matt = 0.0;      // Pelz und Schuppen glänzen nicht
+uniform int muster = 0;        // Kleid der Spinne: 0 wie im Scan, 1 Pfauenspinne, 2 Rindenspinne, 3 Speispinne
+varying vec3 ort;
+varying float glied;           // 1 = Spinnenbein
 mat3 dreh(vec3 a, float w) {
 	float s = sin(w); float c = cos(w); float o = 1.0 - c;
 	return mat3(vec3(o*a.x*a.x+c, o*a.x*a.y+a.z*s, o*a.z*a.x-a.y*s), vec3(o*a.x*a.y-a.z*s, o*a.y*a.y+c, o*a.y*a.z+a.x*s), vec3(o*a.z*a.x+a.y*s, o*a.y*a.z-a.x*s, o*a.z*a.z+c));
 }
 void vertex() {
 	int art = int(CUSTOM0.w + 0.5);
+	ort = VERTEX;
+	glied = art == 5 ? 1.0 : 0.0;
 	float w = CUSTOM1.x; float seite = CUSTOM1.z; float weit = CUSTOM1.w;
 	vec3 o = CUSTOM0.xyz;
 	mat3 m = mat3(1.0);
@@ -64,9 +69,45 @@ void vertex() {
 		}
 	}
 }
+float korn(vec3 p) { return fract(sin(dot(floor(p), vec3(12.9, 78.2, 37.7))) * 43758.5); }
+float wolkig(vec3 p) {
+	vec3 i = floor(p); vec3 q = fract(p); q = q * q * (3.0 - 2.0 * q);
+	return mix(mix(mix(korn(i), korn(i + vec3(1, 0, 0)), q.x), mix(korn(i + vec3(0, 1, 0)), korn(i + vec3(1, 1, 0)), q.x), q.y),
+		mix(mix(korn(i + vec3(0, 0, 1)), korn(i + vec3(1, 0, 1)), q.x), mix(korn(i + vec3(0, 1, 1)), korn(i + vec3(1, 1, 1)), q.x), q.y), q.z);
+}
+/** Malt der Spinne ein anderes Kleid. Poren und Haare bleiben die vom echten Scan. */
+vec3 kleid(vec3 f) {
+	float h = dot(f, vec3(0.35, 0.5, 0.15));
+	float fein = clamp(0.35 + h * 3.2, 0.3, 1.5);
+	float ringe = smoothstep(0.35, 0.5, abs(fract(ort.y * 2.5) - 0.5) * 2.0);
+	float hinten = smoothstep(0.34, 0.46, ort.z);
+	vec3 c = f;
+	if (muster == 1) {                                 // Bunter Hinterleib, geringelte Beine
+		float x = abs(ort.x - 0.035 * hinten); float z = ort.z;
+		float band = fract(z * 3.1 + x * 0.9);
+		vec3 bunt = mix(vec3(0.03, 0.32, 0.85), vec3(0.95, 0.25, 0.06), smoothstep(0.42, 0.48, band) * (1.0 - smoothstep(0.80, 0.86, band)));
+		bunt = mix(bunt, vec3(0.05, 0.75, 0.62), smoothstep(0.11, 0.08, x));
+		bunt = mix(bunt, vec3(1.0, 0.75, 0.15), smoothstep(0.25, 0.28, x) * 0.8);
+		vec3 kopf = mix(vec3(0.34, 0.24, 0.16), vec3(0.85, 0.30, 0.10), smoothstep(0.045, 0.025, abs(x - 0.09)) * smoothstep(-0.34, -0.26, z));
+		kopf = mix(kopf, vec3(0.95, 0.88, 0.72), smoothstep(-0.40, -0.52, z));
+		c = mix(kopf, bunt, hinten);
+		c = mix(c, mix(vec3(0.16, 0.12, 0.10), vec3(0.95, 0.88, 0.72), ringe), glied);
+	} else if (muster == 2) {                          // Wie Baumrinde: grau, braun und etwas Weiß
+		float r = wolkig(ort * vec3(9.0, 9.0, 5.0)) * 0.6 + wolkig(ort * 23.0) * 0.4;
+		c = mix(vec3(0.13, 0.09, 0.07), vec3(0.42, 0.31, 0.22), smoothstep(0.3, 0.6, r));
+		c = mix(c, vec3(0.86, 0.80, 0.70), smoothstep(0.62, 0.72, r));
+		c = mix(c, mix(c, vec3(0.70, 0.58, 0.44), 0.6 * ringe), glied);
+	} else {                                           // Hellgelb mit dunklen Tupfen
+		float r = wolkig(vec3(abs(ort.x) * 9.0, ort.y * 6.0, ort.z * 9.0));
+		c = mix(vec3(0.95, 0.80, 0.42), vec3(0.16, 0.09, 0.05), smoothstep(0.56, 0.64, r));
+		c = mix(c, mix(vec3(0.95, 0.82, 0.48), vec3(0.20, 0.11, 0.06), smoothstep(0.55, 0.7, ringe)), glied);
+	}
+	return c * fein;
+}
 void fragment() {
 	//NAH
 	vec3 f = texture(farbe, UV).rgb;
+	if (muster > 0) f = kleid(f);
 	ALBEDO = f * hell;
 	NORMAL_MAP = texture(poren, UV).rgb;
 	NORMAL_MAP_DEPTH = 1.25;
@@ -79,6 +120,8 @@ void fragment() {
 ## Was der Kamera zu nahe kommt, löst sich in Punkte auf. So verdeckt die Spinne nie das Bild.
 const NAH := "if (fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(0.0671, 0.00584)))) > smoothstep(0.5, 1.15, -VERTEX.z / massstab)) discard;"
 static var _shader := {}
+
+const KLEID := {"baboon": 0, "pfau": 1, "rinde": 2, "spei": 3}
 
 static func stoff(art: String, spieler: Color, nah := false) -> ShaderMaterial:
 	if not _shader.has(nah):

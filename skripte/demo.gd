@@ -15,6 +15,8 @@ func beginnen(vert: Verteidiger, was: String) -> void:
 	v._start()
 	v._tafel.visible = was == "quest"
 	var arten := ["ameise", "wespe", "heuschrecke", "hundertfuesser", "wanze", "motte"]
+	if was in Regeln.ARTEN and not was in arten:      # Die seltenen Käfer tauschen mit der Ameise
+		arten[0] = was
 	var namen := ["Mia", "Leo", "Kim", "Ben", "Zoe", "Tom"]
 	for t: Verteidiger.Tier in v.tiere.values():
 		v._entfernen(t)
@@ -36,7 +38,7 @@ func beginnen(vert: Verteidiger, was: String) -> void:
 		held.modell.schild.visible = false
 		held.modell.licht_an()
 		v.spinne.queue_free()
-		v.spinne = Riesenspinne.new().bauen(false)
+		v.spinne = Riesenspinne.new().bauen(false, v.spinnen_art)
 		v.add_child(v.spinne)
 		v._r_info.visible = false
 		v._l_info.visible = false
@@ -51,6 +53,7 @@ func beginnen(vert: Verteidiger, was: String) -> void:
 		anzeige = HandyAnzeige.new()
 		anzeige.art = held.b.art
 		anzeige.farbe = Regeln.FARBEN[held.farbe]
+		anzeige.spinnen_art = v.spinnen_art
 		c.add_child(anzeige)
 
 func _process(dt: float) -> void:
@@ -87,10 +90,10 @@ func _process(dt: float) -> void:
 		anzeige.wissen = ""
 	anzeige.klein_text = ""
 	if held.zustand == Verteidiger.TOT:
-		anzeige.gross_text = held.ende_text
+		anzeige.gross_text = Sprache.erwischt(held.ende_text)
 		if anzeige.wissen == "":
 			anzeige.wissen = Regeln.wissen(held.b.art)
-		anzeige.klein_text = "Neuer Angriff in %d" % maxi(1, ceili(held.uhr))
+		anzeige.klein_text = Sprache.t("Neuer Angriff in %d", "Next attack in %d") % maxi(1, ceili(held.uhr))
 	elif held.biss_pause > 0.7 and held.schaden > 0.0:
-		anzeige.gross_text = "MAMPF! −%d" % int(Regeln.ARTEN[held.b.art]["biss"])
+		anzeige.gross_text = Sprache.t("MAMPF! −%d", "MUNCH! −%d") % int(Regeln.ARTEN[held.b.art]["biss"])
 	anzeige.futter_suchen(kamera, held.b.pos, v.reste)

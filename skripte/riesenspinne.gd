@@ -11,6 +11,7 @@ const HUEFTEN := [[0.95, Vector3(0.34, -0.03, -0.02)], [1.6, Vector3(0.34, -0.04
 static var _bauteile := {}
 
 var _ich := false
+var _art := "baboon"          # Aussehen, siehe Regeln.SPINNEN
 var _leib: Node3D
 var _haut: ShaderMaterial
 var _kiefer: Array[Node3D] = []
@@ -23,12 +24,16 @@ var _stoffe := {}
 var _ruf: AudioStreamPlayer3D
 var _ruf_uhr := 2.5
 var _fress_uhr := 0.0
+var _faecher: Node3D
+var _tanz_uhr := 0.0
 
-func bauen(ich: bool) -> Riesenspinne:
+func bauen(ich: bool, art := "baboon") -> Riesenspinne:
 	_ich = ich
+	_art = art
 	_haut = TierScan.stoff("spinne", Color.BLACK, not ich)
 	_haut.set_shader_parameter("pumpen", 0.022)
-	_stoffe = {"dunkel": Bau.panzer(Color("1a0f0c"), 0.12), "auge": Bau.panzer(Color("070506"), 0.04), "schleim": Bau.schleim()}
+	_haut.set_shader_parameter("muster", TierScan.KLEID[art])
+	_stoffe = {"dunkel": Bau.panzer(Color("1a0f0c"), 0.12), "auge": Bau.panzer(Color("070506"), 0.04), "schleim": Bau.schleim(), "glanz": Formen.stoff(Color.WHITE, 1.0)}
 	if _bauteile.is_empty():
 		_teile_bauen()
 	_leib = Node3D.new()
@@ -37,6 +42,9 @@ func bauen(ich: bool) -> Riesenspinne:
 	if not ich:
 		Formen.teil(_leib, load("res://modelle/tier_spinne.res"), _haut)
 		Bau.zeigen(_leib, _bauteile["augen"], _stoffe)
+		if art == "pfau":
+			Bau.zeigen(_leib, _bauteile["knopfaugen"], _stoffe)
+			_faecher_bauen()
 		for x: float in [-1.0, 1.0]:
 			var k := Node3D.new()
 			k.position = Vector3(x * 0.075, -0.16, -0.46)
@@ -65,12 +73,51 @@ static func _teile_bauen() -> void:
 		for e: Array in [[0.02, 0.012, -0.02, 0.019], [0.05, 0.0, -0.022, 0.015], [0.048, 0.006, 0.014, 0.013], [0.026, 0.016, 0.014, 0.011]]:
 			g.kugel("auge", AUGEN + Vector3(x * e[0], e[1], e[2]), Vector3.ONE * e[3], Vector3.ZERO, 10)
 	_bauteile["augen"] = g.fertig()
+	g = Bau.new(4)
+	for x: float in [-1.0, 1.0]:             # Springspinnen haben vorne zwei riesige Augen
+		g.kugel("auge", Vector3(x * 0.072, 0.09, -0.475), Vector3.ONE * 0.068, Vector3.ZERO, 16)
+		g.kugel("auge", Vector3(x * 0.165, 0.11, -0.43), Vector3.ONE * 0.038, Vector3.ZERO, 12)
+		g.kugel("glanz", Vector3(x * 0.072 + 0.022, 0.122, -0.528), Vector3.ONE * 0.014, Vector3.ZERO, 8)
+	_bauteile["knopfaugen"] = g.fertig()
 	for x: float in [-1.0, 1.0]:             # Giftklauen mit Tropfen
 		var k := Bau.new(3)
 		k.bogen("dunkel", [Vector3(0, 0.02, 0.0), Vector3(x * 0.012, -0.05, -0.03), Vector3(0, -0.12, -0.02), Vector3(-x * 0.02, -0.18, 0.02)], 0.03, 0.002, 9)
 		k.bogen("schleim", [Vector3(-x * 0.02, -0.17, 0.02), Vector3(-x * 0.02, -0.23, 0.02), Vector3(-x * 0.02, -0.29, 0.02)], 0.006, 0.002, 5)
 		k.kugel("schleim", Vector3(-x * 0.02, -0.3, 0.02), Vector3(0.008, 0.013, 0.008), Vector3.ZERO, 7)
 		_bauteile["kiefer_r" if x > 0 else "kiefer_l"] = k.fertig()
+
+## Der bunte Fächer der Pfauenspinne. Beim Tanzen stellt sie ihn auf und wackelt damit.
+const FAECHER := "
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley;
+void fragment() {
+	vec2 p = vec2(abs(UV.x - 0.5) * 2.0, UV.y);
+	float r = length(vec2(p.x, p.y));
+	if (r > 1.0) discard;
+	float band = fract(p.y * 3.2 - p.x * 0.8);
+	vec3 c = mix(vec3(0.02, 0.30, 0.90), vec3(0.98, 0.26, 0.05), smoothstep(0.45, 0.50, band) * (1.0 - smoothstep(0.85, 0.90, band)));
+	c = mix(c, vec3(0.05, 0.80, 0.65), smoothstep(0.24, 0.20, p.x));
+	c = mix(c, vec3(1.0, 0.78, 0.15), smoothstep(0.80, 0.84, r));
+	c = mix(c, vec3(0.98, 0.95, 0.88), smoothstep(0.93, 0.96, r));
+	float schuppe = 0.8 + 0.2 * sin(UV.x * 160.0) * sin(UV.y * 110.0);
+	ALBEDO = c * schuppe * 0.8;
+	ROUGHNESS = 0.35;
+	EMISSION = c * 0.12;
+}
+"
+
+func _faecher_bauen() -> void:
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = FAECHER
+	var q := QuadMesh.new()
+	q.size = Vector2(1.0, 0.62)
+	q.center_offset = Vector3(0, 0.31, 0)
+	_faecher = Formen.teil(_leib, q, m, Vector3(0, 0.12, 0.5), Vector3(-0.75, 0, 0))
+
+## Die Spinne tanzt eine Weile (nur die Pfauenspinne).
+func tanzen() -> void:
+	_tanz_uhr = Regeln.KLEBNETZ_DAUER
 
 func setze(kopf: Transform3D, rechts: Transform3D, links: Transform3D) -> void:
 	var v := -kopf.basis.z + kopf.basis.y * 0.5      # Sie schaut aufs Netz: Oben am Kopf ist im Netz vorne
@@ -144,6 +191,11 @@ func fressen() -> void:
 func _process(dt: float) -> void:
 	_uhr += dt
 	_fress_uhr = maxf(0.0, _fress_uhr - dt)
+	_tanz_uhr = maxf(0.0, _tanz_uhr - dt)
+	if _faecher:
+		var hoch := -0.1 if _tanz_uhr > 0.0 else -0.75
+		_faecher.rotation.x = lerpf(_faecher.rotation.x, hoch, 1.0 - exp(-8.0 * dt))
+		_faecher.rotation.z = (0.3 * sin(_uhr * 11.0)) if _tanz_uhr > 0.0 else 0.05 * sin(_uhr * 1.5)
 	_ruf_uhr -= dt
 	if _ruf_uhr <= 0.0:
 		_ruf_uhr = randf_range(5.0, 10.0)

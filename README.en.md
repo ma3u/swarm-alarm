@@ -1,0 +1,64 @@
+# Swarm Alarm
+
+[Deutsche Version](README.md) (more details, all sources)
+
+A party game for the whole family. **One person** wears the Meta Quest and is a giant spider. **Everyone else** attacks with their iPhones as insects. A huge web hangs between the trees of a sunny forest, with five treats stuck in it. The insects want to eat them, and the spider has to defend them for two minutes.
+
+**Status:** early prototype. Tested on a Mac with several copies on one network, not yet on a real Quest.
+
+## Testers wanted
+
+We are looking for families who play the game and tell us what to improve. Please open an [issue](https://github.com/ma3u/swarm-alarm/issues/new): which Quest and which iPhone do you have, and how many people play? Issues are public, so please do not post e-mail addresses or phone numbers.
+
+## Spider (Quest)
+
+| Button | What it does |
+|---|---|
+| Right arm | Strike with the venom claw |
+| Left index finger | Shoot a thread. Whatever sticks to it is pulled in and wrapped up |
+| Left hand to mouth | Eat the wrapped insect and get health back |
+| A | Big jump to where you look. Press A again to be pulled back |
+| X | Sticky web: all insects slow down. The peacock spider dances instead |
+| Right index finger | Start, and web quake during the game |
+| Left stick | Climb around the web |
+| Before the start: X or right stick | Choose another spider |
+| Before the start: B | English or German |
+
+| Spider | Special in the game |
+|---|---|
+| King Baboon Spider | stronger web quake that reaches further |
+| Peacock Spider | jumps often and far, and everyone stares at its dance |
+| Darwin's Bark Spider | its thread reaches further and lasts longer |
+| Spitting Spider | spits its sticky web twice as often |
+
+## Insects (iPhone)
+
+Steer on the left, use your ability on the right. If you are wrapped up, tap fast to break free. The button at the top left switches the language.
+
+| Animal | Ability |
+|---|---|
+| Tiger Beetle | sprints so fast that everything turns into a blur |
+| Pine Chafer (rare) | screeches so loudly that the spider drops its catch |
+| Minotaur Beetle | charges with three horns, the claw bounces off |
+| Acorn Weevil | drills, and the next bite counts three times |
+| Ant | calls two helpers |
+| Centipede | numbs the spider's claw |
+| Stink Bug | makes a cloud in which no thread sticks |
+| Grasshopper | mega jump |
+| Wasp | flies and dives |
+| Moth | flies and sheds scales, so threads slip off |
+
+All devices must be on the same Wi-Fi and use the same version of the game.
+
+## Try it on a Mac
+
+You need [Godot 4.8](https://godotengine.org).
+
+```bash
+godot --path . -- --rolle=verteidiger --sprache=en
+godot --path . -- --rolle=insekt --sprache=en
+```
+
+## Credits
+
+The animals are 3D scans of real animals. Authors, links and licences are listed in the [German README](README.md#tiere). All four spiders are based on the same tarantula scan. Three of them have new colours and patterns, so the real species look different. Sounds and music were made with [ElevenLabs](https://elevenlabs.io), forest scans come from [Poly Haven](https://polyhaven.com) (CC0).
