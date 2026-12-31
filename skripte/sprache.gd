@@ -1,17 +1,12 @@
 class_name Sprache
 ## Deutsch oder Englisch. Jeder Text steht im Code gleich zweimal da: Sprache.t("Hallo", "Hello").
-## Zuerst gilt die Sprache des Geräts. Wer umschaltet, dessen Wahl merkt sich das Gerät.
+## Bei jedem Start gilt die Sprache des Geräts. Der Knopf auf der Startseite schaltet nur bis zum Beenden um.
 
-const MERKZETTEL := "user://sprache.cfg"
 static var _jetzt := ""
 
 static func jetzt() -> String:
 	if _jetzt == "":
-		var c := ConfigFile.new()
-		if c.load(MERKZETTEL) == OK:
-			_jetzt = c.get_value("ich", "sprache", "")
-		if not _jetzt in ["de", "en"]:
-			_jetzt = "de" if OS.get_locale_language() == "de" else "en"
+		_jetzt = "de" if OS.get_locale_language() == "de" else "en"
 	return _jetzt
 
 static func setzen(s: String) -> void:
@@ -19,9 +14,6 @@ static func setzen(s: String) -> void:
 
 static func wechseln() -> void:
 	_jetzt = "en" if jetzt() == "de" else "de"
-	var c := ConfigFile.new()
-	c.set_value("ich", "sprache", _jetzt)
-	c.save(MERKZETTEL)
 
 static func t(deutsch: String, englisch: String) -> String:
 	return deutsch if jetzt() == "de" else englisch

@@ -71,7 +71,7 @@ Links lenken, rechts die Fähigkeit auslösen. Krabbler klettern auf dem Netz, R
 | Japanische Riesenhornisse | Papiernest am Ast | Sturzflug |
 | Wiener Nachtpfauenauge | Kokon an der Rinde | wirft Schuppen ab, dann rutscht jeder Faden ab |
 
-Der Knopf oben links stellt auf Englisch oder Deutsch um. Beim ersten Start richtet sich das Spiel nach der Sprache des Geräts.
+Der Knopf oben links stellt auf Englisch oder Deutsch um. Bei jedem Start richtet sich das Spiel nach der Sprache des Geräts.
 
 Zu jedem Tier gibt es eine kurze Geschichte. „Geschichte hören“ spielt sie ab. Alle 15 Texte stehen in [`docs/geschichten.md`](docs/geschichten.md), auf Deutsch und Englisch.
 

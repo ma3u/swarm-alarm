@@ -55,7 +55,7 @@ We are looking for families who play the game and tell us what to improve. Pleas
 
 ## Insects (iPhone and iPad)
 
-Steer on the left, use your ability on the right. If you are wrapped up, tap fast to break free. The button at the top left switches the language.
+Steer on the left, use your ability on the right. If you are wrapped up, tap fast to break free. The game starts in the language of your device; the button at the top left switches it.
 
 | Animal | Ability |
 |---|---|

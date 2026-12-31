@@ -38,6 +38,14 @@ void fragment() {
 	SPECULAR = 0.15;
 }
 "
+## Dasselbe für die Quest, siehe Sparlicht
+const RINDE_SPAR := "vec3 f = texture(rinde, UV).rgb;
+	vec3 m = texture(moos, UV * 1.3).rgb * vec3(0.62, 0.78, 0.42);
+	f = mix(f, m, smoothstep(0.45, 0.85, COLOR.r + (f.g - 0.3) * 0.9)) * COLOR.g;"
+const BODEN_SPAR := "vec3 f = texture(erde, UV).rgb;
+	vec3 m = texture(moos, UV * 1.7).rgb;
+	m = mix(m, vec3(dot(m, vec3(0.4))), 0.3) * vec3(0.92, 1.22, 0.42);
+	f = mix(f * vec3(0.72, 0.78, 0.5), m, smoothstep(0.25, 0.6, COLOR.r + (0.45 - f.g) * 0.8));"
 
 var _z := RandomNumberGenerator.new()
 var _rausch := FastNoiseLite.new()
@@ -48,18 +56,22 @@ func _ready() -> void:
 	Sonne.vergessen()
 	_z.seed = 11
 	_rausch.frequency = 0.35
-	_dichte = 0.35 if OS.get_name() == "Android" and not OS.has_feature("handy") else 1.0      # Die Quest 2 schafft weniger Pflanzen
+	_dichte = 0.35 if Sparlicht.an() else 1.0      # Die Quest 2 schafft weniger Pflanzen
 	_boden()
 	_baeume()
 	_laubdach()
 	_pflanzen()
 	_nester()
 
-static func stoff(name_: String, blatt := false) -> StandardMaterial3D:
+static func stoff(name_: String, blatt := false) -> Material:
 	var m := StandardMaterial3D.new()
 	for e: String in ["png", "jpg"]:
 		if ResourceLoader.exists("res://modelle/%s_farbe.%s" % [name_, e]):
 			m.albedo_texture = load("res://modelle/%s_farbe.%s" % [name_, e])
+	if Sparlicht.an():
+		if blatt:
+			return Sparlicht.blatt(m.albedo_texture, 0.35, true, false)
+		return Sparlicht.fest(load("res://modelle/%s_normal.jpg" % name_), {"farbe": m.albedo_texture}, "vec3 f = texture(farbe, UV).rgb;", 1.0)
 	m.roughness = 0.85
 	m.metallic_specular = 0.3
 	if blatt:
@@ -81,19 +93,27 @@ func _stellen(name_: String, nr: int, p: Vector3, gross: float, dreh := Vector3.
 
 ## Pflanzt viele gleiche Pflanzen auf einmal. So bleibt der Wald schnell.
 func _viele(name_: String, nr: int, lagen: Array) -> void:
-	if lagen.is_empty():
-		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = load("res://modelle/%s_%d.res" % [name_, nr])
-	mm.instance_count = lagen.size()
-	for i in lagen.size():
-		mm.set_instance_transform(i, lagen[i])
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	mi.material_override = stoff(name_, true)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	_beete(load("res://modelle/%s_%d.res" % [name_, nr]), stoff(name_, true), lagen, false)
+
+## Teilt die Pflanzen in sechs Beete: links, Mitte, rechts, vor und hinter dem Netz. Was hinter einem liegt, wird so nicht gemalt.
+func _beete(mesh: Mesh, mat: Material, lagen: Array, schatten: bool) -> void:
+	var beete := {}
+	for l: Transform3D in lagen:
+		var o := l.origin
+		beete.get_or_add(Vector2i(int(o.x > 2.5) - int(o.x < -2.5), int(o.z > 0.8)), []).append(l)
+	for b: Array in beete.values():
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = b.size()
+		for i in b.size():
+			mm.set_instance_transform(i, b[i])
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = mat
+		if not schatten:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
 
 func _hoehe(x: float, z: float) -> float:
 	return GRUND + _rausch.get_noise_2d(x, z) * 0.9 + maxf(0.0, Vector2(x, z + 3.0).length() - 9.0) * 0.12
@@ -117,6 +137,11 @@ func _boden() -> void:
 				st.add_index(k)
 	st.generate_normals()
 	st.generate_tangents()
+	if Sparlicht.an():
+		var spar := Sparlicht.fest(load("res://modelle/forest_ground_04_normal.jpg"), {"erde": load("res://modelle/forest_ground_04_farbe.jpg"), "moos": load("res://modelle/moss_wood_farbe.jpg")}, BODEN_SPAR, 1.0)
+		spar.render_priority = 2          # Unter dem Gras sieht man wenig Boden, darum kommt er zuletzt
+		Formen.teil(self, st.commit(), spar)
+		return
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
 	m.shader.code = BODEN_SHADER
@@ -206,11 +231,14 @@ func _baeume() -> void:
 			_kronen.append([an + _kreis(w + 0.3, 2.7) + Vector3(0, 0.9, 0), 0.95])
 	st.generate_tangents()
 	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = RINDE_SHADER
-	m.set_shader_parameter("rinde", load("res://modelle/bark_brown_02_farbe.jpg"))
-	m.set_shader_parameter("rinde_n", load("res://modelle/bark_brown_02_normal.jpg"))
-	m.set_shader_parameter("moos", load("res://modelle/moss_wood_farbe.jpg"))
+	if Sparlicht.an():
+		m = Sparlicht.fest(load("res://modelle/bark_brown_02_normal.jpg"), {"rinde": load("res://modelle/bark_brown_02_farbe.jpg"), "moos": load("res://modelle/moss_wood_farbe.jpg")}, RINDE_SPAR, 1.6)
+	else:
+		m.shader = Shader.new()
+		m.shader.code = RINDE_SHADER
+		m.set_shader_parameter("rinde", load("res://modelle/bark_brown_02_farbe.jpg"))
+		m.set_shader_parameter("rinde_n", load("res://modelle/bark_brown_02_normal.jpg"))
+		m.set_shader_parameter("moos", load("res://modelle/moss_wood_farbe.jpg"))
 	Formen.teil(self, st.commit(), m)
 	# Belaubte Zweige
 	var laub := [[], []]
@@ -266,19 +294,14 @@ func _laubdach() -> void:
 	m.emission_enabled = true
 	m.emission_texture = m.albedo_texture
 	m.emission_energy_multiplier = 0.25
+	var laub: Material = Sparlicht.blatt(m.albedo_texture, 0.25, false, true) if Sparlicht.an() else m
 	for t in 2:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = _bueschel(int(130 * _dichte))
-		var lagen := range(t, _kronen.size(), 2)
-		mm.instance_count = lagen.size()
-		for i in lagen.size():
-			var k: Array = _kronen[lagen[i]]
-			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, _z.randf() * TAU).scaled(Vector3(1, 0.8, 1) * float(k[1])), k[0]))
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		mi.material_override = m
-		add_child(mi)
+		var mesh := _bueschel(int(130 * _dichte))
+		var lagen := []
+		for i in range(t, _kronen.size(), 2):
+			var k: Array = _kronen[i]
+			lagen.append(Transform3D(Basis(Vector3.UP, _z.randf() * TAU).scaled(Vector3(1, 0.8, 1) * float(k[1])), k[0]))
+		_beete(mesh, laub, lagen, true)
 
 static func _kreis(a: float, r: float) -> Vector3:
 	return Vector3(cos(a) * r, 0, sin(a) * r)

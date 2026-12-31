@@ -78,6 +78,7 @@ var _faden_lang := 0.0
 var _faden_opfer := []            # Nummern der Tiere, die am Faden kleben
 var _faeden_alt := []             # Zusätzliche Fäden, von denen die iPhones schon wissen
 var _blende: ShaderMaterial
+var _blende_bild: MeshInstance3D
 var _stachel_alt := Vector3.ZERO
 var _rechts: Node3D
 var _links: Node3D
@@ -86,6 +87,8 @@ var _druese: Node3D
 var _tafel: Label3D
 var _r_info: Label3D
 var _l_info: Label3D
+var _r_kann: Faehigkeiten          # Knöpfe mit Wartezeit an den Händen
+var _l_kann: Faehigkeiten
 var _faden_ton: AudioStreamPlayer
 var _kopf_alt := Vector3.ZERO
 var _schlag_tempo := 0.0
@@ -191,6 +194,10 @@ func _rig_bauen() -> void:
 	add_child(spinne)
 	_r_info = Formen.schild(_rechts, "", Vector3(0, 0.06, 0.05), 0.02, Color("ffd98a"))
 	_l_info = Formen.schild(_links, "", Vector3(0, 0.2, 0.03), 0.02, Color("8ff0ff"))
+	_r_kann = Faehigkeiten.new().bauen(["A", "rechts"], Color("ffc23a"), Vector3(0.06, 0.14, 0.05))
+	_rechts.add_child(_r_kann)
+	_l_kann = Faehigkeiten.new().bauen(["links", "X"], Color("5fe0ff"), Vector3(-0.09, 0.17, 0.05))
+	_links.add_child(_l_kann)
 	_tafel = Formen.schild(self, "", Vector3.ZERO, 0.17, Color.WHITE, false)
 	_tafel.line_spacing = 6
 	_tafel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -232,8 +239,8 @@ void fragment() {
 	_blende.render_priority = 100
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE
-	var m := Formen.teil(_kopf, q, _blende, Vector3(0, 0, -1))
-	m.extra_cull_margin = 1000.0
+	_blende_bild = Formen.teil(_kopf, q, _blende, Vector3(0, 0, -1))
+	_blende_bild.extra_cull_margin = 1000.0
 
 func _hand(ursprung: Node3D, tracker: String, pose: String) -> XRController3D:
 	var c := XRController3D.new()
@@ -464,7 +471,9 @@ func _spinne_bewegen(dt: float) -> void:
 			_rig.position -= Vector3(zu_weit.x, 0, zu_weit.y)
 	if _blende:
 		var alt: float = _blende.get_shader_parameter("staerke") if _blende.get_shader_parameter("staerke") != null else 0.0
-		_blende.set_shader_parameter("staerke", lerpf(alt, schnell, 1.0 - exp(-8.0 * dt)))
+		alt = lerpf(alt, schnell, 1.0 - exp(-8.0 * dt))
+		_blende.set_shader_parameter("staerke", alt)
+		_blende_bild.visible = alt > 0.02      # Unsichtbar kostet sie sonst trotzdem das ganze Bild
 	var bauch := _kopf.global_position + Regeln.WALD * Vector3(0, -0.55, 0.25)
 	feld.linie("seil", _seil_uhr > 0.0, bauch, _anker, 0.005)
 
@@ -1389,9 +1398,26 @@ func _trage_tempo(t: Tier) -> float:
 func _faktor() -> float:
 	return Regeln.KLEBNETZ_FAKTOR if _klebnetz > 0.0 else 1.0
 
+## An den Händen steht nur, was man gerade tun kann: Knopf, Name und wie lange es noch dauert.
+func _koennen_zeigen() -> void:
+	_r_kann.visible = phase == SPIEL and not _demo
+	_l_kann.visible = _r_kann.visible
+	_r_info.text = ""
+	_l_info.text = ""
+	if phase != SPIEL:
+		return
+	if _seil_uhr > 0.0:
+		_r_kann.setzen(0, Sprache.t("Zurück", "Back"), 1.0, 0.0)
+	else:
+		_r_kann.setzen(0, Sprache.t("Sprung", "Jump"), 1.0 - _sprung_pause / _pause(Regeln.SPINNE_SPRUNG_PAUSE, "sprung_pause"), _sprung_pause)
+	_r_kann.setzen(1, Sprache.t("Beben", "Quake"), 1.0 - _beben_pause / _pause(Regeln.BEBEN_PAUSE, "beben_pause"), _beben_pause)
+	_l_kann.setzen(0, Sprache.t("Faden", "Thread"), _faden_rest / _faden_voll(), 1.0 if _faden_leer else 0.0)
+	_l_kann.setzen(1, Sprache.w(Regeln.SPINNEN[spinnen_art]["x"]), 1.0 - _klebnetz_pause / _pause(Regeln.KLEBNETZ_PAUSE, "klebnetz_pause"), _klebnetz_pause)
+	_r_kann.hinweis(Sprache.t("BENOMMEN! %d", "DIZZY! %d") % ceili(_benommen) if _benommen > 0.0 else (Sprache.t("GELÄHMT!", "NUMB!") if _vergiftet > 0.0 else ""))
+	_l_kann.hinweis(Sprache.t("ZUM MUND: FRESSEN!", "TO YOUR MOUTH: EAT!") if _kokon() else "")
+
 func _anzeigen() -> void:
-	var sprung := Sprache.t("ZURÜCK (A)", "BACK (A)") if _seil_uhr > 0.0 else (Sprache.t("Sprung", "Jump") + (" (A)" if _sprung_pause <= 0.0 else " %d" % ceili(_sprung_pause)))
-	_r_info.text = (Sprache.t("BENOMMEN! %d", "DIZZY! %d") % ceili(_benommen) + "\n" if _benommen > 0.0 else (Sprache.t("GELÄHMT!", "NUMB!") + "\n" if _vergiftet > 0.0 else "")) + sprung + "\n" + (Sprache.t("Beben bereit", "Quake ready") if _beben_pause <= 0.0 else Sprache.t("Beben %d", "Quake %d") % ceili(_beben_pause))
+	_koennen_zeigen()
 	# Die Tafel schwebt der Spinne voraus
 	var g := Regeln.WALD
 	var platz := Transform3D(g, _kopf.global_position + g * Vector3(0, 2.0 if phase == SPIEL else 0.7, -4.4))
@@ -1400,8 +1426,6 @@ func _anzeigen() -> void:
 	if nah:
 		platz = Transform3D(g * Basis.from_scale(Vector3.ONE * 0.3), _kopf.global_position + g * Vector3(0, 0.17, -0.8))
 	_tafel.transform = _tafel.transform.interpolate_with(platz, 1.0 - exp(-2.5 * get_process_delta_time()))
-	var x_name := Sprache.w(Regeln.SPINNEN[spinnen_art]["x"])
-	_l_info.text = Sprache.t("Leben %d", "Health %d") % ceili(spinnen_leben) + "\n" + (Sprache.t("ZUM MUND: FRESSEN!", "TO YOUR MOUTH: EAT!") + "\n" if _kokon() else "") + Sprache.t("Faden", "Thread") + " %d %%" % int(100.0 * maxf(0.0, _faden_rest) / _faden_voll()) + "\n" + x_name + (" (X)" if _klebnetz_pause <= 0.0 else " %d" % ceili(_klebnetz_pause))
 	_figur_zeigen(g)
 	match phase:
 		WARTEN:

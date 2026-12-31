@@ -33,6 +33,11 @@ func _ready() -> void:
 	spieler.feld = feld
 	spieler.optionen = optionen
 	add_child(spieler)
+	if optionen.has("bremsen"):
+		var b := Bremsen.new()
+		b.feld = feld
+		b.spieler = spieler
+		add_child(b)
 
 	if optionen.has("bild"):
 		_bild_machen()

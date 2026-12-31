@@ -6,10 +6,10 @@ const NETZ_SHADER := "
 shader_type spatial;
 render_mode unshaded, cull_disabled, blend_mix, depth_draw_never;
 varying vec3 ort;
-float zufall(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); }
+uniform sampler2D zufall : repeat_enable, filter_linear;      // 64 x 64 Zufallszahlen
 float rauschen(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(zufall(i), zufall(i + vec2(1, 0)), f.x), mix(zufall(i + vec2(0, 1)), zufall(i + vec2(1, 1)), f.x), f.y);
+	return textureLod(zufall, (i + f + 0.5) / 64.0, 0.0).r;
 }
 void vertex() { ort = VERTEX; }
 void fragment() {
@@ -51,7 +51,7 @@ void fragment() {
 	ALBEDO = vec3(0.55, 0.85, 0.45) * rand * smoothstep(1.0, 0.15, UV.y * 2.0) * 0.2;
 }
 "
-const DUNST := Color(0.56, 0.70, 0.48)      # Helles Grün, zu dem die fernen Bäume verblassen
+const DUNST := Sparlicht.NEBEL
 const BEUTE := ["wespe", "heuschrecke", "minotaurus", "ameise", "wespe", "heuschrecke"]      # Schon gefangen und eingewickelt
 const BEUTE_GROSS := [5.2, 4.6, 4.8, 5.4, 5.0, 4.6]
 const FUTTER_FARBEN := [Color("ff7fb8"), Color("ffb01e"), Color("d9342b"), Color("ffd23c"), Color("ff2f45")]
@@ -85,15 +85,15 @@ func _ready() -> void:
 	u.sky.radiance_size = Sky.RADIANCE_SIZE_128
 	u.background_mode = Environment.BG_SKY
 	u.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	u.ambient_light_color = Color(0.93, 1.0, 0.88)
-	u.ambient_light_energy = 0.8
+	u.ambient_light_color = Sparlicht.RUNDUM
+	u.ambient_light_energy = Sparlicht.RUNDUM_STARK
 	u.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	u.fog_enabled = true
 	u.fog_light_color = DUNST
 	u.fog_mode = Environment.FOG_MODE_DEPTH
-	u.fog_density = 0.85
-	u.fog_depth_begin = 5.0
-	u.fog_depth_end = 24.0
+	u.fog_density = Sparlicht.NEBEL_DICHT
+	u.fog_depth_begin = Sparlicht.NEBEL_VON
+	u.fog_depth_end = Sparlicht.NEBEL_BIS
 	u.fog_depth_curve = 1.0
 	u.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
@@ -105,29 +105,27 @@ func _ready() -> void:
 	add_child(wald)
 	var sonne := DirectionalLight3D.new()
 	sonne.basis = Basis.looking_at(-Sonne.RICHTUNG)
-	sonne.light_color = Color(1.0, 0.94, 0.78)
-	sonne.light_energy = 1.5
-	sonne.shadow_enabled = OS.get_name() != "Android" or OS.has_feature("handy")      # Die Quest 2 braucht ihre Kraft für zwei Bilder
+	sonne.shadow_enabled = not Sparlicht.an()      # Die Quest 2 braucht ihre Kraft für zwei Bilder
 	sonne.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sonne.directional_shadow_max_distance = 16.0
 	sonne.shadow_opacity = 0.7
 	wald.add_child(sonne)
 	wald.add_child(Sonne.new())
 	var gegen := DirectionalLight3D.new()      # Licht vom Himmel, damit die Panzer glänzen
-	gegen.rotation = Vector3(-0.35, -2.4, 0)
-	gegen.light_color = Color(0.75, 0.90, 1.0)
-	gegen.light_energy = 0.45
+	gegen.rotation = Sparlicht.HIMMEL_DREH
+	gegen.light_color = Sparlicht.HIMMEL
+	gegen.light_energy = Sparlicht.HIMMEL_STARK
 	gegen.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	wald.add_child(gegen)
 	var strahl := SpotLight3D.new()                 # Ein Sonnenstrahl fällt durch das Blätterdach aufs Netz
-	strahl.position = Vector3(0.6, 7.0, 3.2)
+	strahl.position = Sparlicht.STRAHL_ORT
 	strahl.basis = Basis.looking_at(-strahl.position)
-	strahl.light_color = Color(1.0, 0.95, 0.78)
-	strahl.light_energy = 3.0
-	strahl.spot_range = 13.0
-	strahl.spot_angle = 30.0
-	strahl.spot_angle_attenuation = 0.7
-	strahl.spot_attenuation = 0.6
+	strahl.light_color = Sparlicht.STRAHL
+	strahl.light_energy = Sparlicht.STRAHL_STARK
+	strahl.spot_range = Sparlicht.STRAHL_WEIT
+	strahl.spot_angle = Sparlicht.STRAHL_WINKEL
+	strahl.spot_angle_attenuation = Sparlicht.STRAHL_RAND
+	strahl.spot_attenuation = Sparlicht.STRAHL_ABFALL
 	wald.add_child(strahl)
 	var kegel := Formen.rohr(0.5, 2.7, 8.0, 40)
 	kegel.cap_top = false
@@ -153,6 +151,12 @@ func _netz_bauen() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = Shader.new()
 	mat.shader.code = NETZ_SHADER
+	var wuerfel := RandomNumberGenerator.new()
+	wuerfel.seed = 7
+	var bild := Image.create(64, 64, false, Image.FORMAT_R8)
+	for i in 64 * 64:
+		bild.set_pixel(i % 64, i / 64, Color(wuerfel.randf(), 0, 0))
+	mat.set_shader_parameter("zufall", ImageTexture.create_from_image(bild))
 	Formen.teil(self, st.commit(), mat, Vector3(0, Regeln.BODEN, 0))
 	var stoffe := {
 		"faden": Formen.stoff(Color(0.80, 0.86, 0.78), 0.12),
