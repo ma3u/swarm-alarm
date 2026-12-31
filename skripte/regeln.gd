@@ -4,7 +4,9 @@ class_name Regeln
 
 # --- Runde ---
 const RUNDEN_DAUER := 120.0
+const VORSPRUNG := 6.0            # So lange warten die Insekten am Anfang in ihren Nestern.
 const FUTTER_LEBEN := 100.0       # Alle Leckerbissen zusammen.
+const FUTTER_BISS := 0.2          # So viel von der Bissstärke geht am Futter ab. Kleiner = das Futter hält länger.
 const SCHWARM_GROESSE := 4        # So viele Insekten sind es mindestens, der Rest sind Computer-Insekten.
 const NEUSTART_ZEIT := 3.0        # Pause, nachdem ein Insekt erlegt wurde.
 
@@ -45,7 +47,7 @@ const GIFT_WEITE := 1.5
 const GIFT_DAUER := 2.0
 const WOLKE_RADIUS := 0.8
 const WOLKE_DAUER := 4.0
-const BISS_PAUSE := 1.5
+const BISS_PAUSE := 2.5
 const LENKEN := 2.6               # Wie schnell Insekten Kurven fliegen.
 const ZAPPELN_NOETIG := 22        # So oft tippen, um sich aus dem Kokon zu befreien.
 const GEFANGEN_MAX := 8.0        # Wer so lange nicht gefressen wird, kommt frei.

@@ -440,7 +440,7 @@ func _ereignis(was: String, d: Dictionary) -> void:
 			b.stossen(d["v"])
 			Input.vibrate_handheld(50)
 		"gebissen":
-			_melde(("ZUGEBISSEN! −%d" if d.has("spinne") else "MAMPF! −%d") % int(d["schaden"]), "", 0.8)
+			_melde(("ZUGEBISSEN! −%d" if d.has("spinne") else "MAMPF! −%d") % ceili(d["schaden"]), "", 0.8)
 			Input.vibrate_handheld(60)
 		"ende":
 			anzeige.wissen = Regeln.wissen(_art)
@@ -511,7 +511,7 @@ func _zappeln() -> void:
 	Input.vibrate_handheld(20)
 
 func _kann() -> void:
-	if zustand != Verteidiger.FLIEGT or _kann_pause > 0.0:
+	if zustand != Verteidiger.FLIEGT or _kann_pause > 0.0 or _vorsprung():
 		return
 	_kann_pause = Regeln.ARTEN[_art]["kann_pause"]
 	netz.faehigkeit.rpc_id(1)
@@ -628,7 +628,7 @@ func _spiel_schritt(dt: float) -> void:
 		anzeige.stick = _tasten
 	match zustand:
 		Verteidiger.FLIEGT:
-			b.schritt(dt, lenk, Regeln.KLEBNETZ_FAKTOR if klebnetz > 0.0 else 1.0, Regeln.STURZFLUG_FAKTOR if _schub > 0.0 else 1.0)
+			b.schritt(dt, lenk, 0.0 if _vorsprung() else Regeln.KLEBNETZ_FAKTOR if klebnetz > 0.0 else 1.0, Regeln.STURZFLUG_FAKTOR if _schub > 0.0 else 1.0)
 			if _zug_uhr > 0.0:
 				b.pos += _zug * dt
 			mein_modell.scale = Vector3.ONE
@@ -652,7 +652,11 @@ func _spiel_schritt(dt: float) -> void:
 	if _meldung_uhr <= 0.0:
 		anzeige.gross_text = _ende_text
 		if _ende_text == "":
-			anzeige.klein_text = "Übt schon mal! Die Spinne wacht gleich auf." if phase == Verteidiger.WARTEN else ("DU KLEBST FEST" if klebnetz > 0.0 else "")
+			anzeige.klein_text = "Übt schon mal! Die Spinne wacht gleich auf." if phase == Verteidiger.WARTEN else "Gleich geht es los: %d" % ceili(anzeige.zeit - Regeln.RUNDEN_DAUER) if _vorsprung() else ("DU KLEBST FEST" if klebnetz > 0.0 else "")
+
+## Am Anfang der Runde warten alle Insekten im Nest.
+func _vorsprung() -> bool:
+	return phase == Verteidiger.SPIEL and anzeige.zeit > Regeln.RUNDEN_DAUER
 
 ## Nur zum Testen: Das Handy spielt selbst.
 func _auto() -> Vector2:

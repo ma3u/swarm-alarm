@@ -5,7 +5,10 @@ extends Node3D
 var optionen := {}
 
 func _ready() -> void:
-	for a in OS.get_cmdline_user_args():
+	var angaben := OS.get_cmdline_user_args()
+	if OS.is_debug_build() and FileAccess.file_exists("user://optionen.txt"):      # Zum Messen auf der Quest, siehe werkzeug/quest_messen.sh
+		angaben.append_array(FileAccess.get_file_as_string("user://optionen.txt").strip_edges().split(" ", false))
+	for a in angaben:
 		var t := a.trim_prefix("--").split("=", true, 1)
 		optionen[t[0]] = t[1] if t.size() > 1 else "ja"
 

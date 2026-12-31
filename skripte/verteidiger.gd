@@ -86,6 +86,7 @@ var _klebnetz_pause := 0.0
 var _klebnetz := 0.0
 var _vergiftet := 0.0
 var _ende_uhr := 0.0
+var _waermt := false              # Tiere und Effekte werden noch geladen
 var _sende_uhr := 0.0
 var _knopf_alt := {}
 var _adresse := ""
@@ -116,6 +117,11 @@ func _ready() -> void:
 		_demo.beginnen(self, optionen["demo"])
 	else:
 		_auffuellen()
+	if not optionen.has("demo"):
+		_waermt = true
+		var w := Vorwaermer.new()
+		w.fertig.connect(func() -> void: _waermt = false)
+		w.beginnen(_kopf, feld, XRServer.find_interface("OpenXR") if _xr else null)
 	print("GASTGEBER bereit auf ", _adresse, " XR=", _xr)
 
 func _rig_bauen() -> void:
@@ -559,7 +565,7 @@ func _stoss(t: Tier, v: Vector3) -> void:
 
 # ---------- Fähigkeiten der Tiere ----------
 func _faehigkeit(t: Tier) -> void:
-	if t == null or t.zustand != FLIEGT or t.kann_pause > 0.0 or t.helfer_zeit > 0.0:
+	if t == null or t.zustand != FLIEGT or _vorsprung() or t.kann_pause > 0.0 or t.helfer_zeit > 0.0:
 		return
 	var a: Dictionary = Regeln.ARTEN[t.b.art]
 	t.kann_pause = a["kann_pause"]
@@ -626,7 +632,7 @@ func _erledigt(t: Tier, wie := "GESTOCHEN!") -> void:
 # ---------- Spielablauf ----------
 func _start() -> void:
 	phase = SPIEL
-	zeit = Regeln.RUNDEN_DAUER
+	zeit = Regeln.RUNDEN_DAUER + (0.0 if _demo else Regeln.VORSPRUNG)
 	leben = Regeln.FUTTER_LEBEN
 	reste = Regeln.volles_futter()
 	spinnen_leben = Regeln.SPINNE_LEBEN
@@ -663,9 +669,15 @@ func _ende() -> void:
 var _tafel_ende := ""
 var _wissen := Regeln.wissen("spinne")
 
+## Am Anfang der Runde warten die Insekten in ihren Nestern.
+func _vorsprung() -> bool:
+	return phase == SPIEL and zeit > Regeln.RUNDEN_DAUER
+
 func _process(dt: float) -> void:
+	if dt > 0.05 and _xr and OS.is_debug_build():
+		print("HAENGER %d ms, Phase %d" % [dt * 1000.0, phase])
 	dt = minf(dt, 0.05)
-	if not _xr:
+	if not _xr or optionen.has("auto"):
 		_maus_haende()
 	_beben_pause = maxf(0.0, _beben_pause - dt)
 	_klebnetz_pause = maxf(0.0, _klebnetz_pause - dt)
@@ -674,7 +686,7 @@ func _process(dt: float) -> void:
 	_ende_uhr = maxf(0.0, _ende_uhr - dt)
 	var druck := _neu_gedrueckt("beben")
 	if phase != SPIEL:
-		if druck and _ende_uhr <= 0.0:
+		if druck and _ende_uhr <= 0.0 and not _waermt:
 			_start()
 	else:
 		if druck:
@@ -790,7 +802,7 @@ func _faden_ziehen(dt: float) -> void:
 			netz.zug.rpc_id(t.peer, zug)
 
 func _faden_haelt(t: Tier) -> bool:
-	return t.zustand == FLIEGT and not feld.in_wolke(t.b.pos) and not (t.b.art == "motte" and t.wirkt > 0.0) and not (_demo and _demo.held == t and _demo.uhr < 7.5)
+	return t.zustand == FLIEGT and not _vorsprung() and not feld.in_wolke(t.b.pos) and not (t.b.art == "motte" and t.wirkt > 0.0) and not (_demo and _demo.held == t and _demo.uhr < 7.5)
 
 func _kokon() -> Tier:
 	for t: Tier in tiere.values():
@@ -879,9 +891,9 @@ func _tier_schritt(t: Tier, dt: float) -> void:
 			if t.uhr <= 0.0:
 				_befreien(t)
 		FLIEGT:
-			if t.peer == 0:
+			if t.peer == 0 and not _vorsprung():
 				_computer(t, dt)
-			if phase == SPIEL and t.biss_pause <= 0.0:
+			if phase == SPIEL and not _vorsprung() and t.biss_pause <= 0.0:
 				var f := Regeln.naechstes_futter(t.b.pos, reste)
 				if f >= 0 and t.b.pos.distance_to(Regeln.futter_ort(f)) < Regeln.FUTTER_RADIUS + 0.13:
 					_beissen(t, f)
@@ -901,7 +913,7 @@ func _an_der_spinne(t: Tier) -> bool:
 	return Vector2(d.x, d.z).length() < 0.45 and t.b.pos.y > Regeln.BODEN - 0.3
 
 func _beissen(t: Tier, f: int) -> void:
-	var s: float = minf(reste[f], Regeln.ARTEN[t.b.art]["biss"] * (0.5 if t.helfer_zeit > 0.0 else 1.0))
+	var s: float = minf(reste[f], Regeln.FUTTER_BISS * Regeln.ARTEN[t.b.art]["biss"] * (0.5 if t.helfer_zeit > 0.0 else 1.0))
 	reste[f] -= s
 	leben = 0.0
 	for x in reste:
@@ -964,7 +976,7 @@ func _anzeigen() -> void:
 			_r_info.text = "Giftklaue\nSprung (A)"
 			_l_info.text = "Faden\nKlebnetz (X)\nKlettern (Stick)"
 		SPIEL:
-			_tafel.text = "%d:%02d\nFutter %d   Leben %d" % [int(zeit) / 60, int(zeit) % 60, ceili(leben), ceili(spinnen_leben)]
+			_tafel.text = "Die Insekten kommen in %d …\nFutter %d   Leben %d" % [ceili(zeit - Regeln.RUNDEN_DAUER), ceili(leben), ceili(spinnen_leben)] if _vorsprung() else "%d:%02d\nFutter %d   Leben %d" % [int(zeit) / 60, int(zeit) % 60, ceili(leben), ceili(spinnen_leben)]
 		ENDE:
 			_tafel.text = _tafel_ende + "\n\n" + _wissen + ("\nRechter Zeigefinger: Nochmal" if _ende_uhr <= 0.0 else "")
 

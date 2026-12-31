@@ -62,6 +62,7 @@ var _funken_mesh := Formen.kugel(0.014, 10)
 var _klebnetz_mesh: ArrayMesh
 var _linien := {}
 var _wolken := []          # [Ort, Restzeit]
+static var _dunst: Shader
 
 func _ready() -> void:
 	# Ein sonniger Sommertag: blauer Himmel, warmes Licht, heller Dunst zwischen den Bäumen
@@ -280,9 +281,16 @@ func in_wolke(p: Vector3) -> bool:
 
 # ---------- Effekte ----------
 func funken(ort: Vector3, farbe: Color, menge := 18) -> void:
+	var p := funken_bauen(Formen.stoff(farbe, 1.5), menge)
+	p.position = ort
+	add_child(p)
+	p.emitting = true
+	_weg_nach(p, 1.2)
+
+func funken_bauen(stoff: Material, menge: int) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.mesh = _funken_mesh
-	p.material_override = Formen.stoff(farbe, 1.5)
+	p.material_override = stoff
 	p.amount = menge
 	p.lifetime = 0.6
 	p.one_shot = true
@@ -292,10 +300,7 @@ func funken(ort: Vector3, farbe: Color, menge := 18) -> void:
 	p.initial_velocity_min = 1.0
 	p.initial_velocity_max = 3.2
 	p.gravity = -Regeln.OBEN * 5.0
-	p.position = ort
-	add_child(p)
-	p.emitting = true
-	_weg_nach(p, 1.2)
+	return p
 
 func welle(ort: Vector3, farbe: Color, weite: float) -> void:
 	var m := Formen.stoff(Color(farbe, 0.75), 0.0, true)
@@ -305,12 +310,19 @@ func welle(ort: Vector3, farbe: Color, weite: float) -> void:
 	t.tween_property(m, "albedo_color:a", 0.0, 0.5)
 	t.chain().tween_callback(k.queue_free)
 
+## Alle Wolken teilen sich ein Grafikprogramm, sonst stockt das Bild bei jeder neuen Wolke.
+static func dunst(dicht: float) -> ShaderMaterial:
+	if _dunst == null:
+		_dunst = Shader.new()
+		_dunst.code = DUNST_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = _dunst
+	m.set_shader_parameter("dicht", dicht)
+	return m
+
 func wolke(ort: Vector3) -> void:
 	_wolken.append([ort, Regeln.WOLKE_DAUER])
-	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = DUNST_SHADER
-	m.set_shader_parameter("dicht", 0.0)
+	var m := dunst(0.0)
 	var n := Node3D.new()
 	n.position = ort
 	add_child(n)
@@ -331,8 +343,7 @@ func faden(von: Vector3, nach: Vector3) -> void:
 	t.tween_property(m, "albedo_color:a", 0.0, 0.7)
 	t.tween_callback(mi.queue_free)
 
-## Klebnetz: Fäden schießen aus der Mitte über den ganzen Boden.
-func klebnetz(ort: Vector3) -> void:
+func klebnetz_mesh() -> ArrayMesh:
 	if _klebnetz_mesh == null:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -343,8 +354,12 @@ func klebnetz(ort: Vector3) -> void:
 				var r := (j + 1) / 9.0
 				st.append_from(Formen.rohr(0.0012, 0.0012, 1.0, 3), 0, Formen.stab_lage(_kreis(a, r), _kreis(a + TAU / 18.0, r)))
 		_klebnetz_mesh = st.commit()
+	return _klebnetz_mesh
+
+## Klebnetz: Fäden schießen aus der Mitte über den ganzen Boden.
+func klebnetz(ort: Vector3) -> void:
 	var m := Formen.stoff(Color(1, 1, 0.95, 0.95), 0.0, true)
-	var n := Formen.teil(self, _klebnetz_mesh, m, ort, Vector3(0, 0.1, 0), Vector3(0.2, 3, 0.2))
+	var n := Formen.teil(self, klebnetz_mesh(), m, ort, Vector3(0, 0.1, 0), Vector3(0.2, 3, 0.2))
 	var t := create_tween()
 	t.tween_property(n, "scale", Vector3(Regeln.FELD_RADIUS, 6, Regeln.FELD_RADIUS), 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	t.tween_interval(Regeln.KLEBNETZ_DAUER - 0.9)
