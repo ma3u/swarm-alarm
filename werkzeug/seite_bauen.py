@@ -25,6 +25,12 @@ REPO = "https://github.com/ma3u/swarm-alarm"
 DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
 YOUTUBE = "https://www.youtube.com/@mabumate"
 INSTAGRAM = "https://www.instagram.com/swarmalarm/"      # leer heißt: kein Link im Fuß
+# Symbole für den Fuß, alle in einem Feld von 24 mal 24
+ZEICHEN = {
+    "instagram": '<rect x="2" y="2" width="20" height="20" rx="5.6" fill="none" stroke="currentColor" stroke-width="2.1"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="2.1"/><circle cx="17.6" cy="6.4" r="1.35"/>',
+    "youtube": '<path fill-rule="evenodd" d="M12 4c-3.2 0-6.2.1-8.2.4A3.2 3.2 0 0 0 1 7.2C.7 8.7.6 10.3.6 12s.1 3.300.4 4.800a3.200 3.200 0 0 0 2.800 2.800c2 .3 5 .4 8.200.4s6.200-.1 8.200-.4a3.200 3.200 0 0 0 2.800-2.800c.3-1.500.4-3.100.4-4.800s-.1-3.300-.4-4.800a3.200 3.200 0 0 0-2.800-2.800C18.200 4.100 15.200 4 12 4zM9.700 8.500v7l6.100-3.500z"/>',
+    "github": '<path transform="scale(1.5)" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>',
+}
 
 TIERE = ["sandlaeufer", "walker", "minotaurus", "eichelbohrer", "ameise", "hundertfuesser", "wanze", "heuschrecke", "wespe", "motte"]
 SPINNEN = ["baboon", "pfau", "rinde", "spei", "bola"]
@@ -333,7 +339,8 @@ def seite(sprache):
 """
     schritte = "\n".join(f"<li>{bild(b, h)}<div><h3>{e(n)}</h3><p>{e(x)}</p></div></li>" for b, n, x in t["schritte"])
     scans = "\n".join(f'<li>{e(n)}: <a href="https://sketchfab.com/3d-models/{s[0]}">{e(s[1])}</a>, {e(s[2])}</li>' for n, s in zip(t["namen"], SCANS))
-    netze = "".join(f'<a href="{adresse}" rel="me">{name}</a>\n' for name, adresse in [("Instagram", INSTAGRAM), ("YouTube", YOUTUBE)] if adresse)
+    netze = "\n".join(f'<a href="{adresse}" rel="me" aria-label="{e(name)}" title="{e(name)}"><svg viewBox="0 0 24 24" aria-hidden="true">{ZEICHEN[was]}</svg></a>'
+                      for was, name, adresse in [("instagram", "Instagram", INSTAGRAM), ("youtube", "YouTube", YOUTUBE), ("github", t["code"], REPO)] if adresse)
     return kopf(sprache, t["titel"], t["beschreibung"], BASIS + t["pfad"], h, sprachen) + f"""<body>
 <header class="oben"><a class="marke" href="./"><img src="{h}bilder/logo.webp" width="176" height="132" alt="Swarm Alarm"></a><a class="sprache" href="{t['andere']}" lang="{t['andere_lang']}" hreflang="{t['andere_lang']}">{t['andere_name']}</a></header>
 <main>
@@ -427,7 +434,7 @@ def seite(sprache):
 {scans}
 </ul>
 <p>{e(t['quellen_cc0'])}</p></details>
-<p class="links">{netze}<a href="{REPO}">{e(t['code'])}</a></p>
+<p class="links">{netze}</p>
 </footer>
 <script>
 for (const a of document.querySelectorAll('[data-video]')) a.addEventListener('click', (ev) => {{
