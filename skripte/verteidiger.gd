@@ -90,6 +90,7 @@ var _sende_uhr := 0.0
 var _knopf_alt := {}
 var _adresse := ""
 var spinne: Riesenspinne
+var _figur: Riesenspinne           # Startseite: So sieht man selbst aus
 var _demo: Demo
 var _auto_knopf := {}
 var _auto_uhr := 0.0
@@ -160,6 +161,8 @@ func _rig_bauen() -> void:
 	_tafel.line_spacing = 6
 	_tafel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tafel.width = 1700
+	_tafel.render_priority = 10           # Immer vor dem Netz zeichnen
+	_tafel.outline_render_priority = 9
 	_faden_ton = AudioStreamPlayer.new()
 	_faden_ton.stream = Klang.toene["faden"]
 	_faden_ton.volume_db = -14
@@ -499,6 +502,10 @@ func _auffuellen() -> void:
 	while computer.size() < soll:
 		var t := _neues_tier(Regeln.REIHENFOLGE[_nr % Regeln.REIHENFOLGE.size()], "", 0, 7)
 		_modell_dazu(t)
+		if phase == WARTEN:           # Vor dem Start ist nur die eigene Figur zu sehen. _start() weckt sie.
+			t.zustand = TOT
+			t.uhr = INF
+			t.modell.visible = false
 		computer.append(t)
 	_liste_senden()
 
@@ -685,7 +692,7 @@ func _process(dt: float) -> void:
 		_tier_schritt(t, dt)
 	_krallen_schlag(dt)
 	_fressen_pruefen()
-	feld.futter_zeigen(reste)
+	feld.futter_zeigen(reste if phase != WARTEN else Regeln.kein_futter())
 	klang.musik("musik_spiel" if phase == SPIEL else "musik_menue")
 	_anzeigen()
 	_sende_uhr -= dt
@@ -941,19 +948,47 @@ func _anzeigen() -> void:
 	# Die Tafel schwebt der Spinne voraus
 	var g := Regeln.WALD
 	var platz := Transform3D(g, _kopf.global_position + g * Vector3(0, 2.0 if phase == SPIEL else 0.7, -4.4))
+	_tafel.outline_size = 36 if phase == WARTEN else 14
+	if phase == WARTEN:           # Startseite: klein und nah, vor dem Netz
+		platz = Transform3D(g * Basis.from_scale(Vector3.ONE * 0.3), _kopf.global_position + g * Vector3(0, 0.17, -0.8))
 	_tafel.transform = _tafel.transform.interpolate_with(platz, 1.0 - exp(-2.5 * get_process_delta_time()))
 	_l_info.text = "Leben %d\n" % ceili(spinnen_leben) + ("ZUM MUND: FRESSEN!\n" if _kokon() else "") + "Faden %d %%" % int(100.0 * maxf(0.0, _faden_rest) / Regeln.FADEN_DAUER) + "\n" + ("Klebnetz bereit (X)" if _klebnetz_pause <= 0.0 else "Klebnetz %d" % ceili(_klebnetz_pause))
+	_figur_zeigen(g)
 	match phase:
 		WARTEN:
 			var leute := []
 			for t: Tier in tiere.values():
 				if t.peer != 0:
 					leute.append(t.titel)
-			_tafel.text = _wissen + "\n\nSWARM ALARM\n%s\niPhone-Code: %s\nLinks: Faden feuern, dann Kokon zum Mund\nRechts: Giftklaue\nA: Sprung nach vorne, nochmal A: zurück   X: Klebnetz\nLinker Stick: klettern\nRechter Zeigefinger: Start" % ["Dabei: " + ", ".join(leute) if leute else "Warte auf iPhones …", _adresse.get_slice(".", 3) if _adresse != "" else "kein WLAN"]
+			_tafel.text = "RIESENSPINNE\nStart: rechter Zeigefinger\n%s\niPhone-Code: %s" % ["Dabei: " + ", ".join(leute) if leute else "Warte auf iPhones …", _adresse.get_slice(".", 3) if _adresse != "" else "kein WLAN"]
+			_r_info.text = "Giftklaue\nSprung (A)"
+			_l_info.text = "Faden\nKlebnetz (X)\nKlettern (Stick)"
 		SPIEL:
 			_tafel.text = "%d:%02d\nFutter %d   Leben %d" % [int(zeit) / 60, int(zeit) % 60, ceili(leben), ceili(spinnen_leben)]
 		ENDE:
 			_tafel.text = _tafel_ende + "\n\n" + _wissen + ("\nRechter Zeigefinger: Nochmal" if _ende_uhr <= 0.0 else "")
+
+## Startseite in der Brille: Die eigene Figur dreht sich langsam vor einem.
+func _figur_zeigen(g: Basis) -> void:
+	if phase != WARTEN or _demo:
+		if _figur:
+			_figur.queue_free()
+			_figur = null
+		return
+	if _figur == null:
+		_figur = Riesenspinne.new().bauen(false)
+		add_child(_figur)
+		var licht := OmniLight3D.new()
+		licht.position = Vector3(0.6, 2.6, -1.4)
+		licht.light_color = Color(0.9, 1.0, 0.8)
+		licht.light_energy = 2.2
+		licht.omni_range = 1.4
+		_figur.add_child(licht)
+	var k := Transform3D(Basis.IDENTITY, Vector3(0, Regeln.BODEN + 0.75, 0))
+	_figur.setze(k, Transform3D(Basis.from_euler(Vector3(0.5, -0.2, 0)), k.origin + Vector3(0.38, -0.3, -0.4)), Transform3D(Basis.from_euler(Vector3(0.1, 0.3, 0)), k.origin + Vector3(-0.36, -0.3, -0.4)))
+	var dreh := g * Basis(Vector3.UP, PI + 0.6 * sin(Time.get_ticks_msec() * 0.0006)) * Basis.from_scale(Vector3.ONE * 0.28)
+	var ort := _tafel.position + g * Vector3(0, -0.62, 0.02)
+	_figur.transform = Transform3D(dreh, ort - dreh * Vector3(0, Regeln.BODEN, 0))
 
 func _welt_senden() -> void:
 	if multiplayer.get_peers().is_empty():

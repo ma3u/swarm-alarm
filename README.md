@@ -40,7 +40,7 @@ Links lenken, rechts die Fähigkeit auslösen. Krabbler klettern auf dem Netz, W
 | Wespe | Papiernest am Ast | Sturzflug |
 | Motte | Kokon an der Rinde | wirft Schuppen ab, dann rutscht jeder Faden ab |
 
-Alle Geräte müssen im selben WLAN sein. Das iPhone findet die Quest allein. Klappt das nicht, tippt man den Code ein, der in der Brille steht.
+Alle Geräte müssen im selben WLAN sein. Das iPhone findet die Quest allein. Klappt das nicht, tippt man auf „Code eingeben“ und gibt den Code ein, der in der Brille steht.
 
 ## Was davon ist echt?
 

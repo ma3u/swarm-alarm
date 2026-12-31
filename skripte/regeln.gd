@@ -126,6 +126,11 @@ static func volles_futter() -> PackedFloat32Array:
 	f.fill(FUTTER_LEBEN / FUTTER.size())
 	return f
 
+static func kein_futter() -> PackedFloat32Array:
+	var f := PackedFloat32Array()
+	f.resize(FUTTER.size())
+	return f
+
 ## Echtes Wissen über die Tiere. Quellen stehen in der README.
 const WISSEN := {
 	"ameise": ["Ameisen legen Duftspuren. So finden die anderen den Weg zum Futter.", "Ist die Beute zu schwer, holt die Ameise Hilfe aus dem Nest."],

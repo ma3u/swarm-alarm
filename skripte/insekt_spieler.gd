@@ -6,6 +6,7 @@ extends Node3D
 enum { MENUE, VERBINDET, DRIN }
 const RUHE := Transform3D(Regeln.WALD, Vector3(0, Regeln.BODEN + Regeln.SPINNE_ABSTAND, 0))   # Kopf der Spinne in der Netzmitte
 const MENUE_ORT := Vector3(0.1, -0.57, -2.62)      # Auf dem Ast vor dem Netz, aufrecht gemessen
+const MENUE_NAH := {"ameise": 0.72, "hundertfuesser": 0.72, "wanze": 0.88, "heuschrecke": 0.8, "wespe": 0.66, "motte": 0.85}      # Abstand der Kamera
 const KOPF_LAENGE := 40          # 6 Werte Spielstand, 5 Leckerbissen, 7 Werte Fäden, Leben der Spinne, 3 x 7 Werte Spinne
 
 var netz: Netz
@@ -35,9 +36,12 @@ var _name: LineEdit
 var _code: LineEdit
 var _los: Button
 var _status: Label
+var _titel: Label                  # Name der gewählten Figur
 var _info: Label
-var _wissen: Label
-var _karten := {}
+var _punkte: Label
+var _code_zeigen: Button
+var _wisch_start := Vector2.INF
+var _suche_uhr := 0.0
 var _art := "ameise"
 var _gefunden := ""
 var _finger_stick := -1
@@ -51,7 +55,7 @@ var _sende_uhr := 0.0
 var _meldung_uhr := 0.0
 var _versuch_uhr := 0.0
 var _dreh := 0.0
-var _statisten := []             # Insekten im Hintergrund der Startseite
+var _licht: OmniLight3D          # Scheinwerfer auf die Figur der Startseite
 var _zug := Vector3.ZERO
 var _zug_uhr := 0.0
 var _welt_alt := PackedFloat32Array()
@@ -82,6 +86,12 @@ func _ready() -> void:
 	anzeige = HandyAnzeige.new()
 	anzeige.visible = false
 	_schichten.add_child(anzeige)
+	_licht = OmniLight3D.new()
+	_licht.position = MENUE_ORT + Vector3(-0.35, 0.75, -0.75)
+	_licht.light_color = Color(1.0, 0.97, 0.88)
+	_licht.light_energy = 2.2
+	_licht.omni_range = 1.8
+	_buehne.add_child(_licht)
 	_menue_bauen()
 	netz.spiel_gefunden.connect(_spiel_gefunden)
 	netz.verbunden.connect(func() -> void: netz.anmelden.rpc_id(1, _name.text, _art))
@@ -106,88 +116,60 @@ func _spinne_ruhe() -> void:
 	_kralle.transform = r
 	_druese.transform = l
 
-# ---------- Menü ----------
+# ---------- Startseite ----------
+## In der Mitte steht nur die gewählte Figur. Wischen oder die Pfeile wechseln sie.
 func _menue_bauen() -> void:
 	_menue = Control.new()
 	_schichten.add_child(_menue)
 	_menue.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_menue.gui_input.connect(_wischen)
 	var fett: Font = load("res://schrift/oxanium-latin-800-normal.woff2")
-	var titel := _schrift("SWARM ALARM", fett, 58, Color("c8f03c"), Vector2(80, 26))
-	titel.add_theme_constant_override("outline_size", 14)
-	titel.add_theme_color_override("font_outline_color", Color("081008"))
-	_name = LineEdit.new()
-	_name.placeholder_text = "Dein Name"
-	_name.max_length = 12
-	_name.position = Vector2(80, 122)
-	_name.size = Vector2(360, 64)
-	_name.add_theme_font_size_override("font_size", 28)
-	_menue.add_child(_name)
-	_info = _schrift("", null, 24, Color.WHITE, Vector2(80, 204))
-	_info.size = Vector2(380, 120)
+	_rand_abdunkeln()
+	_schrift("SWARM ALARM", fett, 30, Color("c8f03c"), Vector2(80, 34))
+
+	_titel = _mittig(fett, 58, Color.WHITE, -200)
+	_info = _mittig(null, 24, Color(1, 1, 1, 0.85), -126)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_wissen = _schrift("", null, 20, Color("d8e86a"), Vector2(80, 312))
-	_wissen.size = Vector2(360, 120)
-	_wissen.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var wf := _flaeche(Color(0.02, 0.05, 0.03, 0.8), 12)
-	wf.set_content_margin_all(12)
-	_wissen.add_theme_stylebox_override("normal", wf)
-	var reihe := HBoxContainer.new()
-	reihe.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	reihe.offset_left = 80
-	reihe.offset_right = -80
-	reihe.offset_top = -130
-	reihe.offset_bottom = -42
-	reihe.add_theme_constant_override("separation", 14)
-	_menue.add_child(reihe)
-	for a: String in Regeln.REIHENFOLGE:
-		var k := Button.new()
-		k.text = Regeln.ARTEN[a]["titel"]
-		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		k.add_theme_font_override("font", fett)
-		k.add_theme_font_size_override("font_size", 22)
-		k.focus_mode = Control.FOCUS_NONE
-		k.pressed.connect(_waehlen.bind(a))
-		reihe.add_child(k)
-		_karten[a] = k
-	_los = Button.new()
-	_los.text = "Mitmachen"
-	_los.anchor_left = 1.0
-	_los.anchor_right = 1.0
-	_los.offset_left = -400
-	_los.offset_right = -80
-	_los.offset_top = 122
-	_los.offset_bottom = 212
-	_los.focus_mode = Control.FOCUS_NONE
-	_los.add_theme_font_override("font", fett)
-	_los.add_theme_font_size_override("font_size", 34)
+	_punkte = _mittig(null, 24, Color("c8f03c"), -58)
+	for richtung: int in [-1, 1]:
+		var k := _knopf("‹" if richtung < 0 else "›", fett, 64)
+		_knopf_faerben(k, Color(0.02, 0.05, 0.03, 0.55), Color("c8f03c"))
+		k.anchor_left = 0.5
+		k.anchor_right = 0.5
+		k.anchor_top = 0.45
+		k.anchor_bottom = 0.45
+		k.offset_left = richtung * 330 - 44
+		k.offset_right = richtung * 330 + 44
+		k.offset_top = -44
+		k.offset_bottom = 44
+		k.pressed.connect(_weiter.bind(richtung))
+
+	_los = _knopf("Mitmachen", fett, 32)
+	_an_rechts(_los, -152, -68)
+	_los.anchor_top = 1.0
+	_los.anchor_bottom = 1.0
 	_los.pressed.connect(_mitmachen)
-	_menue.add_child(_los)
-	_status = _schrift("", null, 22, Color("d8e86a"), Vector2.ZERO)
-	_status.anchor_left = 1.0
-	_status.anchor_right = 1.0
-	_status.offset_left = -400
-	_status.offset_right = -80
-	_status.offset_top = 226
+	_status = _schrift("", null, 20, Color("d8e86a"), Vector2.ZERO)
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_code = LineEdit.new()
-	_code.placeholder_text = "Code aus der Brille"
-	_code.max_length = 15
+	_an_rechts(_status, -290, -164)
+	_status.anchor_top = 1.0
+	_status.anchor_bottom = 1.0
+
+	# Name und Code stehen oben, damit die Tastatur sie nicht verdeckt
+	_name = _eingabe("Dein Name", 12, 30, 84)
+	_code = _eingabe("Code aus der Brille", 15, 96, 150)
 	_code.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER_DECIMAL
-	_code.anchor_left = 1.0
-	_code.anchor_right = 1.0
-	_code.offset_left = -400
-	_code.offset_right = -80
-	_code.offset_top = 320
-	_code.offset_bottom = 376
-	_code.add_theme_font_size_override("font_size", 24)
-	_menue.add_child(_code)
-	for feldchen: LineEdit in [_name, _code]:
-		for z: String in ["normal", "focus"]:
-			var s := _flaeche(Color(0.05, 0.09, 0.05, 0.92), 14)
-			s.border_color = Color("d8e86a") if z == "focus" else Color("5f7a4a")
-			s.set_border_width_all(3)
-			s.content_margin_left = 18
-			feldchen.add_theme_stylebox_override(z, s)
+	_code.visible = false
+	_code_zeigen = _knopf("Code eingeben", null, 20)
+	_knopf_faerben(_code_zeigen, Color.TRANSPARENT, Color(1, 1, 1, 0.75))
+	_an_rechts(_code_zeigen, 92, 144)
+	_code_zeigen.visible = false
+	_code_zeigen.pressed.connect(func() -> void:
+		_code.visible = true
+		_code.grab_focus())
+
 	var gemerkt := ConfigFile.new()
 	if gemerkt.load("user://spieler.cfg") == OK:
 		_name.text = gemerkt.get_value("ich", "name", "")
@@ -195,6 +177,85 @@ func _menue_bauen() -> void:
 	if not Regeln.ARTEN.has(_art):
 		_art = "ameise"
 	_waehlen(_art)
+
+## Alles außer der Mitte wird dunkel, damit die Figur auffällt.
+func _rand_abdunkeln() -> void:
+	var verlauf := Gradient.new()
+	verlauf.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	verlauf.colors = PackedColorArray([Color(0.01, 0.03, 0.02, 0.0), Color(0.01, 0.03, 0.02, 0.2), Color(0.01, 0.03, 0.02, 0.94)])
+	var bild := GradientTexture2D.new()
+	bild.gradient = verlauf
+	bild.fill = GradientTexture2D.FILL_RADIAL
+	bild.fill_from = Vector2(0.5, 0.42)
+	bild.fill_to = Vector2(0.92, 0.42)
+	var rand := TextureRect.new()
+	rand.texture = bild
+	rand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_menue.add_child(rand)
+	rand.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func _wischen(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			_wisch_start = e.position
+			_name.release_focus()
+			_code.release_focus()
+		elif _wisch_start != Vector2.INF:
+			var weg: float = e.position.x - _wisch_start.x
+			_wisch_start = Vector2.INF
+			if absf(weg) > 60.0:
+				_weiter(-1 if weg > 0 else 1)
+
+func _weiter(richtung: int) -> void:
+	var i := Regeln.REIHENFOLGE.find(_art)
+	_waehlen(Regeln.REIHENFOLGE[posmod(i + richtung, Regeln.REIHENFOLGE.size())])
+
+func _knopf(t: String, f: Font, gr: int) -> Button:
+	var k := Button.new()
+	k.text = t
+	k.focus_mode = Control.FOCUS_NONE
+	if f:
+		k.add_theme_font_override("font", f)
+	k.add_theme_font_size_override("font_size", gr)
+	_menue.add_child(k)
+	return k
+
+func _mittig(f: Font, gr: int, c: Color, oben: float) -> Label:
+	var l := _schrift("", f, gr, c, Vector2.ZERO)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.anchor_left = 0.5
+	l.anchor_right = 0.5
+	l.anchor_top = 1.0
+	l.anchor_bottom = 1.0
+	l.offset_left = -270
+	l.offset_right = 270
+	l.offset_top = oben
+	l.offset_bottom = oben + gr * 1.3
+	return l
+
+func _an_rechts(k: Control, oben: float, unten: float) -> void:
+	k.anchor_left = 1.0
+	k.anchor_right = 1.0
+	k.offset_left = -340
+	k.offset_right = -80
+	k.offset_top = oben
+	k.offset_bottom = unten
+
+func _eingabe(hinweis: String, lang: int, oben: float, unten: float) -> LineEdit:
+	var e := LineEdit.new()
+	e.placeholder_text = hinweis
+	e.max_length = lang
+	e.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	e.add_theme_font_size_override("font_size", 24)
+	for z: String in ["normal", "focus"]:
+		var s := _flaeche(Color(0.05, 0.09, 0.05, 0.8), 14)
+		s.border_color = Color("d8e86a") if z == "focus" else Color("3c4f30")
+		s.set_border_width_all(2)
+		e.add_theme_stylebox_override(z, s)
+	_menue.add_child(e)
+	_an_rechts(e, oben, unten)
+	return e
 
 func _schrift(t: String, f: Font, gr: int, c: Color, p: Vector2) -> Label:
 	var l := Label.new()
@@ -222,10 +283,12 @@ func _knopf_faerben(k: Button, c: Color, text: Color) -> void:
 func _waehlen(a: String) -> void:
 	_art = a
 	_mein_modell_neu(Regeln.FARBEN[0])
-	for x: String in _karten:
-		_knopf_faerben(_karten[x], Color("b9e03a") if x == a else Color("22301f"), Color("0b140a") if x == a else Color.WHITE)
-	_info.text = "%s\nFähigkeit: %s" % [Regeln.ARTEN[a]["info"], Regeln.ARTEN[a]["kann"]]
-	_wissen.text = Regeln.wissen(a)
+	_titel.text = Regeln.ARTEN[a]["titel"]
+	_info.text = Regeln.ARTEN[a]["info"]
+	var punkte := []
+	for x: String in Regeln.REIHENFOLGE:
+		punkte.append("●" if x == a else "○")
+	_punkte.text = " ".join(punkte)
 
 func _mein_modell_neu(f: Color) -> void:
 	if mein_modell:
@@ -340,7 +403,7 @@ func _ereignis(was: String, d: Dictionary) -> void:
 				modelle.erase(nr)
 			modus = DRIN
 			_menue.visible = false
-			_statisten_weg()
+			_nur_figur(false)
 			kamera.fov = 68
 			anzeige.visible = true
 			anzeige.art = _art
@@ -514,42 +577,30 @@ func _menue_schritt(dt: float) -> void:
 		mein_modell.maul = 1.0
 	elif t >= 4.0 and t < 4.5:                 # Zuschnappen
 		var q := sin((t - 4.0) / 0.5 * PI)
-		ort += Vector3(0.04, 0.05, -0.3) * q
+		ort += Vector3(0.04, 0.05, -0.3) * q * MENUE_NAH[_art]
 		dreh = -0.1
 		mein_modell.maul = 1.0 - q
 		if t - dt < 4.0:
 			klang.spiele("biss")
 			feld.funken(_buehne.to_global(ort + Vector3(0, 0.02, -0.3)), Color("a8e02a"), 14)
 	mein_modell.setze(ort, dreh, kippen)
-	_schwarm_im_hintergrund(dt)
 	kamera.fov = 60
-	kamera.look_at_from_position(_buehne.to_global(MENUE_ORT + Vector3(0.1 + sin(_dreh * 0.4) * 0.12, 0.2, -0.88)), _buehne.to_global(MENUE_ORT + Vector3(0, 0.2, 0)), Regeln.OBEN)
-	_spinne_ruhe()
+	var nah: float = MENUE_NAH[_art]
+	var mitte := 0.2 if fliegt else 0.09
+	kamera.look_at_from_position(_buehne.to_global(MENUE_ORT + Vector3(0.1 + sin(_dreh * 0.4) * 0.12, mitte + 0.17 * nah, -nah)), _buehne.to_global(MENUE_ORT + Vector3(0, mitte - 0.11 * nah, 0)), Regeln.OBEN)
+	_nur_figur(true)
+	_suche_uhr = 0.0 if _gefunden != "" else _suche_uhr + dt
+	_code_zeigen.visible = _suche_uhr > 6.0 and not _code.visible      # Erst anbieten, wenn die Suche nichts findet
 	_knopf_faerben(_los, Color("d8263c") if _gefunden != "" or _code.text != "" else Color("2f3b2a"), Color.WHITE)
 	if _meldung_uhr <= 0.0:
-		_status.text = "Spiel gefunden!" if _gefunden != "" else "Suche die Quest im WLAN …"
+		_status.text = "Spiel gefunden!" if _gefunden != "" else "Suche die Quest …"
 
-func _schwarm_im_hintergrund(dt: float) -> void:
-	if _statisten.is_empty():
-		for i in 5:
-			var m := InsektModell.new().bauen(Regeln.REIHENFOLGE[(i * 2 + 1) % 6], Regeln.FARBEN[i + 1], "")
-			add_child(m)
-			var g := Bewegung.new()
-			g.art = m.art
-			g.pos = Vector3(-1.6 + i * 0.8, Regeln.BODEN - 1.0 if g.fliegt() else Regeln.BODEN + 0.07, 1.0)
-			g.yaw = i * 1.3
-			_statisten.append([m, g, i * 1.9])
-	for s: Array in _statisten:
-		var g: Bewegung = s[1]
-		var w: float = _dreh * 0.45 + s[2]
-		var ziel := Vector3(cos(w) * 1.9, Regeln.BODEN - 1.2 - 0.5 * sin(w * 2.0) if g.fliegt() else Regeln.BODEN, sin(w * 1.7) * 1.3)
-		g.schritt(dt, g.lenk_zu(ziel) * Vector2(1.0, 1.0 if g.fliegt() else 0.6), 0.7)
-		s[0].setze(g.pos, g.yaw, g.pitch)
-
-func _statisten_weg() -> void:
-	for s: Array in _statisten:
-		s[0].queue_free()
-	_statisten.clear()
+## Auf der Startseite sind Riesenspinne und Futter weg, im Spiel sind sie da.
+func _nur_figur(an: bool) -> void:
+	for n: Node3D in [spinne, _kralle, _druese]:
+		n.visible = not an
+	_licht.visible = an
+	feld.futter_zeigen(Regeln.kein_futter() if an else reste)
 
 func _spiel_schritt(dt: float) -> void:
 	if _welt_alt.size() >= KOPF_LAENGE:
