@@ -1411,8 +1411,8 @@ func _anzeigen() -> void:
 					leute.append(Sprache.figur(t.titel) + " " + Regeln.koennen_text(t.koennen).get_slice(" ", Regeln.koennen_text(t.koennen).get_slice_count(" ") - 1))
 			_tafel.text = "%s\n%s\n%s: %s\n\n%s\n%s: %s" % [Sprache.w(Regeln.SPINNEN[spinnen_art]["titel"]).to_upper(), Sprache.w(Regeln.SPINNEN[spinnen_art]["info"]),
 				Sprache.t("Dein Können", "Your skill"), Regeln.koennen_text(koennen),
-				test.start_text() if test else Sprache.t("Dabei: ", "Joined: ") + ", ".join(leute) if leute else Sprache.t("Warte auf iPhones …", "Waiting for iPhones …"),
-				Sprache.t("iPhone-Code", "iPhone code"), _adresse.get_slice(".", 3) if _adresse != "" else Sprache.t("kein WLAN", "no Wi-Fi")]
+				test.start_text() if test else Sprache.t("Dabei: ", "Joined: ") + ", ".join(leute) if leute else Sprache.t("Warte auf Handys …", "Waiting for phones …"),
+				Sprache.t("Handy-Code", "Phone code"), _adresse.get_slice(".", 3) if _adresse != "" else Sprache.t("kein WLAN", "no Wi-Fi")]
 			_r_info.text = Sprache.t("START: Zeigefinger\nEnglish (B)\nKönnen (Stick ↕)", "START: index finger\nDeutsch (B)\nSkill (stick ↕)")
 			_l_info.text = Sprache.t("Andere Spinne (X)\nGeschichte (Y)\n%s (Griff)" % ("Test beenden" if test else "Testmodus"), "Other spider (X)\nStory (Y)\n%s (grip)" % ("End test" if test else "Test mode"))
 		SPIEL:
