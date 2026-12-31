@@ -15,7 +15,7 @@ import shutil
 from urllib.parse import quote
 
 TESTFLIGHT = ""      # zum Beispiel https://testflight.apple.com/join/...
-QUEST_APP = ""       # Einladung aus Metas Release Channel
+QUEST_APP = "https://www.meta.com/s/4UnWBYLRH"       # Einladung in Metas Kanal shared-link
 ANDROID_APP = "https://github.com/ma3u/swarm-alarm/releases/download/android-test-1/SwarmAlarm-Android.apk"     # später vielleicht Google Play
 
 DOMAIN = "swarm.mabu.red"      # CNAME auf ma3u.github.io, DNS bei iwantmyname
@@ -81,7 +81,7 @@ T = {
         "bald_i": "Die Einladung über TestFlight ist noch nicht freigeschaltet.",
         "bald_q": "Die Testversion für die Quest ist noch nicht freigeschaltet.",
         "da_i": "Die Testversion kommt über Apples App TestFlight.",
-        "da_q": "Die Testversion für die Quest steht bereit.",
+        "da_q": "Die Testversion kommt über Meta. Ihr meldet euch mit eurem Meta-Konto an. Diese Fassung ist ganz neu und auf der Brille noch nicht ausprobiert.",
         "bald_a": "Die Testversion für Android ist noch nicht freigeschaltet.",
         "da_a": "Die Testversion ladet ihr hier direkt herunter. Auf einem echten Android-Gerät haben wir sie noch nicht ausprobiert.",
         "stand": "Aktuellen Stand ansehen", "holen": "Testversion holen",
@@ -152,7 +152,7 @@ T = {
         "bald_i": "The TestFlight invitation is not open yet.",
         "bald_q": "The test version for Quest is not open yet.",
         "da_i": "The test version comes through Apple's TestFlight app.",
-        "da_q": "The test version for Quest is ready.",
+        "da_q": "The test version comes through Meta. You sign in with your Meta account. This build is brand new and has not been tried on a headset yet.",
         "bald_a": "The test version for Android is not open yet.",
         "da_a": "You download the test version right here. We have not tried it on a real Android device yet.",
         "stand": "See the current status", "holen": "Get the test version",
