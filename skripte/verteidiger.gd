@@ -1384,7 +1384,7 @@ func _trage_tempo(t: Tier) -> float:
 	if t.ladung < 0:
 		return 1.0
 	var hilfe := t.b.art == "ameise" and tiere.values().any(func(x: Tier) -> bool: return x.helfer_zeit > 0.0 and x.farbe == t.farbe)
-	return Regeln.trage_tempo(_gerade(t), hilfe)
+	return Regeln.trage_tempo(t.b.art, _gerade(t), hilfe)
 
 func _faktor() -> float:
 	return Regeln.KLEBNETZ_FAKTOR if _klebnetz > 0.0 else 1.0

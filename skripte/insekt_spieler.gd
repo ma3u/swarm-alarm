@@ -874,7 +874,7 @@ func _trage_tempo() -> float:
 		return 1.0
 	var meine: int = liste[nr][2] if liste.has(nr) else -1
 	var hilfe := _art == "ameise" and liste.values().any(func(d: Array) -> bool: return d[3] and d[2] == meine)
-	return Regeln.trage_tempo(_koennen_gerade, hilfe)
+	return Regeln.trage_tempo(_art, _koennen_gerade, hilfe)
 
 func _langsam_text() -> String:
 	return Sprache.t("WAS FÜR EIN TANZ!", "WHAT A DANCE!") if _spinnen_art == "pfau" else Sprache.t("DU KLEBST FEST", "YOU ARE STUCK")

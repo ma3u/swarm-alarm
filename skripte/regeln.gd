@@ -33,8 +33,10 @@ const PECH_MAX := 3               # ... aber höchstens so oft.
 const LERNEN_TEAM := 0.06         # So viel ändert ein Sieg oder eine Niederlage das Können.
 const LERNEN_SELBST := 0.05       # So viel ändert es sich, wenn man besser oder schlechter war als die anderen.
 const LERNEN_TROST := 1.8         # Hilfe kommt so viel schneller als Strenge.
+## Wer fliegt, kommt der Spinne leicht davon. Dafür trägt er schwerer. Langsame Krabbler sind dafür beim Tragen stark.
+const TRAGE_ART := {"wespe": 0.55, "motte": 0.7, "walker": 1.5, "minotaurus": 1.6, "heuschrecke": 1.7, "eichelbohrer": 1.4, "wanze": 1.2, "hundertfuesser": 1.3}
 ## Für 0, 1, 2 ... echte Mitspieler: So viel fester kleben die Schätze.
-const FEST_JE_SPIELER := [1.0, 1.7, 2.9, 4.6, 6.5, 10.0, 15.0, 17.0, 19.0]
+const FEST_JE_SPIELER := [1.0, 1.5, 2.4, 4.0, 5.8, 9.0, 13.5, 15.5, 17.5]
 const LADEN_JE_SPIELER := 0.12    # So viel schneller lädt die Spinne für jeden Mitspieler nach dem ersten.
 const TEMPO_AUSGLEICH := 0.5      # Liegen die Diebe weit vorn, kleben die übrigen Schätze fester, liegen sie zurück, lockerer.
 
@@ -57,8 +59,8 @@ static func koennen_text(koennen: float) -> String:
 static func zappeln_noetig(koennen: float, spinnen_art: String) -> int:
 	return maxi(4, roundi(ZAPPELN_NOETIG * spinne(spinnen_art, "halten") / hilfe(koennen, HILFE_ZAPPELN)))
 
-static func trage_tempo(koennen: float, mit_helfern: bool) -> float:
-	return TRAGE_HILFE if mit_helfern else minf(TRAGE_HILFE, TRAGE_TEMPO * hilfe(koennen, HILFE_TRAGEN))
+static func trage_tempo(art: String, koennen: float, mit_helfern: bool) -> float:
+	return TRAGE_HILFE if mit_helfern else minf(TRAGE_HILFE, TRAGE_TEMPO * TRAGE_ART.get(art, 1.0) * hilfe(koennen, HILFE_TRAGEN))
 
 # --- Insekten ---
 ## Texte stehen immer doppelt da: erst Deutsch, dann Englisch.
