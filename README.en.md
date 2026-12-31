@@ -2,7 +2,7 @@
 
 [Deutsche Version](README.md) (more details, all sources)
 
-**Website with videos and tester sign-up:** [ma3u.github.io/swarm-alarm/en](https://ma3u.github.io/swarm-alarm/en/)
+**Website with videos and tester sign-up:** [swarm.mabu.red/en](https://swarm.mabu.red/en/)
 
 A party game for the whole family. **One person** wears the Meta Quest and is a giant spider. **Everyone else** attacks with their iPhones as insects. A huge web hangs between the trees of a sunny forest, with the spider's five treasures stuck in it: a doughnut, a honeycomb, an apple, cheese and a strawberry. The insects want to steal them.
 

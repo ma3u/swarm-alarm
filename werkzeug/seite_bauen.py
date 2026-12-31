@@ -14,7 +14,8 @@ from urllib.parse import quote
 TESTFLIGHT = ""      # zum Beispiel https://testflight.apple.com/join/...
 QUEST_APP = ""       # Adresse der Testversion für die Quest
 
-BASIS = "https://ma3u.github.io/swarm-alarm/"
+DOMAIN = "swarm.mabu.red"      # CNAME auf ma3u.github.io, DNS bei iwantmyname
+BASIS = f"https://{DOMAIN}/"
 REPO = "https://github.com/ma3u/swarm-alarm"
 DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
 RUNDE = "2tN7_NZWIrM"
@@ -411,3 +412,4 @@ if __name__ == "__main__":
     schreiben("iphone/index.html", testseite("iphone"))
     schreiben("quest/index.html", testseite("quest"))
     schreiben(".nojekyll", "")
+    schreiben("CNAME", DOMAIN + "\n")

@@ -2,7 +2,7 @@
 
 [English version](README.en.md)
 
-**Webseite mit Videos und Testaufruf:** [ma3u.github.io/swarm-alarm](https://ma3u.github.io/swarm-alarm/)
+**Webseite mit Videos und Testaufruf:** [swarm.mabu.red](https://swarm.mabu.red/)
 
 Ein Partyspiel für die ganze Familie: **Eine Person** trägt die Meta Quest und ist eine riesige Spinne. **Alle anderen** greifen mit dem iPhone als eklige Insekten an. Das große Netz hängt zwischen den Bäumen eines sonnigen Waldes. Darin kleben die fünf Schätze der Spinne: Donut, Honigwabe, Apfel, Käse und Erdbeere. Die Insekten wollen sie stehlen.
 
