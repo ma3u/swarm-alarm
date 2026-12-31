@@ -475,8 +475,10 @@ func _spinne_bewegen(dt: float) -> void:
 		alt = lerpf(alt, schnell, 1.0 - exp(-8.0 * dt))
 		_blende.set_shader_parameter("staerke", alt)
 		_blende_bild.visible = alt > 0.02      # Unsichtbar kostet sie sonst trotzdem das ganze Bild
-	var bauch := _kopf.global_position + Regeln.WALD * Vector3(0, -0.55, 0.25)
-	feld.linie("seil", _seil_uhr > 0.0, bauch, _anker, 0.005)
+	# Der Faden läuft vom Netz über die linke Schulter in die linke Kralle. Hinter dem Rücken sähe man ihn nie.
+	var schulter := _kopf.global_position + Regeln.WALD * Vector3(-0.42, 0.3, -0.3)
+	feld.linie("seil", _seil_uhr > 0.0, schulter, _anker, 0.005)
+	feld.linie("seil_hand", _seil_uhr > 0.0, _druese.to_global(Werkzeuge.DUESE), schulter, 0.005)
 
 ## Man springt dorthin, wo man hinschaut: nach vorne in den Wald oder an eine andere Stelle im Netz.
 func _sprung_ziel() -> Vector3:
