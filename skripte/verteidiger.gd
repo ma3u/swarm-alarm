@@ -94,6 +94,7 @@ var _alarm := {}                  # Schatz -> so lange gilt die Warnung noch
 var _warnung: Label3D
 var _zeiger: Node3D               # Pfeil vor den Augen, zeigt auf den Dieb
 var _ende_uhr := 0.0
+var _waermt := false              # Tiere und Effekte werden noch geladen
 var _sende_uhr := 0.0
 var _knopf_alt := {}
 var _adresse := ""
@@ -132,6 +133,11 @@ func _ready() -> void:
 		_demo.beginnen(self, optionen["demo"])
 	else:
 		_auffuellen()
+	if not optionen.has("demo"):
+		_waermt = true
+		var w := Vorwaermer.new()
+		w.fertig.connect(func() -> void: _waermt = false)
+		w.beginnen(_kopf, feld, XRServer.find_interface("OpenXR") if _xr else null)
 	print("GASTGEBER bereit auf ", _adresse, " XR=", _xr)
 
 func _rig_bauen() -> void:
@@ -640,7 +646,7 @@ func _stoss(t: Tier, v: Vector3) -> void:
 
 # ---------- Fähigkeiten der Tiere ----------
 func _faehigkeit(t: Tier) -> void:
-	if t == null or t.zustand != FLIEGT or t.kann_pause > 0.0 or t.helfer_zeit > 0.0:
+	if t == null or t.zustand != FLIEGT or _vorsprung() or t.kann_pause > 0.0 or t.helfer_zeit > 0.0:
 		return
 	var a: Dictionary = Regeln.ARTEN[t.b.art]
 	t.kann_pause = a["kann_pause"]
@@ -725,7 +731,7 @@ func _erledigt(t: Tier, wie := "gestochen") -> void:
 func _start() -> void:
 	klang.schweig()
 	phase = SPIEL
-	zeit = Regeln.RUNDEN_DAUER
+	zeit = Regeln.RUNDEN_DAUER + (0.0 if _demo else Regeln.VORSPRUNG)
 	reste = Regeln.volles_futter()
 	gestohlen = 0
 	gerettet = 0
@@ -777,9 +783,15 @@ func _ende_tafel() -> String:
 
 var _wissen := Regeln.wissen("spinne")
 
+## Am Anfang der Runde warten die Insekten in ihren Nestern.
+func _vorsprung() -> bool:
+	return phase == SPIEL and zeit > Regeln.RUNDEN_DAUER
+
 func _process(dt: float) -> void:
+	if dt > 0.05 and _xr and OS.is_debug_build():
+		print("HAENGER %d ms, Phase %d" % [dt * 1000.0, phase])
 	dt = minf(dt, 0.05)
-	if not _xr:
+	if not _xr or optionen.has("auto"):
 		_maus_haende()
 	_beben_pause = maxf(0.0, _beben_pause - dt)
 	_klebnetz_pause = maxf(0.0, _klebnetz_pause - dt)
@@ -793,7 +805,7 @@ func _process(dt: float) -> void:
 	var druck := _neu_gedrueckt("beben")
 	if phase != SPIEL:
 		_aussuchen()
-		if druck and _ende_uhr <= 0.0:
+		if druck and _ende_uhr <= 0.0 and not _waermt:
 			_start()
 	else:
 		if druck:
@@ -917,7 +929,7 @@ func _faden_ziehen(dt: float) -> void:
 			netz.zug.rpc_id(t.peer, zug)
 
 func _faden_haelt(t: Tier) -> bool:
-	return t.zustand == FLIEGT and not feld.in_wolke(t.b.pos) and not (t.b.art == "motte" and t.wirkt > 0.0 and spinnen_art != "bola") and not (_demo and _demo.held == t and _demo.uhr < 7.5)
+	return t.zustand == FLIEGT and not _vorsprung() and not feld.in_wolke(t.b.pos) and not (t.b.art == "motte" and t.wirkt > 0.0 and spinnen_art != "bola") and not (_demo and _demo.held == t and _demo.uhr < 7.5)
 
 ## Der Minotauruskäfer stürmt gerade mit gesenkten Hörnern.
 func _hoerner(t: Tier) -> bool:
@@ -1027,14 +1039,14 @@ func _tier_schritt(t: Tier, dt: float) -> void:
 			if t.uhr <= 0.0:
 				_befreien(t)
 		FLIEGT:
-			if t.peer == 0:
+			if t.peer == 0 and not _vorsprung():
 				_computer(t, dt)
 			var f := Regeln.am_schatz(t.b.pos, reste) if phase == SPIEL and t.ladung < 0 else -1
 			t.b.haelt = f >= 0
 			if phase == SPIEL and t.ladung >= 0:
 				if Regeln.am_bau(t.b.art, t.b.pos):
 					_heimgebracht(t)
-			elif phase == SPIEL and t.biss_pause <= 0.0:
+			elif phase == SPIEL and not _vorsprung() and t.biss_pause <= 0.0:
 				if f >= 0:
 					_knabbern(t, f)
 				elif _an_der_spinne(t):
@@ -1201,7 +1213,7 @@ func _anzeigen() -> void:
 			_r_info.text = Sprache.t("START: Zeigefinger\nEnglish (B)", "START: index finger\nDeutsch (B)")
 			_l_info.text = Sprache.t("Andere Spinne (X)\nGeschichte (Y)\nKlettern (Stick)", "Other spider (X)\nStory (Y)\nClimb (stick)")
 		SPIEL:
-			_tafel.text = Sprache.t("%d:%02d\nGestohlen: %d von %d   Leben %d", "%d:%02d\nStolen: %d of %d   Health %d") % [int(zeit) / 60, int(zeit) % 60, gestohlen, Regeln.FUTTER.size(), ceili(spinnen_leben)]
+			_tafel.text = Sprache.t("Die Insekten kommen in %d …", "The insects arrive in %d …") % ceili(zeit - Regeln.RUNDEN_DAUER) if _vorsprung() else Sprache.t("%d:%02d\nGestohlen: %d von %d   Leben %d", "%d:%02d\nStolen: %d of %d   Health %d") % [int(zeit) / 60, int(zeit) % 60, gestohlen, Regeln.FUTTER.size(), ceili(spinnen_leben)]
 		ENDE:
 			_tafel.text = _ende_tafel() + "\n\n" + _wissen + ("\n" + Sprache.t("Rechter Zeigefinger: Nochmal\nX: Andere Spinne (%s)", "Right index finger: play again\nX: other spider (%s)") % Sprache.w(Regeln.SPINNEN[spinnen_art]["titel"]) if _ende_uhr <= 0.0 else "")
 

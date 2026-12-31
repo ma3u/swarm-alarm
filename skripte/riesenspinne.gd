@@ -54,9 +54,7 @@ func bauen(ich: bool, art := "baboon") -> Riesenspinne:
 		for h: Array in HUEFTEN:
 			_beine.append([_bein(0), _bein(1), h[0], h[1]])
 	for seite: String in ["r", "l"]:
-		var ober := _bein(0)
-		ober.visible = not ich
-		_arme[seite] = [ober, _bein(1)]
+		_arme[seite] = [_bein(0), _bein(1)]
 	_ruf = AudioStreamPlayer3D.new()
 	_ruf.stream = Klang.toene["laut_spinne"]
 	_ruf.unit_size = 3.0
@@ -129,9 +127,10 @@ func setze(kopf: Transform3D, rechts: Transform3D, links: Transform3D) -> void:
 	for x: float in [1.0, -1.0]:
 		var hand := rechts if x > 0 else links
 		var ziel := hand.origin + hand.basis.z * (-0.06 if _ich else 0.02)      # Das Bein umschließt die Klaue
-		var schulter := kopf.origin + Regeln.WALD * Vector3(x * 0.18, -0.2, 0.04)
-		var l := OBEN
-		var knick := Regeln.WALD * Vector3(x * 0.9, 0.2, 0.4)
+		# In der Brille beginnen die Beine hinter dem Blickfeld. So sieht man nie ein loses Ende.
+		var schulter := kopf.origin + kopf.basis * Vector3(x * 0.24, -0.34, 0.16)
+		var l := maxf(OBEN, schulter.distance_to(ziel) * 0.54)
+		var knick := kopf.basis * Vector3(x * 1.0, -0.25, 0.2)
 		if not _ich:                               # Von außen sitzen die Vorderbeine an den echten Hüften
 			schulter = mitte + dreh * Vector3(x * 0.3, -0.05, -0.19)
 			l = maxf(0.5, schulter.distance_to(ziel) * 0.6)

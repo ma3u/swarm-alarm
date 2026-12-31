@@ -6,6 +6,7 @@ class_name Regeln
 ## Die Insekten stehlen die Schätze aus dem Netz und tragen sie auf dem Rücken in ihren Bau.
 ## Sind alle fünf weg, hat die Spinne verloren. Ist vorher die Zeit um, hat sie gewonnen.
 const RUNDEN_DAUER := 300.0
+const VORSPRUNG := 6.0            # So lange warten die Insekten am Anfang in ihren Nestern.
 const SCHATZ_FEST := 20.0         # So fest klebt ein Schatz im Netz. Jeder Knabberbiss löst ihn um "biss".
 const KNABBER_TAKT := 0.45        # So schnell folgen die Knabberbisse aufeinander.
 const TRAGE_TEMPO := 0.5          # Mit einem Schatz auf dem Rücken ist man nur halb so schnell.
@@ -18,7 +19,7 @@ const NEUSTART_ZEIT := 3.0        # So lange dauert es, bis ein erwischtes Insek
 ## Texte stehen immer doppelt da: erst Deutsch, dann Englisch.
 const ARTEN := {
 	"sandlaeufer": {
-		"titel": ["Sandlaufkäfer", "Tiger Beetle"], "fliegt": false, "tempo": 2.6, "biss": 5.0,
+		"titel": ["Feld-Sandlaufkäfer", "Green Tiger Beetle"], "fliegt": false, "tempo": 2.6, "biss": 5.0,
 		"kann": ["Blitzlauf", "Sprint"], "kann_dauer": 1.0, "kann_pause": 4.0,
 		"info": ["Rennt so schnell, dass ihm alles vor den Augen verschwimmt.", "Runs so fast that everything turns into a blur."],
 	},
@@ -38,36 +39,38 @@ const ARTEN := {
 		"info": ["Bohrt mit dem langen Rüssel. So löst er Schätze dreimal so schnell.", "Drills with its long snout and frees treasures three times as fast."],
 	},
 	"ameise": {
-		"titel": ["Ameise", "Ant"], "fliegt": false, "tempo": 2.4, "biss": 4.0,
+		"titel": ["Streblognathus-Ameise", "Streblognathus Ant"], "fliegt": false, "tempo": 2.4, "biss": 4.0,
 		"kann": ["Verstärkung", "Call Friends"], "kann_dauer": 0.5, "kann_pause": 9.0,
 		"info": ["Flink. Ruft zwei Helfer, dann trägt sie Schätze viel schneller.", "Quick. Calls two helpers and carries treasures much faster."],
 	},
 	"hundertfuesser": {
-		"titel": ["Hundertfüßer", "Centipede"], "fliegt": false, "tempo": 2.2, "biss": 7.0,
+		"titel": ["Rotkopf-Hundertfüßer", "Red-headed Centipede"], "fliegt": false, "tempo": 2.2, "biss": 7.0,
 		"kann": ["Giftklauen", "Venom Claws"], "kann_dauer": 0.6, "kann_pause": 9.0,
 		"info": ["Packt mit Giftklauen zu und lähmt die Klaue der Spinne.", "Grabs with venom claws and numbs the spider's claw."],
 	},
 	"wanze": {
-		"titel": ["Wanze", "Stink Bug"], "fliegt": false, "tempo": 1.6, "biss": 10.0,
+		"titel": ["Gelbfleckige Stinkwanze", "Yellow-spotted Stink Bug"], "fliegt": false, "tempo": 1.6, "biss": 10.0,
 		"kann": ["Stinkwolke", "Stink Cloud"], "kann_dauer": 4.0, "kann_pause": 10.0,
 		"info": ["Langsam, löst Schätze aber schnell. Die Wolke hält Fäden ab.", "Slow, but frees treasures fast. Its cloud keeps threads away."],
 	},
 	"heuschrecke": {
-		"titel": ["Heuschrecke", "Grasshopper"], "fliegt": false, "tempo": 1.7, "biss": 6.0,
+		"titel": ["Wanderheuschrecke", "Migratory Locust"], "fliegt": false, "tempo": 1.7, "biss": 6.0,
 		"kann": ["Mega-Sprung", "Mega Jump"], "kann_dauer": 0.9, "kann_pause": 2.2,
 		"info": ["Springt weit und hoch über alles hinweg.", "Leaps far and high over everything."],
 	},
 	"wespe": {
-		"titel": ["Wespe", "Wasp"], "fliegt": true, "tempo": 2.8, "biss": 5.0,
+		"titel": ["Japanische Riesenhornisse", "Japanese Giant Hornet"], "fliegt": true, "tempo": 2.8, "biss": 5.0,
 		"kann": ["Sturzflug", "Dive"], "kann_dauer": 0.8, "kann_pause": 4.0,
 		"info": ["Fliegt. Schießt im Sturzflug zum Schatz und zurück.", "Flies. Dives to the treasure and back."],
 	},
 	"motte": {
-		"titel": ["Motte", "Moth"], "fliegt": true, "tempo": 2.3, "biss": 6.0,
+		"titel": ["Wiener Nachtpfauenauge", "Giant Peacock Moth"], "fliegt": true, "tempo": 2.3, "biss": 6.0,
 		"kann": ["Schuppen", "Scales"], "kann_dauer": 3.0, "kann_pause": 8.0,
 		"info": ["Fliegt. Wirft Flügelschuppen ab, dann rutscht jeder Faden ab.", "Flies. Sheds wing scales, so every thread slips off."],
 	},
 }
+## Der wissenschaftliche Name. Genau dieses Tier zeigt der Scan.
+const LATEIN := {"sandlaeufer": "Cicindela campestris", "walker": "Polyphylla fullo", "minotaurus": "Typhaeus typhoeus", "eichelbohrer": "Curculio", "ameise": "Streblognathus peetersi", "hundertfuesser": "Scolopendra mutilans", "wanze": "Erthesina fullo", "heuschrecke": "Locusta migratoria", "wespe": "Vespa mandarinia japonica", "motte": "Saturnia pyri"}
 const REIHENFOLGE := ["sandlaeufer", "walker", "minotaurus", "eichelbohrer", "ameise", "hundertfuesser", "wanze", "heuschrecke", "wespe", "motte"]
 const SCHNELL := ["wespe", "sandlaeufer"]      # Ihre Fähigkeit ist ein Tempo-Schub.
 const BOHR_FAKTOR := 3.0          # So viel mehr zählt jeder Biss beim Bohren.
@@ -82,7 +85,7 @@ const GIFT_WEITE := 1.5
 const GIFT_DAUER := 2.0
 const WOLKE_RADIUS := 0.8
 const WOLKE_DAUER := 4.0
-const BISS_PAUSE := 1.5
+const BISS_PAUSE := 2.5
 const LENKEN := 2.6               # Wie schnell Insekten Kurven fliegen.
 const ZAPPELN_NOETIG := 22        # So oft tippen, um sich aus dem Kokon zu befreien.
 const GEFANGEN_MAX := 8.0        # Wer so lange nicht gefressen wird, kommt frei.
@@ -245,21 +248,26 @@ const WISSEN := {
 		["Beim Weibchen ist der Rüssel fast so lang wie der ganze Körper.", "The female's snout is almost as long as her whole body."],
 		["Diesen Käfer gibt es wirklich: Curculio. 3D-Scan: Peter_TR (CC BY 4.0).", "This beetle is real: Curculio. 3D scan: Peter_TR (CC BY 4.0)."]],
 	"ameise": [
-		["Ameisen legen Duftspuren. So finden die anderen den Weg zum Futter.", "Ants lay scent trails. That is how the others find the way to the food."],
-		["Ist die Beute zu schwer, holt die Ameise Hilfe aus dem Nest.", "If the prey is too heavy, the ant fetches help from the nest."],
+		["Bei dieser Ameise gibt es keine Königin. Die Arbeiterinnen kämpfen darum, wer die Eier legen darf.", "This ant has no queen. The workers compete to decide who lays the eggs."],
+		["Streblognathus-Ameisen leben in Südafrika. Ihre Arbeiterinnen gehören zu den größten in ganz Afrika.", "Streblognathus ants live in South Africa. Their workers are among the largest in all of Africa."],
+		["Viele andere Ameisen legen Duftspuren. So finden alle den Weg zum Futter.", "Many other ants lay scent trails. That is how everyone finds the way to the food."],
 		["Diese Ameise gibt es wirklich: Streblognathus peetersi. 3D-Scan: DiNArDa (CC BY 4.0).", "This ant is real: Streblognathus peetersi. 3D scan: DiNArDa (CC BY 4.0)."]],
 	"hundertfuesser": [
 		["Hundertfüßer sind keine Insekten. Genau 100 Beine hat keiner: Die Zahl der Beinpaare ist fast immer ungerade.", "Centipedes are not insects. None has exactly 100 legs: the number of leg pairs is almost always odd."],
-		["Die Giftklauen sind umgebaute Vorderbeine. Das haben nur Hundertfüßer.", "The venom claws are modified front legs. Only centipedes have them."]],
+		["Die Giftklauen sind umgebaute Vorderbeine. Das haben nur Hundertfüßer.", "The venom claws are modified front legs. Only centipedes have them."],
+		["Der Rotkopf-Hundertfüßer lebt in Ostasien und wird etwa 20 Zentimeter lang.", "The red-headed centipede lives in East Asia and grows to about 20 centimetres."]],
 	"wanze": [
 		["Stinkwanzen haben Duftdrüsen. Der Gestank schreckt Feinde ab.", "Stink bugs have scent glands. The smell scares enemies away."],
-		["Junge Stinkwanzen stinken aus dem Rücken, erwachsene aus der Brust.", "Young stink bugs stink from their backs, adults from their chests."]],
+		["Junge Stinkwanzen stinken aus dem Rücken, erwachsene aus der Brust.", "Young stink bugs stink from their backs, adults from their chests."],
+		["Die Gelbfleckige Stinkwanze kommt aus Asien. Den Winter verbringt sie oft unter Baumrinde.", "The yellow-spotted stink bug comes from Asia. It often spends the winter under tree bark."]],
 	"heuschrecke": [
 		["Feldheuschrecken haben ihre Ohren am Hinterleib.", "Grasshoppers have their ears on their abdomen."],
-		["Grillen hören mit den Vorderbeinen, Feldheuschrecken mit dem Hinterleib.", "Crickets hear with their front legs, grasshoppers with their abdomen."]],
+		["Grillen hören mit den Vorderbeinen, Feldheuschrecken mit dem Hinterleib.", "Crickets hear with their front legs, grasshoppers with their abdomen."],
+		["Allein ist die Wanderheuschrecke scheu. Im Gedränge verwandelt sie sich und zieht im Schwarm los.", "Alone, the migratory locust is shy. In a crowd it changes and sets off in a swarm."]],
 	"wespe": [
 		["Nur weibliche Wespen haben einen Stachel. Er ist ein umgebautes Organ zum Eierlegen.", "Only female wasps have a stinger. It is a modified egg-laying organ."],
-		["Wespen, Bienen und Ameisen sind miteinander verwandt.", "Wasps, bees and ants are related to each other."],
+		["Die Asiatische Riesenhornisse ist die größte Hornisse der Welt. Königinnen werden bis zu 5 Zentimeter lang.", "The Asian giant hornet is the largest hornet in the world. Queens grow up to 5 centimetres long."],
+		["Japanische Honigbienen wehren sich: Sie hüllen die Hornisse in eine Kugel aus Bienen und erhitzen sie auf 47 Grad.", "Japanese honey bees fight back: they wrap the hornet in a ball of bees and heat it to 47 degrees Celsius."],
 		["Das Wespennest im Wald ist echt. 3D-Scan: RISD Nature Lab (CC BY 4.0).", "The wasp nest in the forest is real. 3D scan: RISD Nature Lab (CC BY 4.0)."]],
 	"motte": [
 		["Motten entkommen Spinnennetzen: Ihre Schuppen bleiben kleben, die Motte rutscht heraus.", "Moths escape from spider webs: their scales stick, and the moth slips out."],

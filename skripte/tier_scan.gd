@@ -4,7 +4,8 @@ class_name TierScan
 
 const HALS := {"ameise": -0.15, "hundertfuesser": -0.25, "wanze": -0.13, "heuschrecke": -0.13, "wespe": -0.135, "spinne": -0.30, "motte": -0.022, "sandlaeufer": -0.15, "walker": -0.15, "minotaurus": -0.15, "eichelbohrer": -0.1}   # Hier beginnt der Kopf
 const MAUL := {"ameise": Vector3(0.026, 0.036, -0.208), "hundertfuesser": Vector3(0, -0.034, -0.345), "wanze": Vector3(0, 0.058, -0.16), "heuschrecke": Vector3(-0.004, 0.073, -0.175), "wespe": Vector3(0, 0.012, -0.203)}
-const HELL := {"ameise": 1.0, "hundertfuesser": 0.8, "wanze": 0.7, "heuschrecke": 0.6, "wespe": 0.75, "spinne": 0.62, "motte": 0.62, "sandlaeufer": 1.0, "walker": 0.8, "minotaurus": 1.0, "eichelbohrer": 0.8}      # Helle Tiere dunkler, sonst überstrahlt die Sonne
+const HELL := {"ameise": 0.75, "hundertfuesser": 0.8, "wanze": 0.7, "heuschrecke": 0.6, "wespe": 0.75, "spinne": 0.62, "motte": 0.62, "sandlaeufer": 0.72, "walker": 0.8, "minotaurus": 0.6, "eichelbohrer": 0.8}      # Helle Tiere dunkler, sonst überstrahlt die Sonne
+const SCHWARZ := {"ameise": 0.85, "minotaurus": 0.9}      # In echt sind sie glänzend schwarz, das Foto hatte einen Farbstich
 const SHADER := "
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
@@ -19,6 +20,7 @@ uniform float hals = -0.15;
 uniform float hell = 1.35;
 uniform float pumpen = 0.004;
 uniform float massstab = 1.0;
+uniform float schwarz = 0.0;   // Farbstich aus dem Foto entfernen
 uniform float matt = 0.0;      // Pelz und Schuppen glänzen nicht
 uniform int muster = 0;        // Kleid der Spinne: 0 wie im Scan, 1 Pfauenspinne, 2 Rindenspinne, 3 Speispinne
 varying vec3 ort;
@@ -113,6 +115,7 @@ void fragment() {
 	//NAH
 	vec3 f = texture(farbe, UV).rgb;
 	if (muster > 0) f = kleid(f);
+	f = mix(f, vec3(dot(f, vec3(0.3, 0.5, 0.2))), schwarz);
 	ALBEDO = f * hell;
 	NORMAL_MAP = texture(poren, UV).rgb;
 	NORMAL_MAP_DEPTH = 1.25;
@@ -123,7 +126,7 @@ void fragment() {
 }
 "
 ## Was der Kamera zu nahe kommt, löst sich in Punkte auf. So verdeckt die Spinne nie das Bild.
-const NAH := "if (fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(0.0671, 0.00584)))) > smoothstep(0.5, 1.15, -VERTEX.z / massstab)) discard;"
+const NAH := "if (fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(0.0671, 0.00584)))) > smoothstep(0.3, 0.6, -VERTEX.z / massstab)) discard;"
 static var _shader := {}
 
 const KLEID := {"baboon": 0, "pfau": 1, "rinde": 2, "spei": 3, "bola": 4}
@@ -139,5 +142,6 @@ static func stoff(art: String, spieler: Color, nah := false) -> ShaderMaterial:
 	m.set_shader_parameter("spieler", spieler)
 	m.set_shader_parameter("hals", HALS[art])
 	m.set_shader_parameter("hell", HELL[art])
+	m.set_shader_parameter("schwarz", SCHWARZ.get(art, 0.0))
 	m.set_shader_parameter("matt", 1.0 if art == "motte" else 0.0)
 	return m

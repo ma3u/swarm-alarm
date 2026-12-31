@@ -76,7 +76,7 @@ func _draw() -> void:
 	if sp > 0.02:
 		draw_style_box(_kasten(Color("d8263c"), 7), Rect2(m - 151, 69, 302 * sp, 18))
 	_text(fett, "%s %d" % [Sprache.w(Regeln.SPINNEN[spinnen_art]["titel"]).to_upper(), ceili(spinnen_leben)], Vector2(m, 78), 17, Color.WHITE)
-	if phase == 1:
+	if phase == 1 and zeit <= Regeln.RUNDEN_DAUER:
 		_text(fett, "%d:%02d" % [int(zeit) / 60, int(zeit) % 60], Vector2(m, 116), 34, Color.WHITE)
 	if zappeln >= 0.0:
 		_text(fett, Sprache.t("EINGESPONNEN!", "WRAPPED UP!"), Vector2(m, size.y * 0.36), 82, Color("38e1ff"))

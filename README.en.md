@@ -8,7 +8,7 @@ A party game for the whole family. **One person** wears the Meta Quest and is a 
 2. **Carry it home:** the treasure sits on the insect's back and slows it down. A glowing trail leads to its own nest. A red arrow shows the spider where the thief is.
 3. **Caught:** if the spider stings or catches the thief, the treasure snaps back into the web. The insect hatches again in its nest a moment later.
 
-If all five treasures are stolen within five minutes, the insects win. If not, the spider wins. Insects can also bite the spider. When it runs out of health, it is dizzy for five seconds and cannot catch anything.
+At the start, the insects wait in their nests for six seconds so the spider can look around. If all five treasures are stolen within five minutes, the insects win. If not, the spider wins. Insects can also bite the spider. When it runs out of health, it is dizzy for five seconds and cannot catch anything.
 
 **Status:** early prototype. Tested on a Mac with several copies on one network, not yet on a real Quest.
 
@@ -45,16 +45,16 @@ Steer on the left, use your ability on the right. If you are wrapped up, tap fas
 
 | Animal | Ability |
 |---|---|
-| Tiger Beetle | sprints so fast that everything turns into a blur |
+| Green Tiger Beetle | sprints so fast that everything turns into a blur |
 | Pine Chafer (rare) | screeches so loudly that the spider drops its catch |
 | Minotaur Beetle | charges with three horns, the claw bounces off |
 | Acorn Weevil | drills and frees treasures three times as fast |
-| Ant | calls two helpers and then carries treasures much faster |
-| Centipede | numbs the spider's claw |
-| Stink Bug | makes a cloud in which no thread sticks |
-| Grasshopper | mega jump |
-| Wasp | flies and dives |
-| Moth | flies and sheds scales, so threads slip off |
+| Streblognathus Ant | calls two helpers and then carries treasures much faster |
+| Red-headed Centipede | numbs the spider's claw |
+| Yellow-spotted Stink Bug | makes a cloud in which no thread sticks |
+| Migratory Locust | mega jump |
+| Japanese Giant Hornet | flies and dives |
+| Giant Peacock Moth | flies and sheds scales, so threads slip off |
 
 Every animal has a short story. "Hear my story" plays it. All 15 texts are in [`docs/geschichten.md`](docs/geschichten.md), in English and German. They are read by an artificial voice.
 

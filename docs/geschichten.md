@@ -24,20 +24,20 @@ Alles, was über die Tiere gesagt wird, stimmt. Nur die kleinen Szenen sind ausg
 
 ## Zehn besondere Krabbeltiere
 
-### ameise: Ameise
-[excited] Eine Ameise findet einen Riesenbrocken Futter. Sie zieht. Sie schiebt. Nichts! Viel zu schwer! Gibt sie auf? Quatsch! Sie rennt nach Hause und tupft dabei Duft auf den Boden, wie eine geheime Straße zum Riechen. Und plötzlich kommen sie: zehn, zwanzig, hundert Schwestern! Hau ruck! Hau ruck! Zusammen schleppen sie das Futter nach Hause. [happy] Zusammen sind Ameisen superstark!
+### ameise: Streblognathus-Ameise
+[excited] Diese Ameise hat einen verrückten Namen: Streblognathus! Sie wohnt im Grasland von Südafrika und gehört zu den größten Ameisen in ganz Afrika. [whispers] Und weißt du, was in ihrem Nest fehlt? Die Königin! Es gibt keine! [excited] Also drängeln die Schwestern: Ich bin die Chefin! Nein, ich! Nein, ICH! [laughs] Am Ende gewinnt eine. Nur sie legt die Eier, und alle anderen helfen mit. [happy] So wird aus einer ganz normalen Ameise die Nummer eins!
 
-### hundertfuesser: Hundertfüßer
-[whispers] Ich verrate dir was: Der Hundertfüßer hat gar keine hundert Füße! Und ein Insekt ist er auch nicht. [excited] Dafür hat er vorne zwei Giftklauen, und das sind umgebaute Beine! Gruselig, oder? [warmly] Aber die Mama ist ganz lieb. Bei vielen Arten rollt sie sich um ihre Eier wie eine Kuscheldecke, putzt sie und passt gut auf, bis alle Babys geschlüpft sind. [happy] Oooh!
+### hundertfuesser: Rotkopf-Hundertfüßer
+[whispers] Vorsicht! Siehst du den roten Kopf? [excited] Das ist der Rotkopf-Hundertfüßer aus Ostasien, und er wird länger als ein Bleistift! Ein Insekt ist er nicht, dafür hat er viel zu viele Beine. Zwei davon sind umgebaut: zu Giftklauen! Gruselig, oder? [warmly] Aber die Mama ist ganz lieb. Sie rollt sich um ihre Eier wie eine Kuscheldecke und passt gut auf, bis alle Babys geschlüpft sind. [happy] Oooh!
 
-### wanze: Stinkwanze
-[excited] Ein Vogel hat Hunger. Er sieht eine Wanze. Lecker, denkt er! Er schnappt zu, und PFFFFT! Igitt, igitt, igitt! Aus ihrer Brust kommt Stinkesaft, und der Vogel spuckt sie schnell wieder aus. [laughs] Und jetzt kommt das Beste: Wanzen-Kinder stinken aus dem Rücken! Erst wenn sie groß sind, stinken sie aus der Brust. [giggles] Und das alles ohne einen einzigen Pups!
+### wanze: Gelbfleckige Stinkwanze
+[curious] Wer hat denn hier mit gelber Farbe gekleckert? [excited] Niemand! Das ist die Gelbfleckige Stinkwanze aus Asien, und die Punkte gehören ihr. Ein Vogel schnappt zu, und PFFFFT! Igitt, igitt, igitt! Der Gestank geht ganz lange nicht weg! [laughs] Im Winter versteckt sie sich unter Baumrinde und ruht sich aus. [whispers] Und manchmal reist sie heimlich in Kisten mit, bis in ferne Länder. [giggles] Ein blinder Passagier mit Stinkbombe!
 
-### heuschrecke: Heuschrecke
-[curious] Wo hast du deine Ohren? Am Kopf, klar! Und die Feldheuschrecke? [excited] An der Seite vom Bauch! Echt wahr! Eines Tages sitzt sie im Gras und hört mit ihrem Bauch: [whispers] Da raschelt was. Eine Katze! [excited] Sie spannt ihre langen Hinterbeine an wie eine Steinschleuder. Eins, zwei, drei, und BOING! Weg ist sie! [laughs] Und die Katze guckt ganz verdutzt.
+### heuschrecke: Wanderheuschrecke
+[curious] Allein ist die Wanderheuschrecke ganz schüchtern. [excited] Aber wenn es eng wird und alle sich anrempeln, dann verwandelt sie sich! Plötzlich will sie nur noch mit den anderen zusammen sein. Und dann fliegen sie los, ein riesiger Schwarm, wie eine Wolke! Flatter, flatter, flatter! [whispers] Und weißt du, wo sie ihre Ohren hat? [laughs] An der Seite vom Bauch! Echt wahr! [excited] Und wenn eine Katze kommt? BOING! Weg ist sie!
 
-### wespe: Wespe
-[excited] Weißt du, wer Häuser aus Papier baut? Die Wespe! Sie knabbert Holz vom Gartenzaun, kaut es mit Spucke zu Brei, und fertig ist das Papier! Im Frühling fängt die Königin ganz allein an, mit einem winzigen Nest. Und im Sommer ist es eine Riesenburg mit ganz vielen Schwestern! [whispers] Ach ja: Stechen können nur die Mädchen. [giggles] Die Jungs haben gar keinen Stachel!
+### wespe: Japanische Riesenhornisse
+[amazed] Wow, ist die groß! [excited] Das ist die Japanische Riesenhornisse. Größere Hornissen gibt es auf der ganzen Welt nicht! Eine Königin wird so lang wie mein Daumen. [whispers] Leider klaut sie gern Bienen. Aber die Bienen in Japan haben einen Trick: [excited] Hunderte stürzen sich auf sie, kuscheln sich zu einer Kugel zusammen und zittern! Drinnen wird es heißer und heißer, siebenundvierzig Grad! [laughs] Viel zu heiß für die Hornisse. Schlaue Bienen!
 
 ### motte: Wiener Nachtpfauenauge
 [excited] Das ist der größte Schmetterling in ganz Europa: das Wiener Nachtpfauenauge! Es ist breiter als meine Hand! Nachts flattert es los und ZACK, hängt es im Spinnennetz. Oh nein! [whispers] Aber es hat einen Trick. Seine Flügel sind voller winziger Schuppen. Die bleiben kleben, und die Motte rutscht einfach raus! [laughs] Tschüss, Spinne! Und auf den Flügeln sind vier große Augen. Buh! Aber die sind nur ein Muster.
@@ -75,20 +75,20 @@ Alles, was über die Tiere gesagt wird, stimmt. Nur die kleinen Szenen sind ausg
 
 ## Ten amazing creepy-crawlies
 
-### ameise: Ant
-[excited] An ant finds a giant lump of food. She pulls. She pushes. Nothing! Way too heavy! Does she give up? No way! She runs home and dabs scent on the ground, like a secret road you can smell. And suddenly here they come: ten, twenty, a hundred sisters! Heave ho! Heave ho! Together they drag the food home. [happy] Together, ants are super strong!
+### ameise: Streblognathus Ant
+[excited] This ant has a crazy name: Streblognathus! She lives in the grasslands of South Africa, and she is one of the biggest ants in all of Africa. [whispers] And do you know what's missing in her nest? The queen! There isn't one! [excited] So the sisters push and shove: I'm the boss! No, me! No, ME! [laughs] In the end, one of them wins. Only she lays the eggs, and all the others help. [happy] And that's how a totally normal ant becomes number one!
 
-### hundertfuesser: Centipede
-[whispers] I'll tell you a secret: the centipede doesn't have a hundred feet! And it isn't an insect either. [excited] But it has two venom claws at the front, and they are really changed legs! Creepy, right? [warmly] But the mum is so sweet. In many species she curls around her eggs like a cuddly blanket, cleans them, and guards them until all the babies hatch. [happy] Awww!
+### hundertfuesser: Red-headed Centipede
+[whispers] Careful! Do you see the red head? [excited] This is the red-headed centipede from East Asia, and it grows longer than a pencil! It isn't an insect, it has way too many legs for that. And two of them have changed into venom claws! Creepy, right? [warmly] But the mum is so sweet. She curls around her eggs like a cuddly blanket and guards them until all the babies hatch. [happy] Awww!
 
-### wanze: Stink Bug
-[excited] A bird is hungry. It sees a stink bug. Yummy, it thinks! It snaps, and PFFFFT! Yuck, yuck, yuck! Stinky juice comes out of the bug's chest, and the bird quickly spits it out. [laughs] And here's the best part: stink bug kids stink from their backs! Only the grown-ups stink from their chests. [giggles] And all that without a single fart!
+### wanze: Yellow-spotted Stink Bug
+[curious] Who splashed yellow paint in here? [excited] Nobody! This is the yellow-spotted stink bug from Asia, and those dots are all hers. A bird snaps, and PFFFFT! Yuck, yuck, yuck! And the smell just won't go away! [laughs] In winter she hides under tree bark and takes a rest. [whispers] And sometimes she secretly travels in boxes, all the way to faraway countries. [giggles] A stowaway with a stink bomb!
 
-### heuschrecke: Grasshopper
-[curious] Where are your ears? On your head, of course! And the grasshopper's? [excited] On the side of its belly! Really! One day it sits in the grass and hears with its belly: [whispers] something is rustling. A cat! [excited] It loads up its long back legs like a catapult. One, two, three, and BOING! It's gone! [laughs] And the cat looks totally puzzled.
+### heuschrecke: Migratory Locust
+[curious] When it's alone, the migratory locust is really shy. [excited] But when it gets crowded and everybody bumps into each other, it changes! Suddenly it only wants to be with the others. And then off they fly, a giant swarm, like a cloud! Flutter, flutter, flutter! [whispers] And do you know where its ears are? [laughs] On the side of its belly! Really! [excited] And if a cat comes along? BOING! It's gone!
 
-### wespe: Wasp
-[excited] Do you know who builds houses out of paper? The wasp! She nibbles wood from the garden fence, chews it up with spit, and ta-da, it's paper! In spring, the queen starts all alone with one tiny nest. And by summer it's a giant castle with lots and lots of sisters! [whispers] Oh, and only the girls can sting. [giggles] The boys don't have a stinger at all!
+### wespe: Japanese Giant Hornet
+[amazed] Wow, she's huge! [excited] This is the Japanese giant hornet. There are no bigger hornets anywhere in the world! A queen grows as long as my thumb. [whispers] Sadly, she likes to steal bees. But the bees in Japan have a trick: [excited] hundreds of them jump on her, snuggle up into a ball, and shiver! Inside it gets hotter and hotter, forty-seven degrees! [laughs] Way too hot for the hornet. Clever bees!
 
 ### motte: Giant Peacock Moth
 [excited] This is the biggest moth in all of Europe: the giant peacock moth! It's wider than my hand! At night it flutters off, and ZAP, it's stuck in a spider's web. Oh no! [whispers] But it has a trick. Its wings are covered in tiny scales. They stick to the web, and the moth just slips out! [laughs] Bye-bye, spider! And on its wings there are four big eyes. Boo! But they're only a pattern.

@@ -6,7 +6,7 @@ extends Node3D
 enum { MENUE, VERBINDET, DRIN }
 const RUHE := Transform3D(Regeln.WALD, Vector3(0, Regeln.BODEN + Regeln.SPINNE_ABSTAND, 0))   # Kopf der Spinne in der Netzmitte
 const MENUE_ORT := Vector3(0.1, -0.57, -2.62)      # Auf dem Ast vor dem Netz, aufrecht gemessen
-const MENUE_NAH := {"ameise": 0.72, "hundertfuesser": 0.72, "wanze": 0.88, "heuschrecke": 0.8, "wespe": 0.66, "motte": 1.0, "minotaurus": 0.72}      # Abstand der Kamera
+const MENUE_NAH := {"ameise": 0.72, "hundertfuesser": 0.9, "wanze": 0.62, "heuschrecke": 0.8, "wespe": 0.78, "motte": 1.0, "minotaurus": 0.72}      # Abstand der Kamera
 const KOPF_LAENGE := 40          # 6 Werte Spielstand, 5 Leckerbissen, 7 Werte Fäden, Leben der Spinne, 3 x 7 Werte Spinne
 
 var netz: Netz
@@ -39,6 +39,7 @@ var _code: LineEdit
 var _los: Button
 var _status: Label
 var _titel: Label                  # Name der gewählten Figur
+var _latein: Label                 # Wissenschaftlicher Name
 var _info: Label
 var _punkte: Label
 var _code_zeigen: Button
@@ -134,7 +135,8 @@ func _menue_bauen() -> void:
 	_schrift_schatten()
 	_schrift("SWARM ALARM", fett, 30, Color("c8f03c"), Vector2(80, 34))
 
-	_titel = _mittig(fett, 58, Color.WHITE, -200)
+	_titel = _mittig(fett, 58, Color.WHITE, -226)
+	_latein = _mittig(null, 20, Color("ffd98a"), -157)
 	_info = _mittig(null, 24, Color.WHITE, -126)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_punkte = _mittig(null, 24, Color("c8f03c"), -58)
@@ -212,7 +214,7 @@ func _texte() -> void:
 	_name.placeholder_text = Sprache.t("Dein Name", "Your name")
 	_code.placeholder_text = Sprache.t("Code aus der Brille", "Code from the headset")
 	_code_zeigen.text = Sprache.t("Code eingeben", "Enter code")
-	_titel.text = Sprache.w(Regeln.ARTEN[_art]["titel"])
+	_name_zeigen()
 	_info.text = Sprache.w(Regeln.ARTEN[_art]["info"])
 	_meldung_uhr = 0.0
 
@@ -346,18 +348,28 @@ func _waehlen(a: String) -> void:
 	_art = a
 	klang.schweig()
 	_mein_modell_neu(Regeln.FARBEN[0])
-	_titel.text = Sprache.w(Regeln.ARTEN[a]["titel"])
+	_name_zeigen()
 	_info.text = Sprache.w(Regeln.ARTEN[a]["info"])
 	var punkte := []
 	for x: String in Regeln.REIHENFOLGE:
 		punkte.append("●" if x == a else "○")
 	_punkte.text = " ".join(punkte)
 
+## Lange Tiernamen bekommen eine kleinere Schrift, damit sie zwischen die Knöpfe passen.
+func _name_zeigen() -> void:
+	_titel.text = Sprache.w(Regeln.ARTEN[_art]["titel"])
+	_latein.text = Regeln.LATEIN[_art]
+	var breit := _titel.get_theme_font("font").get_string_size(_titel.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 58).x
+	_titel.add_theme_font_size_override("font_size", int(58.0 * minf(1.0, 530.0 / breit)))
+
 func _mein_modell_neu(f: Color) -> void:
 	if mein_modell:
 		mein_modell.queue_free()
 	mein_modell = InsektModell.new().bauen(_art, f, "")
-	mein_modell.licht_an()
+	if modus == DRIN:
+		mein_modell.licht_an()
+	else:
+		mein_modell.echte_farben()
 	mein_modell.aufrecht = modus != DRIN
 	(self if modus == DRIN else _buehne).add_child(mein_modell)
 
@@ -516,7 +528,7 @@ func _ereignis(was: String, d: Dictionary) -> void:
 			b.stossen(d["v"])
 			Input.vibrate_handheld(50)
 		"gebissen":
-			_melde((Sprache.t("ZUGEBISSEN! −%d", "GOTCHA! −%d")) % int(d["schaden"]), "", 0.8)
+			_melde((Sprache.t("ZUGEBISSEN! −%d", "GOTCHA! −%d")) % ceili(d["schaden"]), "", 0.8)
 			Input.vibrate_handheld(60)
 		"knabbern":
 			_knabber_uhr = 0.8
@@ -628,7 +640,7 @@ func _zappeln() -> void:
 	Input.vibrate_handheld(20)
 
 func _kann() -> void:
-	if zustand != Verteidiger.FLIEGT or _kann_pause > 0.0:
+	if zustand != Verteidiger.FLIEGT or _kann_pause > 0.0 or _vorsprung():
 		return
 	_kann_pause = Regeln.ARTEN[_art]["kann_pause"]
 	netz.faehigkeit.rpc_id(1)
@@ -685,33 +697,30 @@ func _process(dt: float) -> void:
 ## Startseite: Das gewählte Insekt läuft, bäumt sich auf und schnappt nach der Kamera.
 func _menue_schritt(dt: float) -> void:
 	_dreh += dt
-	var t := fmod(_dreh, 5.5)
+	var t := fmod(_dreh, 10.0)
 	var fliegt: bool = Regeln.ARTEN[_art]["fliegt"]
 	var ort := MENUE_ORT + Vector3(0, 0.18 if fliegt else 0.07, 0)
-	var dreh := 0.45 * sin(_dreh * 0.9)
-	var kippen := 0.0
+	var dreh := 0.5 * sin(t * 1.05)                    # Erst schaut es sich um ...
 	mein_modell.gang = 1.6
 	mein_modell.maul = 0.0
-	if t > 3.0 and t < 4.0:                    # Aufbäumen
-		var q := (t - 3.0) / 1.0
-		kippen = 0.75 * smoothstep(0.0, 0.5, q)
-		ort.y += 0.07 * smoothstep(0.0, 0.5, q)
-		dreh = -0.1
-		mein_modell.gang = 3.0
-		mein_modell.maul = 1.0
-	elif t >= 4.0 and t < 4.5:                 # Zuschnappen
-		var q := sin((t - 4.0) / 0.5 * PI)
-		ort += Vector3(0.04, 0.05, -0.3) * q * MENUE_NAH.get(_art, 0.8)
+	if t > 3.0 and t < 8.5:                    # ... dann dreht es sich einmal im Kreis und zeigt seinen Rücken
+		dreh = TAU * smoothstep(3.0, 8.5, t)
+		mein_modell.gang = 2.4
+	elif t >= 8.5 and t < 9.0:                 # Zuschnappen
+		var q := sin((t - 8.5) / 0.5 * PI)
+		ort += Vector3(0.04, 0.05, -0.2) * q * MENUE_NAH.get(_art, 0.8)
 		dreh = -0.1
 		mein_modell.maul = 1.0 - q
-		if t - dt < 4.0:
+		if t - dt < 8.5:
 			klang.spiele("biss")
 			feld.funken(_buehne.to_global(ort + Vector3(0, 0.02, -0.3)), Color("a8e02a"), 14)
-	mein_modell.setze(ort, dreh, kippen)
+	elif t >= 9.0:
+		dreh = 0.0
+	mein_modell.setze(ort, dreh, 0.0)
 	kamera.fov = 60
 	var nah: float = MENUE_NAH.get(_art, 0.8)
 	var mitte := 0.2 if fliegt else 0.09
-	kamera.look_at_from_position(_buehne.to_global(MENUE_ORT + Vector3(0.1 + sin(_dreh * 0.4) * 0.12, mitte + 0.17 * nah, -nah)), _buehne.to_global(MENUE_ORT + Vector3(0, mitte - 0.11 * nah, 0)), Regeln.OBEN)
+	kamera.look_at_from_position(_buehne.to_global(MENUE_ORT + Vector3(0.1 + sin(_dreh * 0.4) * 0.12, mitte + 0.5 * nah, -0.9 * nah)), _buehne.to_global(MENUE_ORT + Vector3(0, mitte - 0.2 * nah, 0)), Regeln.OBEN)
 	_nur_figur(true)
 	_geschichte.text = Sprache.t("Stopp", "Stop") if klang.erzaehlt() else Sprache.t("Geschichte hören", "Hear my story")
 	_suche_uhr = 0.0 if _gefunden != "" else _suche_uhr + dt
@@ -755,7 +764,7 @@ func _spiel_schritt(dt: float) -> void:
 	match zustand:
 		Verteidiger.FLIEGT:
 			b.haelt = phase == Verteidiger.SPIEL and ladung < 0 and Regeln.am_schatz(b.pos, reste) >= 0
-			b.schritt(dt, lenk, Regeln.KLEBNETZ_FAKTOR if klebnetz > 0.0 else 1.0, (Regeln.STURZFLUG_FAKTOR if _schub > 0.0 else 1.0) * _trage_tempo())
+			b.schritt(dt, lenk, 0.0 if _vorsprung() else Regeln.KLEBNETZ_FAKTOR if klebnetz > 0.0 else 1.0, (Regeln.STURZFLUG_FAKTOR if _schub > 0.0 else 1.0) * _trage_tempo())
 			if _zug_uhr > 0.0:
 				b.pos += _zug * dt
 			mein_modell.scale = Vector3.ONE
@@ -784,7 +793,11 @@ func _spiel_schritt(dt: float) -> void:
 	if _meldung_uhr <= 0.0:
 		anzeige.gross_text = _ende_text
 		if _ende_text == "":
-			anzeige.klein_text = Sprache.t("Übt schon mal! Gleich stehlt ihr der Spinne ihre fünf Schätze.", "Practise a little! Soon you will steal the spider's five treasures.") if phase == Verteidiger.WARTEN else (_langsam_text() if klebnetz > 0.0 else "")
+			anzeige.klein_text = Sprache.t("Übt schon mal! Gleich stehlt ihr der Spinne ihre fünf Schätze.", "Practise a little! Soon you will steal the spider's five treasures.") if phase == Verteidiger.WARTEN else Sprache.t("Gleich geht es los: %d", "Get ready: %d") % ceili(anzeige.zeit - Regeln.RUNDEN_DAUER) if _vorsprung() else (_langsam_text() if klebnetz > 0.0 else "")
+
+## Am Anfang der Runde warten alle Insekten im Nest.
+func _vorsprung() -> bool:
+	return phase == Verteidiger.SPIEL and anzeige.zeit > Regeln.RUNDEN_DAUER
 
 ## Mit Beute: Eine leuchtende Spur führt zum Bau, und dort laufen Ringe zusammen.
 static func heimweg_zeigen(f: Spielfeld, t: Bewegung, an: bool) -> void:

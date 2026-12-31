@@ -70,6 +70,10 @@ func ruecken() -> float:
 		_ruecken = minf((load("res://modelle/tier_%s.res" % art) as Mesh).get_aabb().end.y, 0.2)
 	return _ruecken
 
+## Auf der Startseite scheint die Sonne genau auf den Rücken. Weniger Licht zeigt die echten Farben.
+func echte_farben() -> void:
+	_haut.set_shader_parameter("hell", TierScan.HELL[art] * 0.9)
+
 func licht_an() -> void:
 	var l := OmniLight3D.new()
 	l.position = Vector3(0.15, 0.5, 0.35)
