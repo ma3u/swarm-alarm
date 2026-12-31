@@ -16,7 +16,7 @@ from urllib.parse import quote
 
 TESTFLIGHT = ""      # zum Beispiel https://testflight.apple.com/join/...
 QUEST_APP = ""       # Einladung aus Metas Release Channel
-ANDROID_APP = ""     # Testlink aus Google Play
+ANDROID_APP = "https://github.com/ma3u/swarm-alarm/releases/download/android-test-1/SwarmAlarm-Android.apk"     # später vielleicht Google Play
 
 DOMAIN = "swarm.mabu.red"      # CNAME auf ma3u.github.io, DNS bei iwantmyname
 BASIS = f"https://{DOMAIN}/"
@@ -83,12 +83,12 @@ T = {
         "da_i": "Die Testversion kommt über Apples App TestFlight.",
         "da_q": "Die Testversion für die Quest steht bereit.",
         "bald_a": "Die Testversion für Android ist noch nicht freigeschaltet.",
-        "da_a": "Die Testversion kommt über Google Play.",
+        "da_a": "Die Testversion ladet ihr hier direkt herunter. Auf einem echten Android-Gerät haben wir sie noch nicht ausprobiert.",
         "stand": "Aktuellen Stand ansehen", "holen": "Testversion holen",
         "qr_alt": "QR-Code: führt zur Testseite für",
         "qr_text": "Scannt den Code mit der Kamera. Sobald die Testversionen da sind, führt derselbe Code direkt dorthin.",
         "brauchen": "Das braucht ihr",
-        "liste": ["eine Meta Quest. Ausprobiert haben wir bisher nur die Quest 2", "mindestens ein iPhone oder iPad mit iOS 16 oder neuer, am besten vier", "ein WLAN, in dem alle Geräte sind", "Geduld: Das Spiel ist ein früher Prototyp und kann ruckeln oder abstürzen"],
+        "liste": ["eine Meta Quest. Ausprobiert haben wir bisher nur die Quest 2", "mindestens ein iPhone oder iPad mit iOS 16 oder ein Android-Handy mit Android 7 oder neuer, am besten vier Geräte", "ein WLAN, in dem alle Geräte sind", "Geduld: Das Spiel ist ein früher Prototyp und kann ruckeln oder abstürzen"],
         "melden": "So meldet ihr euch",
         "melden_text": "Schreibt uns auf GitHub, welche Geräte ihr habt und wie viele mitspielen. Dafür braucht ihr ein kostenloses GitHub-Konto. Ohne Konto geht es auch mit einem Kommentar unter dem Video.",
         "melden_knopf": "Auf GitHub melden",
@@ -155,12 +155,12 @@ T = {
         "da_i": "The test version comes through Apple's TestFlight app.",
         "da_q": "The test version for Quest is ready.",
         "bald_a": "The test version for Android is not open yet.",
-        "da_a": "The test version comes through Google Play.",
+        "da_a": "You download the test version right here. We have not tried it on a real Android device yet.",
         "stand": "See the current status", "holen": "Get the test version",
         "qr_alt": "QR code: leads to the test page for",
         "qr_text": "Scan the code with your camera. As soon as the test versions are ready, the same code takes you straight there.",
         "brauchen": "What you need",
-        "liste": ["a Meta Quest. So far we have only tried the Quest 2", "at least one iPhone or iPad with iOS 16 or later, ideally four", "one Wi-Fi network for all devices", "patience: this is an early prototype that may stutter or crash"],
+        "liste": ["a Meta Quest. So far we have only tried the Quest 2", "at least one iPhone or iPad with iOS 16 or an Android phone with Android 7 or later, ideally four devices", "one Wi-Fi network for all devices", "patience: this is an early prototype that may stutter or crash"],
         "melden": "How to sign up",
         "melden_text": "Tell us on GitHub which devices you have and how many of you will play. You need a free GitHub account for that. Without one, just leave a comment under the video.",
         "melden_knopf": "Sign up on GitHub",
@@ -424,12 +424,17 @@ def testseite(was):
         t = T[s]
         link = f'<a class="knopf" href="{e(ziel)}">{e(t["holen"])}</a>' if ziel else f'<a class="knopf" href="{melden(t)}">{e(t["melden_knopf"])}</a>'
         text = t["da_" + k] if ziel else t["bald_" + k] + " " + {"de": "Meldet euch schon jetzt, dann sagen wir euch dort Bescheid, sobald es losgeht.", "en": "Sign up now and we will tell you there as soon as it starts."}[s]
+        if was == "android" and ziel:      # Android fragt bei Apps, die nicht aus Google Play kommen, einmal nach
+            hinweis = {"de": "Der Download startet von selbst. Öffnet danach die Datei. Wenn Android fragt, erlaubt eurem Browser einmal, Apps zu installieren. Das könnt ihr danach wieder ausschalten. Kinder fragen vorher bitte ihre Eltern.",
+                "en": "The download starts by itself. Then open the file. If Android asks, allow your browser to install apps. You can switch that off again afterwards. Children, please ask your parents first."}[s]
+        else:
+            hinweis = "" if ziel else t['melden_achtung'].replace('Beides ist', 'Dort ist alles').replace('Both are public', 'Everything there is public')
         zurueck = {"de": "Mehr über das Spiel", "en": "More about the game"}[s]
         teile += f"""<section lang="{s}">
 <h1>{e(t['tester'])}</h1>
 <p>{e(text)}</p>
 <p>{link}</p>
-<p>{'' if ziel else e(t['melden_achtung'].replace('Beides ist', 'Dort ist alles').replace('Both are public', 'Everything there is public'))}</p>
+<p>{e(hinweis)}</p>
 <p><a href="../{t['pfad']}">{e(zurueck)}</a></p>
 </section>
 """
