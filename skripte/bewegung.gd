@@ -11,6 +11,9 @@ var steigen := 0.0
 var impuls := Vector3.ZERO
 var am_boden := true
 var heim := Vector3.INF             # Mit Beute: Dort ist der Bau. Die Kamera schaut dann dorthin
+var starr := 0.0                  # > 0: betäubt oder verliebt, kann sich nicht rühren
+var _faellt := false              # Stürzt dabei auf den Waldboden
+var _fall_tempo := 0.0
 var haelt := false                # Flieger krallen sich beim Knabbern am Schatz fest
 
 func fliegt() -> bool:
@@ -38,6 +41,16 @@ func lenk_zu(ziel: Vector3) -> Vector2:
 		return Vector2(clampf(-winkel_zu(ziel) * 1.6, -1, 1), clampf(atan2(l.y, Vector2(l.x, l.z).length()) * 1.4, -1, 1))
 	return Vector2(l.x, -l.z).normalized()
 
+## Betäubt (fällt auf den Waldboden) oder verliebt (bleibt stehen).
+func erstarren(dauer: float, faellt: bool) -> void:
+	starr = dauer
+	_faellt = faellt
+	_fall_tempo = 0.0
+	impuls = Vector3.ZERO
+	haelt = false
+	if not faellt:                # Verliebte landen sanft, wo sie gerade sind
+		steigen = 0.0
+
 func springen() -> void:
 	var v := Vector3(-sin(yaw), 0, -cos(yaw))
 	impuls += v * Regeln.SPRUNG_WEITE
@@ -57,6 +70,9 @@ func stossen(v: Vector3) -> void:
 ## Krabbler laufen dorthin, wohin der Stick zeigt. Flieger lenken mit x zur Seite und mit y hoch und runter.
 ## faktor: Zeitlupe durch das Klebnetz. schub: Sturzflug.
 func schritt(dt: float, lenk: Vector2, faktor := 1.0, schub := 1.0) -> void:
+	if starr > 0.0:
+		_starr_schritt(dt)
+		return
 	dt *= faktor
 	var max_tempo: float = Regeln.ARTEN[art]["tempo"]
 	if fliegt():
@@ -80,7 +96,24 @@ func schritt(dt: float, lenk: Vector2, faktor := 1.0, schub := 1.0) -> void:
 	impuls *= exp(-(0.4 if not fliegt() and not am_boden else 4.0) * dt)
 	_grenzen()
 
+func _starr_schritt(dt: float) -> void:
+	starr -= dt
+	tempo = 0.0
+	if _faellt and starr > 0.0:
+		_fall_tempo += 9.8 * dt
+		pos.z = minf(pos.z + _fall_tempo * dt, Regeln.WALDBODEN)
+		if not fliegt():              # Krabbler lösen sich dabei vom Netz
+			pos.y = move_toward(pos.y, Regeln.BODEN + 0.4, dt)
+	elif not fliegt():
+		pos.y = move_toward(pos.y, Regeln.BODEN + 0.07, 2.0 * dt)
+	am_boden = false
+	steigen = 0.0
+	_grenzen()
+
 func _grenzen() -> void:
+	if starr > 0.0 and _faellt:       # Beim Sturz gibt es kein Netz, das hält
+		pos = Vector3(clampf(pos.x, -Regeln.FELD_RADIUS, Regeln.FELD_RADIUS), clampf(pos.y, Regeln.BODEN - Regeln.FELD_TIEFE, Regeln.BODEN + 1.0), minf(pos.z, Regeln.WALDBODEN))
+		return
 	var flach := Vector2(pos.x, pos.z)
 	if flach.length() > Regeln.FELD_RADIUS:
 		flach = flach.normalized() * Regeln.FELD_RADIUS

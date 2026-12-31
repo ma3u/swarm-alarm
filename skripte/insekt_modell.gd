@@ -3,6 +3,7 @@ extends Node3D
 ## Aussehen eines Insekts: ein echter Foto-Scan mit beweglichen Beinen, Fühlern und Flügeln (siehe TierScan).
 ## Die Farbe des Spielers steckt im Rand-Schimmer und im Namensschild.
 
+const KOKON_GROSS := 0.5           # So klein ist ein eingewickeltes Insekt an der Drüse der Spinne
 static var _lager := {}           # Fertige Modelle, damit neue Tiere sofort da sind
 
 var art := ""
@@ -26,6 +27,11 @@ var _ruf: AudioStreamPlayer3D     # Klackern, Schmatzen, Zischen
 var _ruf_uhr := randf_range(0.5, 4.0)
 var _erste := true
 var _ruecken := -1.0
+var _kokon: Kokon
+var _starr := 0.0                 # > 0: betäubt oder verliebt
+var _starr_wie := ""
+var _liegt := randf() * TAU       # In diese Richtung liegt es, wenn es betäubt ist
+var _zeichen: Zeichen             # Sterne oder Herzen über dem Kopf
 
 
 func bauen(a: String, f: Color, titel: String, gross := 1.0) -> InsektModell:
@@ -96,6 +102,28 @@ func ton_an() -> void:
 	_ruf.max_distance = 9.0
 	add_child(_ruf)
 
+## Eingewickelt in Spinnenseide: Nur der Kopf schaut noch heraus.
+func verpacken(an: bool) -> void:
+	if an == (_kokon != null and _kokon.visible):
+		return
+	if an and _kokon == null:
+		_kokon = Kokon.new().bauen(art)
+		add_child(_kokon)
+	_kokon.visible = an
+	_koerper.visible = not an
+	if an:
+		_kokon.einwickeln()
+		_starr = 0.0
+
+## Betäubt: Es liegt auf dem Rücken und sieht Sterne. Verliebt: Es steht still, Herzen steigen auf.
+func erstarren(dauer: float, wie: String) -> void:
+	_starr = dauer
+	_starr_wie = wie
+	if _zeichen == null:
+		_zeichen = Zeichen.new()
+		add_child(_zeichen)
+	_zeichen.zeigen(wie, dauer)
+
 ## Neue Lage von außen. Das Modell gleitet weich dorthin.
 func setze(p: Vector3, yaw: float, pitch: float, sofort := false) -> void:
 	_ziel_pos = p
@@ -112,6 +140,12 @@ func schluepfen() -> void:
 
 func _process(dt: float) -> void:
 	_zeit += dt
+	if _starr > 0.0:
+		_starr -= dt
+		if _starr_wie == "betaeubt" and _starr > 0.35:      # Auf dem Rücken, die Beine nach oben
+			_ziel_dreh = (Regeln.WALD * Basis.from_euler(Vector3(0, _liegt, PI))).get_rotation_quaternion()
+		if _starr <= 0.0:
+			_zeichen.visible = false
 	_schlupf = minf(1.0, _schlupf + dt / 0.9)
 	_koerper.scale = Vector3.ONE * lerpf(0.15, 1.0, smoothstep(0.0, 1.0, _schlupf))
 	var w := 1.0 - exp(-18.0 * dt)

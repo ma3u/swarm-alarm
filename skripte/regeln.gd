@@ -95,18 +95,18 @@ const GEFANGEN_MAX := 8.0        # Wer so lange nicht gefressen wird, kommt frei
 const SPINNEN := {
 	"baboon": {
 		"titel": ["Königs-Vogelspinne", "King Baboon Spider"], "x": ["Klebnetz", "Sticky web"],
-		"info": ["Die Starke: Ihr Beben fegt fast das ganze Netz leer.", "The strong one: its quake clears almost the whole web."],
-		"beben_weite": 1.4, "beben_kraft": 1.25, "beben_pause": 0.8,
+		"info": ["Die Starke: Bebt ihr Netz, fallen die Insekten betäubt auf den Boden.", "The strong one: when its web quakes, insects drop to the ground, stunned."],
+		"beben_weite": 1.4, "beben_kraft": 1.25, "beben_pause": 1.25,
 	},
 	"pfau": {
 		"titel": ["Pfauenspinne", "Peacock Spider"], "x": ["Tanz", "Dance"],
-		"info": ["Die Tänzerin: Springt oft. Wenn sie tanzt, staunen alle.", "The dancer: jumps a lot. When it dances, everyone stares."],
+		"info": ["Die Tänzerin: Wenn sie tanzt, verlieben sich alle im Netz und bleiben stehen.", "The dancer: when it dances, everyone in the web falls in love and stops."],
 		"sprung_pause": 0.4, "sprung_weite": 1.2, "lauf": 1.2, "klebnetz_pause": 0.8,
 	},
 	"rinde": {
 		"titel": ["Darwins Rindenspinne", "Darwin's Bark Spider"], "x": ["Klebnetz", "Sticky web"],
-		"info": ["Die Weberin: Ihr Faden reicht weiter und hält länger.", "The weaver: its thread reaches further and lasts longer."],
-		"faden_weite": 1.4, "faden_dauer": 1.7, "faden_kraft": 1.15,
+		"info": ["Die Weberin: Schießt mehrere Fäden und fängt bis zu drei Insekten auf einmal.", "The weaver: shoots several threads and catches up to three insects at once."],
+		"faden_weite": 1.4, "faden_dauer": 1.5, "faden_kraft": 1.15, "faden_anzahl": 3.0,
 	},
 	"spei": {
 		"titel": ["Speispinne", "Spitting Spider"], "x": ["Klebnetz", "Sticky web"],
@@ -115,8 +115,8 @@ const SPINNEN := {
 	},
 	"bola": {
 		"titel": ["Bolaspinne", "Bolas Spider"], "x": ["Klebnetz", "Sticky web"],
-		"info": ["Die Lassowerferin: Ihr Faden zieht stärker und hält sogar Motten fest.", "The lasso thrower: its thread pulls harder and even holds moths."],
-		"faden_kraft": 1.4, "faden_weite": 1.1, "lauf": 0.9,
+		"info": ["Die Lassowerferin: Hält ihre Beute am längsten fest, sogar Motten.", "The lasso thrower: holds its prey the longest, even moths."],
+		"halten": 1.8, "faden_dauer": 1.8, "faden_kraft": 1.4, "faden_weite": 1.1, "lauf": 0.9,
 	},
 }
 const SPINNEN_FOLGE := ["baboon", "pfau", "rinde", "spei", "bola"]
@@ -150,6 +150,11 @@ const FADEN_LADEN := 5.0
 const BEBEN_WEITE := 2.6
 const BEBEN_KRAFT := 9.0
 const BEBEN_PAUSE := 8.0
+const FAEDEN_HOECHSTENS := 3      # Mehr Fäden auf einmal schießt keine Spinne.
+const FADEN_FAECHER := 40.0      # So weit auseinander dürfen die Fäden von Darwins Rindenspinne treffen.
+const BETAEUBT_DAUER := 3.0      # Beben der Königs-Vogelspinne: So lange fallen und liegen die Insekten.
+const VERLIEBT_DAUER := 3.0      # Tanz der Pfauenspinne: So lange bleiben alle im Netz stehen.
+const VERLIEBT_TIEFE := 1.5      # So weit vor dem Netz sehen auch Flieger den Tanz.
 const KLEBNETZ_DAUER := 3.0
 const KLEBNETZ_FAKTOR := 0.3
 const KLEBNETZ_PAUSE := 15.0
@@ -169,6 +174,7 @@ const SCHATZ := [["Donut", "Doughnut"], ["Honigwabe", "Honeycomb"], ["Apfel", "A
 const SCHATZ_WEN := ["den Donut", "die Honigwabe", "den Apfel", "den Käse", "die Erdbeere"]
 const FUTTER_ABSTAND := 1.3
 const FELD_RADIUS := 4.2
+const WALDBODEN := 4.55           # So tief unten ist der Waldboden (z-Achse).
 const FELD_TIEFE := 5.5           # So weit reicht der Wald vor dem Netz für Wespe und Motte.
 ## Eingesponnene Beute als Deckung im Netz: x, z, Radius
 const STEINE := [Vector3(-2.3, -1.6, 0.28), Vector3(2.4, -1.1, 0.3), Vector3(-2.6, 1.4, 0.27), Vector3(2.2, 2.0, 0.3), Vector3(0.3, -3.0, 0.28), Vector3(0.0, 2.8, 0.3)]

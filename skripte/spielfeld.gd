@@ -52,6 +52,8 @@ void fragment() {
 }
 "
 const DUNST := Color(0.56, 0.70, 0.48)      # Helles Grün, zu dem die fernen Bäume verblassen
+const BEUTE := ["wespe", "heuschrecke", "minotaurus", "ameise", "wespe", "heuschrecke"]      # Schon gefangen und eingewickelt
+const BEUTE_GROSS := [5.2, 4.6, 4.8, 5.4, 5.0, 4.6]
 const FUTTER_FARBEN := [Color("ff7fb8"), Color("ffb01e"), Color("d9342b"), Color("ffd23c"), Color("ff2f45")]
 
 var _happen: Array[Node3D] = []
@@ -102,7 +104,7 @@ func _ready() -> void:
 	wald.transform = Transform3D(Regeln.WALD, Vector3(0, Regeln.BODEN, 0))
 	add_child(wald)
 	var sonne := DirectionalLight3D.new()
-	sonne.rotation = Vector3(-0.85, 0.7, 0)
+	sonne.basis = Basis.looking_at(-Sonne.RICHTUNG)
 	sonne.light_color = Color(1.0, 0.94, 0.78)
 	sonne.light_energy = 1.5
 	sonne.shadow_enabled = OS.get_name() != "Android"      # Die Quest 2 braucht ihre Kraft für zwei Bilder
@@ -110,6 +112,7 @@ func _ready() -> void:
 	sonne.directional_shadow_max_distance = 16.0
 	sonne.shadow_opacity = 0.7
 	wald.add_child(sonne)
+	wald.add_child(Sonne.new())
 	var gegen := DirectionalLight3D.new()      # Licht vom Himmel, damit die Panzer glänzen
 	gegen.rotation = Vector3(-0.35, -2.4, 0)
 	gegen.light_color = Color(0.75, 0.90, 1.0)
@@ -152,7 +155,7 @@ func _netz_bauen() -> void:
 	mat.shader.code = NETZ_SHADER
 	Formen.teil(self, st.commit(), mat, Vector3(0, Regeln.BODEN, 0))
 	var stoffe := {
-		"faden": Formen.stoff(Color(0.80, 0.86, 0.78), 0.12), "beute": Bau.panzer(Color("d9d8c6"), 0.75, 0.5), "dunkel": Bau.panzer(Color("2a1a14"), 0.2),
+		"faden": Formen.stoff(Color(0.80, 0.86, 0.78), 0.12),
 	}
 	var z := RandomNumberGenerator.new()
 	z.seed = 11
@@ -162,23 +165,18 @@ func _netz_bauen() -> void:
 		var weit := minf(4.7 / maxf(0.01, absf(cos(w))), 4.6 / maxf(0.01, absf(sin(w))))
 		if weit > 4.4:
 			b.stab("faden", _kreis(w, 4.0) + Vector3(0, Regeln.BODEN, 0), _kreis(w + z.randf_range(-0.04, 0.04), weit + 0.2) + Vector3(0, Regeln.BODEN + z.randf_range(-0.15, 0.15), 0), 0.008, 0.01, 4)
-	for s: Vector3 in Regeln.STEINE:               # Eingesponnene Beute klebt im Netz und gibt Deckung
+	for i in Regeln.STEINE.size():                 # Eingewickelte Insekten kleben im Netz und geben Deckung
+		var s: Vector3 = Regeln.STEINE[i]
 		var o := Vector3(s.x, Regeln.BODEN + 0.04, s.y)
-		var dreh := z.randf() * TAU
-		var lang := _kreis(dreh, s.z)
-		b.kugel("beute", o, Vector3(s.z * 0.95, s.z * 0.55, s.z * 0.6), Vector3(0, -dreh, 0), 16)
-		for j in 26:
-			var a := z.randf_range(-0.9, 0.9)
-			var breit := s.z * 0.62 * sqrt(1.0 - a * a)
-			var quer := _kreis(dreh + PI / 2 + z.randf_range(-0.3, 0.3), breit)
-			var hoch := Vector3(0, s.z * 0.56 * sqrt(1.0 - a * a), 0)
-			b.stab("faden", o + lang * a - quer, o + lang * a * 0.95 + hoch, 0.004, 0.004, 3)
-			b.stab("faden", o + lang * a * 0.95 + hoch, o + lang * a + quer, 0.004, 0.004, 3)
-		for j in 4:
-			var bein := o + lang * (0.5 - j * 0.3) + Vector3(0, s.z * 0.3, 0)
-			b.bogen("dunkel", [bein, bein + _kreis(dreh + PI / 2, s.z * 0.7) + Vector3(0, 0.1, 0), bein + _kreis(dreh + PI / 2 + 0.3, s.z * 1.1) - Vector3(0, 0.05, 0)], 0.014, 0.004, 5)
-		for j in 8:
-			b.stab("faden", o + _kreis(TAU * j / 8.0, s.z * 0.6), o + _kreis(TAU * j / 8.0 + 0.2, s.z + 0.3) - Vector3(0, 0.04, 0), 0.005, 0.003, 3)
+		var k := Kokon.new().bauen(BEUTE[i])
+		var platz := Node3D.new()
+		platz.position = o
+		platz.basis = Basis.from_euler(Vector3(0.12, z.randf_range(-0.9, 0.9), z.randf_range(-0.35, 0.35))).scaled(Vector3.ONE * s.z * BEUTE_GROSS[i])      # Der Kopf zeigt nach oben
+		platz.add_child(k)
+		add_child(platz)
+		for j in 12:                               # So hängt die Beute im Netz
+			var a := TAU * j / 12.0 + z.randf_range(-0.2, 0.2)
+			b.stab("faden", o + _kreis(a, s.z * 0.45) + Vector3(0, 0.05, 0), o + _kreis(a + z.randf_range(-0.3, 0.3), s.z + z.randf_range(0.2, 0.4)) - Vector3(0, 0.04, 0), 0.004, 0.003, 3)
 	Bau.zeigen(self, b.fertig(), stoffe)
 
 func _futter_bauen() -> void:
@@ -210,8 +208,7 @@ func _futter_bauen() -> void:
 							b.stab("wabe", p + Vector3(0, 0, -0.035), p + Vector3(0, 0, 0.035), 0.037, 0.037, 6)
 							b.kugel("honig", p + Vector3(0, 0, 0.034), Vector3(0.027, 0.027, 0.016), Vector3.ZERO, 8)
 				for x: float in [-0.08, 0.01, 0.07]:
-					b.bogen("honig", [Vector3(x, -0.04, 0.045), Vector3(x, -0.09, 0.05), Vector3(x + 0.005, -0.135, 0.055)], 0.013, 0.006, 6)
-				b.kugel("honig", Vector3(0, -0.14, 0.05), Vector3(0.15, 0.012, 0.1), Vector3.ZERO, 14)
+					b.kugel("honig", Vector3(x, -0.075 - absf(x) * 0.2, 0.045), Vector3(0.013, 0.03, 0.012), Vector3.ZERO, 10)      # Honigtropfen
 			2:
 				b.kugel("apfel", Vector3.ZERO, Vector3(0.145, 0.135, 0.145), Vector3.ZERO, 20)
 				b.kugel("fleisch", Vector3(0.075, 0.025, 0.075), Vector3(0.075, 0.09, 0.075), Vector3(0, 0.78, 0), 12)
@@ -247,7 +244,7 @@ func _futter_bauen() -> void:
 		var f := Bau.new(60 + i)
 		for j in 9:
 			var a := TAU * j / 9.0
-			f.stab("faden", _kreis(a, 0.1) + Vector3(0, 0.08, 0), _kreis(a + 0.25, 0.34) + Vector3(0, -0.03, 0), 0.004, 0.003, 3)
+			f.stab("faden", _kreis(a, 0.13) + Vector3(0, 0.0, 0), _kreis(a + 0.25, 0.42) + Vector3(0, -0.03, 0), 0.0025, 0.0015, 3)
 			f.stab("faden", _kreis(a, 0.2) + Vector3(0, -0.02, 0), _kreis(a + TAU / 9.0, 0.2) + Vector3(0, -0.02, 0), 0.003, 0.003, 3)
 		Bau.zeigen(self, f.fertig(), stoffe, Regeln.futter_ort(i))
 

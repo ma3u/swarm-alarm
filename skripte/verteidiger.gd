@@ -69,7 +69,8 @@ var _seil_start := Vector3.ZERO   # Dorthin geht es zurück (Lage des Rigs)
 var _anker := Vector3.ZERO        # Dort klebt der Sicherheitsfaden im Netz
 var _faden_ende := Vector3.ZERO
 var _faden_lang := 0.0
-var _faden_opfer := -1            # Dieses Tier klebt am Faden
+var _faden_opfer := []            # Nummern der Tiere, die am Faden kleben
+var _faeden_alt := []             # Zusätzliche Fäden, von denen die iPhones schon wissen
 var _blende: ShaderMaterial
 var _stachel_alt := Vector3.ZERO
 var _rechts: Node3D
@@ -501,7 +502,7 @@ func _auto_verteidigen() -> void:
 	_faden_ziel = opfer.nr if opfer else -1
 	var l_ort := kopf + g * Vector3(-0.3, -0.38, -0.42)
 	var l_blick := opfer.b.pos if opfer else l_ort + g * Vector3(0.1, -0.12, -1)
-	if _kokon() and _kokon().uhr < Regeln.GEFANGEN_MAX - 1.1:      # Kokon zum Mund
+	if _kokon() and _kokon().uhr < _halten() - 1.1:      # Kokon zum Mund
 		l_ort = kopf + g * Vector3(-0.04, -0.2, -0.24)
 		l_blick = l_ort + g * Vector3(0.25, 0.1, -1)
 	var l_wunsch := Transform3D(Basis.looking_at(l_blick - l_ort, Regeln.OBEN), l_ort)
@@ -613,6 +614,7 @@ func _an_rand(t: Tier) -> void:
 	t.b.impuls = Vector3.ZERO
 	t.b.steigen = 0.0
 	t.b.haelt = false
+	t.b.starr = 0.0
 	t.biss_pause = 0.5
 	t.flucht = 0.0
 
@@ -646,7 +648,7 @@ func _stoss(t: Tier, v: Vector3) -> void:
 
 # ---------- Fähigkeiten der Tiere ----------
 func _faehigkeit(t: Tier) -> void:
-	if t == null or t.zustand != FLIEGT or _vorsprung() or t.kann_pause > 0.0 or t.helfer_zeit > 0.0:
+	if t == null or t.zustand != FLIEGT or t.b.starr > 0.0 or _vorsprung() or t.kann_pause > 0.0 or t.helfer_zeit > 0.0:
 		return
 	var a: Dictionary = Regeln.ARTEN[t.b.art]
 	t.kann_pause = a["kann_pause"]
@@ -703,7 +705,7 @@ func _zappeln(peer: int) -> void:
 	if t and t.zustand == GEFANGEN:
 		t.zappeln += 1
 		_brummen(_links, 0.4, 0.05)
-		if t.zappeln >= Regeln.ZAPPELN_NOETIG:
+		if t.zappeln >= roundi(_wert(Regeln.ZAPPELN_NOETIG, "halten")):
 			_befreien(t)
 
 func _befreien(t: Tier) -> void:
@@ -838,29 +840,51 @@ func _beben() -> void:
 	_beben_pause = _wert(Regeln.BEBEN_PAUSE, "beben_pause")
 	var weite := _wert(Regeln.BEBEN_WEITE, "beben_weite")
 	var mitte := Vector3(_kopf.global_position.x, Regeln.BODEN + 0.3, _kopf.global_position.z)
+	var betaeubt: Array[Tier] = []
 	for t: Tier in tiere.values():
 		var d := t.b.pos - mitte
 		if t.zustand == FLIEGT and d.length() < weite and not _hoerner(t):
-			_stoss(t, _schubs(t, d, _wert(Regeln.BEBEN_KRAFT, "beben_kraft"), 2.6))
+			if spinnen_art == "baboon":      # Betäubt lässt jedes Insekt los und fällt auf den Waldboden
+				betaeubt.append(t)
+			else:
+				_stoss(t, _schubs(t, d, _wert(Regeln.BEBEN_KRAFT, "beben_kraft"), 2.6))
 			t.biss_pause = maxf(t.biss_pause, 0.6)
+	_erstarren(betaeubt, "betaeubt", Regeln.BETAEUBT_DAUER)
 	_effekt("beben", {"pos": mitte, "weite": weite})
 	_brummen(_rechts, 1.0, 0.25)
 	_brummen(_links, 1.0, 0.25)
+
+## Betäubt oder verliebt: Diese Insekten können sich eine Weile nicht rühren.
+func _erstarren(wer: Array[Tier], wie: String, dauer: float) -> void:
+	if wer.is_empty():
+		return
+	for t in wer:
+		if wie == "betaeubt":
+			_fallen_lassen(t)
+		t.b.erstarren(dauer, wie == "betaeubt")
+		t.modell.erstarren(dauer, wie)
+	netz.ereignis.rpc("starr", {"nrs": wer.map(func(t: Tier) -> int: return t.nr), "wie": wie, "dauer": dauer})
 
 func _klebnetz_an() -> void:
 	if _klebnetz_pause > 0.0:
 		return
 	_klebnetz_pause = _wert(Regeln.KLEBNETZ_PAUSE, "klebnetz_pause")
 	_klebnetz = Regeln.KLEBNETZ_DAUER
-	if spinnen_art == "pfau":            # Sie tanzt, und alle bleiben vor Staunen fast stehen
+	if spinnen_art == "pfau":            # Sie tanzt, und alle im Netz bleiben verliebt stehen
 		spinne.tanzen()
+		var verliebt: Array[Tier] = []
+		for t: Tier in tiere.values():
+			if t.zustand == FLIEGT and t.b.starr <= 0.0 and Regeln.BODEN - t.b.pos.y < Regeln.VERLIEBT_TIEFE:
+				verliebt.append(t)
+		_erstarren(verliebt, "verliebt", Regeln.VERLIEBT_DAUER)
 		_effekt("tanz", {"pos": Vector3(_kopf.global_position.x, Regeln.BODEN + 0.3, _kopf.global_position.z)})
 	else:
 		_effekt("klebnetz", {"pos": Vector3(0, Regeln.BODEN + 0.02, 0)})
 	_brummen(_links, 0.6, 0.3)
 
 func _faden_ziehen(dt: float) -> void:
-	var will := _knopf("faden") and _benommen <= 0.0 and _kokon() == null      # Erst fressen, dann wieder fangen
+	var kokon := _kokon() != null
+	var will := _knopf("faden") and _benommen <= 0.0 and (not kokon or not _faden_opfer.is_empty())      # Erst fressen, dann wieder fangen
 	if _faden_leer and (not will or _faden_rest > 1.5):
 		_faden_leer = _faden_rest < 0.4
 	_faden_an = will and not _faden_leer and _faden_rest > 0.0
@@ -870,63 +894,87 @@ func _faden_ziehen(dt: float) -> void:
 			_faden_leer = true
 	else:
 		_faden_rest = minf(_faden_voll(), _faden_rest + dt * _faden_voll() / Regeln.FADEN_LADEN)
-	_druese.get_node("Kokon").visible = tiere.values().any(func(t: Tier) -> bool: return t.zustand == GEFANGEN)
 	if _faden_ton.playing != _faden_an:
 		_faden_ton.playing = _faden_an
 	var duese := _druese.to_global(Werkzeuge.DUESE)
 	if not _faden_an:
-		_faden_opfer = -1
+		_faden_opfer.clear()
 		_faden_lang = 0.0
 		_faden_ende = duese
-		feld.linie("faden", false, duese, duese, 0.006)
+		_faeden_zeigen(duese)
 		return
 	var richtung := -_druese.global_basis.z
 	var weite := _wert(Regeln.FADEN_WEITE, "faden_weite")
 	if _faden_lang == 0.0:
 		_effekt("schuss", {"pos": duese})
 	_faden_lang = minf(_faden_lang + dt * 16.0, weite)     # Der Faden schießt hinaus
-	# Klebt schon etwas? Sonst das Tier suchen, auf das der Faden am besten zielt.
-	var t: Tier = tiere.get(_faden_opfer)
-	if t == null or not _faden_haelt(t) or t.b.pos.distance_to(duese) > weite + 0.8:
-		t = null
-		var best := deg_to_rad(Regeln.FADEN_WINKEL)
-		for x: Tier in tiere.values():
-			var w := richtung.angle_to(x.b.pos - duese)
-			if _faden_haelt(x) and x.b.pos.distance_to(duese) < _faden_lang + 0.2 and w < best:
-				best = w
-				t = x
-		if t:
-			_effekt("klebt", {"pos": t.b.pos})
-			_brummen(_links, 0.7, 0.1)
-	_faden_opfer = t.nr if t else -1
-	if t == null:
+	# Was klebt noch? Was los ist, fällt weg.
+	_faden_opfer = _faden_opfer.filter(func(n: int) -> bool: return tiere.has(n) and _faden_haelt(tiere[n]) and tiere[n].b.pos.distance_to(duese) <= weite + 0.8)
+	while not kokon and _faden_opfer.size() < int(_wert(1.0, "faden_anzahl")):
+		var neu := _faden_sucht(duese, richtung)
+		if neu == null:
+			break
+		_faden_opfer.append(neu.nr)
+		_effekt("klebt", {"pos": neu.b.pos})
+		_brummen(_links, 0.7, 0.1)
+	if _faden_opfer.is_empty():
 		_faden_ende = duese + richtung * _faden_lang - Regeln.OBEN * 0.02 * _faden_lang * _faden_lang
-		feld.linie("faden", true, duese, _faden_ende, 0.006)
+		_faeden_zeigen(duese)
 		return
 	_brummen(_links, 0.2, 0.05)
-	_faden_ende = t.b.pos
-	feld.linie("faden", true, duese, _faden_ende, 0.006)
+	_faden_ende = tiere[_faden_opfer[0]].b.pos
+	_faeden_zeigen(duese)
+	for n: int in _faden_opfer.duplicate():
+		_heranziehen(tiere[n], duese, dt)
+
+## Das Tier, auf das der Faden am besten zielt. Hängt schon eins daran, fliegen die nächsten Fäden breit gefächert.
+func _faden_sucht(duese: Vector3, richtung: Vector3) -> Tier:
+	var t: Tier = null
+	var best := deg_to_rad(Regeln.FADEN_WINKEL if _faden_opfer.is_empty() else Regeln.FADEN_FAECHER)
+	for x: Tier in tiere.values():
+		var w := richtung.angle_to(x.b.pos - duese)
+		if w < best and x.b.pos.distance_to(duese) < _faden_lang + 0.2 and not x.nr in _faden_opfer and _faden_haelt(x):
+			best = w
+			t = x
+	return t
+
+func _heranziehen(t: Tier, duese: Vector3, dt: float) -> void:
 	var d := t.b.pos - duese
-	if d.length() < 0.3:
-		_faden_opfer = -1
-		gefangen += 1
-		if t.helfer_zeit > 0.0:
-			_effekt("zack", {"pos": t.b.pos, "farbe": t.farbe})
-			_erledigt(t)
-			return
-		t.zustand = GEFANGEN
-		_fallen_lassen(t)
-		t.zappeln = 0
-		t.uhr = Regeln.GEFANGEN_MAX
-		_an(t, "gefangen", {})
-		_effekt("schnapp", {"pos": t.b.pos, "farbe": t.farbe})
-		_brummen(_links, 1.0, 0.2)
-	else:
+	if d.length() >= 0.3:
 		var zug := -d.normalized() * _wert(Regeln.FADEN_KRAFT, "faden_kraft")
 		if t.peer == 0:
 			t.b.pos += zug * dt
 		else:
 			netz.zug.rpc_id(t.peer, zug)
+		return
+	_faden_opfer.erase(t.nr)
+	gefangen += 1
+	if t.helfer_zeit > 0.0:
+		_effekt("zack", {"pos": t.b.pos, "farbe": t.farbe})
+		_erledigt(t)
+		return
+	t.zustand = GEFANGEN
+	_fallen_lassen(t)
+	t.zappeln = 0
+	t.b.starr = 0.0
+	t.uhr = _halten()
+	_an(t, "gefangen", {})
+	_effekt("schnapp", {"pos": t.b.pos, "farbe": t.farbe})
+	_brummen(_links, 1.0, 0.2)
+
+## Zeichnet alle Fäden. Den ersten kennt das iPhone aus der Lage der Welt, von den anderen erfährt es hier.
+func _faeden_zeigen(duese: Vector3) -> void:
+	feld.linie("faden", _faden_an, duese, _faden_ende, 0.006)
+	var mehr := _faden_opfer.slice(1)
+	for i in Regeln.FAEDEN_HOECHSTENS - 1:
+		feld.linie("faden%d" % i, i < mehr.size(), duese, tiere[mehr[i]].b.pos if i < mehr.size() else duese, 0.006)
+	if mehr != _faeden_alt:
+		_faeden_alt = mehr
+		netz.ereignis.rpc("faeden", {"nrs": mehr})
+
+## So lange bleibt ein gefangenes Insekt eingewickelt.
+func _halten() -> float:
+	return _wert(Regeln.GEFANGEN_MAX, "halten")
 
 func _faden_haelt(t: Tier) -> bool:
 	return t.zustand == FLIEGT and not _vorsprung() and not feld.in_wolke(t.b.pos) and not (t.b.art == "motte" and t.wirkt > 0.0 and spinnen_art != "bola") and not (_demo and _demo.held == t and _demo.uhr < 7.5)
@@ -944,7 +992,7 @@ func _kokon() -> Tier:
 ## Kokon zum Mund führen: Die Spinne frisst das Insekt und bekommt Leben zurück.
 func _fressen_pruefen() -> void:
 	var t := _kokon()
-	if t == null or t.uhr > Regeln.GEFANGEN_MAX - 0.5:
+	if t == null or t.uhr > _halten() - 0.5:
 		return
 	var mund := _kopf.global_position - _kopf.global_basis.z * 0.1 - _kopf.global_basis.y * 0.1
 	if t.b.pos.distance_to(mund) > Regeln.FRESSEN_NAH and not _knopf("fressen"):
@@ -1035,10 +1083,19 @@ func _tier_schritt(t: Tier, dt: float) -> void:
 				t.modell.setze(t.b.pos, t.b.yaw, 0.0, true)
 		GEFANGEN:
 			t.uhr -= dt
-			t.b.pos = _druese.to_global(Vector3(0, 0.08, -0.02))
+			t.b.pos = _druese.to_global(Vector3(0, 0.08, -0.02) + _platz(t))
 			if t.uhr <= 0.0:
 				_befreien(t)
 		FLIEGT:
+			if t.b.starr > 0.0:                # Betäubt oder verliebt: kein Laufen, kein Knabbern
+				if t.peer == 0:
+					t.b.schritt(dt, Vector2.ZERO)
+				else:                          # Das iPhone rechnet den Sturz selbst
+					t.b.starr -= dt
+				t.b.haelt = false
+				t.modell.visible = true
+				t.modell.setze(t.b.pos, t.b.yaw, t.b.pitch)
+				return
 			if t.peer == 0 and not _vorsprung():
 				_computer(t, dt)
 			var f := Regeln.am_schatz(t.b.pos, reste) if phase == SPIEL and t.ladung < 0 else -1
@@ -1052,8 +1109,19 @@ func _tier_schritt(t: Tier, dt: float) -> void:
 				elif _an_der_spinne(t):
 					_spinne_beissen(t)
 	t.modell.visible = t.zustand != TOT
-	t.modell.scale = Vector3.ONE * (0.35 if t.zustand == GEFANGEN else (0.6 if t.helfer_zeit > 0.0 else 1.0))
+	t.modell.verpacken(t.zustand == GEFANGEN)
+	t.modell.scale = Vector3.ONE * (InsektModell.KOKON_GROSS if t.zustand == GEFANGEN else (0.6 if t.helfer_zeit > 0.0 else 1.0))
 	t.modell.setze(t.b.pos, t.b.yaw, t.b.pitch)
+
+## Hängen mehrere Kokons an der Drüse, liegen sie nebeneinander.
+func _platz(t: Tier) -> Vector3:
+	var i := 0
+	for x: Tier in tiere.values():
+		if x == t:
+			break
+		if x.zustand == GEFANGEN:
+			i += 1
+	return Vector3([0.0, 0.13, -0.13][i % 3], 0.02 * i, 0)
 
 ## Krabbler beißen von unten in die Beine, Flieger durch das Netz oder draußen im Wald.
 func _an_der_spinne(t: Tier) -> bool:

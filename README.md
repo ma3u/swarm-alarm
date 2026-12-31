@@ -37,7 +37,7 @@ Wir suchen Familien, die mitspielen und uns sagen, was besser werden muss. Schre
 | Linke Hand zum Mund | Den Kokon fressen und Leben zurückbekommen |
 | A | Großer Sprung dorthin, wo man hinschaut, auch nach vorne durch das Netz in den Wald |
 | Nochmal A | Der Sicherheitsfaden reißt die Spinne zurück. Nach fünf Sekunden macht er das allein |
-| X | Klebnetz: Alle Insekten werden langsam. Die Pfauenspinne tanzt stattdessen, mit derselben Wirkung |
+| X | Klebnetz: Alle Insekten werden langsam. Die Pfauenspinne tanzt stattdessen |
 | Rechter Zeigefinger | Start, im Spiel Netzbeben |
 | Linker Stick | Im Netz klettern: links, rechts, hoch und runter |
 | Vor dem Start: X oder rechter Stick | Andere Spinne aussuchen |
@@ -48,11 +48,11 @@ Fünf Spinnen stehen zur Wahl:
 
 | Spinne | Besonderheit im Spiel |
 |---|---|
-| Königs-Vogelspinne | Ihr Netzbeben ist stärker und reicht weiter |
-| Pfauenspinne | springt oft und weit, und ihr Tanz lässt alle staunen |
-| Darwins Rindenspinne | Ihr Faden reicht weiter und hält länger |
+| Königs-Vogelspinne | Bebt ihr Netz, fallen die Insekten betäubt auf den Waldboden und verlieren ihre Beute |
+| Pfauenspinne | Tanzt sie, bleiben alle Insekten am Netz drei Sekunden lang verliebt stehen. Sie springt auch oft und weit |
+| Darwins Rindenspinne | schießt mehrere Fäden und fängt bis zu drei Insekten auf einmal |
 | Speispinne | spuckt ihr Klebnetz doppelt so oft |
-| Bolaspinne | Ihr Faden zieht stärker und hält sogar Motten fest |
+| Bolaspinne | Hält ihre Beute am längsten fest, sogar Motten |
 
 ### Insekten (iPhone)
 
@@ -112,7 +112,7 @@ Die Fähigkeiten sind echten Tieren nachempfunden. Das Spiel zeigt dazu kurze Fa
 - **Stinkwanzen** legen ihre Eier in Gruppen unter Blätter ([University of Illinois](https://extension.illinois.edu/insects/brown-marmorated-stink-bug)).
 - **Manche Motten** schlüpfen aus Seidenkokons, die an Ästen oder Stämmen hängen ([Brandywine Conservancy](https://brandywine.org/conservancy/blog/awaiting-emergence)).
 
-Erfunden ist die Mischung: Käfer stehlen in echt keine Donuts, Riesenhornissen bauen ihr Nest meist in der Erde, und einen Hornstoß gegen Spinnen hat noch niemand gemessen. Heuschrecken bauen keine Nester, bei uns springen sie einfach aus dem Gras. Keine echte Spinne baut ein Riesennetz und springt darin herum. In echt fliegt das Nachtpfauenauge nur nachts und frisst nichts. Auch Donuts fressen Spinnen nicht, sie bewachen sie nur im Spiel.
+Erfunden ist die Mischung: Käfer stehlen in echt keine Donuts, verlieben sich nicht in tanzende Spinnen, Riesenhornissen bauen ihr Nest meist in der Erde, und einen Hornstoß gegen Spinnen hat noch niemand gemessen. Heuschrecken bauen keine Nester, bei uns springen sie einfach aus dem Gras. Keine echte Spinne baut ein Riesennetz und springt darin herum. In echt fliegt das Nachtpfauenauge nur nachts und frisst nichts. Auch Donuts fressen Spinnen nicht, sie bewachen sie nur im Spiel.
 
 ## Selbst verändern
 
@@ -175,6 +175,8 @@ Die Spinne und alle Insekten sind Foto-Scans echter Tiere. Wir haben die Scans v
 | Wanderheuschrecke | [Migratory Locust](https://sketchfab.com/3d-models/cc0-migratory-locust-l-migratoria-b63750b883b446358265beca24b566bf) | [ffish.asia / floraZia.com](https://sketchfab.com/ffishAsia-and-floraZia) | CC0 |
 | Gelbfleckige Stinkwanze | [Yellow-spotted Stink Bug](https://sketchfab.com/3d-models/cc0-yellow-spotted-stink-bug-e-fullo-82c19914a91f4860a866624b7bb5a073) | [ffish.asia / floraZia.com](https://sketchfab.com/ffishAsia-and-floraZia) | CC0 |
 | Rotkopf-Hundertfüßer | [Chinese Red-headed Centipede](https://sketchfab.com/3d-models/cc0-chinese-red-headed-centipede-8f8d1c0305d04637b7abaf4cb54d25a8) | [ffish.asia / floraZia.com](https://sketchfab.com/ffishAsia-and-floraZia) | CC0 |
+
+Die eingewickelten Insekten im Netz sind dieselben Scans: Der Kopf ist echt, die Seide drumherum berechnet `werkzeug/kokons_bauen.gd`.
 
 So entstehen die Modelle: `werkzeug/tiere_umbauen.gd` verkleinert den Scan (mit `form_verkleinern.c`) und malt Farbe und Poren neu auf (mit `haut_backen.c`). `werkzeug/tiere_gelenke.gd` findet Beine, Fühler und Flügel. `werkzeug/hornisse_fluegel.gd` trennt danach die Flügel der Hornisse vom Körper. `skripte/tier_scan.gd` bewegt sie.
 

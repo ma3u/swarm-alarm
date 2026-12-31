@@ -4,8 +4,8 @@ extends Node
 
 const PORT := 8765
 const SUCH_PORT := 8766
-const FRAGE := "SCHWARM?3"
-const ANTWORT := "SCHWARM!3"
+const FRAGE := "SCHWARM?4"
+const ANTWORT := "SCHWARM!4"
 const MAX_SPIELER := 8
 
 # Gastgeber

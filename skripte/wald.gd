@@ -45,6 +45,7 @@ var _dichte := 1.0
 var _kronen := []                # Wo Blätterbüschel hängen
 
 func _ready() -> void:
+	Sonne.vergessen()
 	_z.seed = 11
 	_rausch.frequency = 0.35
 	_dichte = 0.35 if OS.get_name() == "Android" else 1.0      # Die Quest 2 schafft weniger Pflanzen
@@ -127,6 +128,7 @@ func _boden() -> void:
 # ---------- Bäume ----------
 ## Ein Stamm oder Ast durch mehrere Punkte, mit Buckeln, Rinde und Moos auf der Oberseite.
 func _stamm(st: SurfaceTool, punkte: Array, dick: float, ende: float, moos := 0.3, fein := 16, licht := 1.0) -> void:
+	Sonne.stamm(punkte, dick, ende)
 	var kurve := Curve3D.new()
 	for i in punkte.size():
 		var t: Vector3 = (punkte[mini(i + 1, punkte.size() - 1)] - punkte[maxi(i - 1, 0)]) * 0.17
@@ -332,7 +334,7 @@ static func nest_ort(art: String) -> Vector3:
 func _nester() -> void:
 	var stoffe := {
 		"loch": Formen.stoff(Color("060403")), "rand": Bau.panzer(Color("6e4a2c"), 0.9, 1.0), "mehl": Bau.panzer(Color("a9814f"), 1.0, 0.6),
-		"papier": Bau.panzer(Color("a79a86"), 0.95, 0.7), "streifen": Bau.panzer(Color("6f6353"), 0.95, 0.6), "seide": Bau.panzer(Color("cfc4a4"), 0.7, 0.5), "ei": Formen.stoff(Color("dfe6b4")),
+		"papier": Bau.panzer(Color("a79a86"), 0.95, 0.7), "streifen": Bau.panzer(Color("6f6353"), 0.95, 0.6), "seide": Kokon.seide(), "ei": Formen.stoff(Color("dfe6b4")),
 		"erde": Bau.panzer(Color("8a6440"), 1.0, 0.8), "eichel": Bau.panzer(Color("a8743a"), 0.35, 0.3),
 	}
 	stoffe["loch"].shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

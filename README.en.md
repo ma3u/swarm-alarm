@@ -35,11 +35,11 @@ We are looking for families who play the game and tell us what to improve. Pleas
 
 | Spider | Special in the game |
 |---|---|
-| King Baboon Spider | stronger web quake that reaches further |
-| Peacock Spider | jumps often and far, and everyone stares at its dance |
-| Darwin's Bark Spider | its thread reaches further and lasts longer |
+| King Baboon Spider | when its web quakes, insects drop to the forest floor, stunned, and lose their loot |
+| Peacock Spider | when it dances, all insects at the web fall in love and stop for three seconds. It also jumps often and far |
+| Darwin's Bark Spider | shoots several threads and catches up to three insects at once |
 | Spitting Spider | spits its sticky web twice as often |
-| Bolas Spider | its thread pulls harder and even holds moths |
+| Bolas Spider | holds its prey the longest, even moths |
 
 ## Insects (iPhone)
 

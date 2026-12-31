@@ -20,6 +20,7 @@ var nr := -1
 var zustand := Verteidiger.FLIEGT
 var phase := 0
 var klebnetz := 0.0
+var _faeden := []                 # Diese Tiere hängen an zusätzlichen Fäden
 var ladung := -1                  # Dieser Schatz liegt auf dem eigenen Rücken
 var _knabber_uhr := 0.0
 var liste := {}
@@ -435,7 +436,6 @@ func _welt(w: PackedFloat32Array) -> void:
 	_kralle.get_node("Vergiftet").visible = w[4] > 0.0
 	_kralle.get_node("Scharf").visible = w[4] <= 0.0
 	_welt_alt = w
-	var kokon := zustand == Verteidiger.GEFANGEN
 	var traeger := {}
 	var i := KOPF_LAENGE
 	while i + 8 < w.size():
@@ -450,13 +450,12 @@ func _welt(w: PackedFloat32Array) -> void:
 			var z := int(w[i + 6])
 			if z == Verteidiger.FLIEGT and not m.visible:
 				m.schluepfen()
-			kokon = kokon or z == Verteidiger.GEFANGEN
+			m.verpacken(z == Verteidiger.GEFANGEN)
 			m.visible = z != Verteidiger.TOT
-			m.scale = Vector3.ONE * (0.35 if z == Verteidiger.GEFANGEN else (0.6 if m.get_meta("helfer") else 1.0))
+			m.scale = Vector3.ONE * (InsektModell.KOKON_GROSS if z == Verteidiger.GEFANGEN else (0.6 if m.get_meta("helfer") else 1.0))
 			m.setze(Vector3(w[i + 1], w[i + 2], w[i + 3]), w[i + 4], w[i + 5])
 		i += 9
 	feld.traeger_setzen(traeger)
-	_druese.get_node("Kokon").visible = kokon
 
 static func lage_aus(w: PackedFloat32Array, i: int) -> Transform3D:
 	return Transform3D(Basis(Quaternion(w[i + 3], w[i + 4], w[i + 5], w[i + 6]).normalized()), Vector3(w[i], w[i + 1], w[i + 2]))
@@ -518,12 +517,29 @@ func _ereignis(was: String, d: Dictionary) -> void:
 			Input.vibrate_handheld(200)
 		"gefangen":
 			zustand = Verteidiger.GEFANGEN
+			b.starr = 0.0
+			mein_modell.verpacken(true)
 			_gezappelt = 0
 			anzeige.zappeln = 0.0
 			Input.vibrate_handheld(120)
 		"befreit":
 			_erscheinen(d)
 			b.stossen(d["v"])
+		"starr":                                  # Betäubt vom Beben oder verliebt in die Tänzerin
+			for n: int in d["nrs"]:
+				if n == nr:
+					b.erstarren(d["dauer"], d["wie"] == "betaeubt")
+					mein_modell.erstarren(d["dauer"], d["wie"])
+					_schub = 0.0
+					Input.vibrate_handheld(200)
+					if d["wie"] == "betaeubt":
+						_melde(Sprache.t("BETÄUBT!", "STUNNED!"), Sprache.t("Das Beben hat dich vom Netz geworfen.", "The quake threw you off the web."), d["dauer"])
+					else:
+						_melde(Sprache.t("VERLIEBT!", "IN LOVE!"), Sprache.t("Was für ein Tanz! Du kannst dich nicht rühren.", "What a dance! You cannot move."), d["dauer"])
+				elif modelle.has(n):
+					modelle[n].erstarren(d["dauer"], d["wie"])
+		"faeden":
+			_faeden = d["nrs"]
 		"stoss":
 			b.stossen(d["v"])
 			Input.vibrate_handheld(50)
@@ -588,8 +604,10 @@ func _erscheinen(d: Dictionary) -> void:
 	b.impuls = Vector3.ZERO
 	b.steigen = 0.0
 	b.haelt = false
+	b.starr = 0.0
 	ladung = -1
 	mein_modell.visible = true
+	mein_modell.verpacken(false)
 	mein_modell.setze(b.pos, b.yaw, 0.0, true)
 	mein_modell.schluepfen()
 	anzeige.zappeln = -1.0
@@ -635,12 +653,12 @@ func _input(e: InputEvent) -> void:
 
 func _zappeln() -> void:
 	_gezappelt += 1
-	anzeige.zappeln = float(_gezappelt) / Regeln.ZAPPELN_NOETIG
+	anzeige.zappeln = _gezappelt / (Regeln.ZAPPELN_NOETIG * Regeln.spinne(_spinnen_art, "halten"))
 	netz.zappeln.rpc_id(1)
 	Input.vibrate_handheld(20)
 
 func _kann() -> void:
-	if zustand != Verteidiger.FLIEGT or _kann_pause > 0.0 or _vorsprung():
+	if zustand != Verteidiger.FLIEGT or b.starr > 0.0 or _kann_pause > 0.0 or _vorsprung():
 		return
 	_kann_pause = Regeln.ARTEN[_art]["kann_pause"]
 	netz.faehigkeit.rpc_id(1)
@@ -747,6 +765,12 @@ func _spiel_schritt(dt: float) -> void:
 		var a := _welt_alt
 		_faden_ende = _faden_ende.lerp(Vector3(a[11], a[12], a[13]), w)
 		feld.linie("faden", a[5] > 0.5, _druese.to_global(Werkzeuge.DUESE), _faden_ende, 0.008)
+		for i in Regeln.FAEDEN_HOECHSTENS - 1:
+			var m: InsektModell = null
+			if a[5] > 0.5 and i < _faeden.size():
+				m = mein_modell if _faeden[i] == nr else modelle.get(_faeden[i])
+			var duese := _druese.to_global(Werkzeuge.DUESE)
+			feld.linie("faden%d" % i, m != null, duese, m.global_position if m else duese, 0.008)
 		feld.linie("seil", a[14] > 0.5, spinne.spinnwarze(), Vector3(a[15], a[16], a[17]), 0.006)
 	_kann_pause = maxf(0.0, _kann_pause - dt)
 	_schub = maxf(0.0, _schub - dt)
@@ -775,7 +799,7 @@ func _spiel_schritt(dt: float) -> void:
 				netz.lage.rpc_id(1, b.pos, b.yaw, b.pitch)
 		Verteidiger.GEFANGEN:
 			b.pos = _druese.to_global(Vector3(0, 0.08, -0.02))
-			mein_modell.scale = Vector3.ONE * 0.35
+			mein_modell.scale = Vector3.ONE * InsektModell.KOKON_GROSS
 			mein_modell.setze(b.pos, b.yaw, 0.0, true)
 		Verteidiger.TOT:
 			_tot_uhr -= dt

@@ -57,6 +57,10 @@ func _tier(art: String) -> void:
 	m.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(m)
 	_dazu(m, _teile.size())
+	var k := Kokon.new().bauen(art)
+	k.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(k)
+	_dazu(k, _teile.size())
 
 func _effekte(feld: Spielfeld) -> void:
 	var hell := Formen.stoff(Color.WHITE, 1.5)
@@ -65,7 +69,7 @@ func _effekte(feld: Spielfeld) -> void:
 	p.one_shot = false
 	add_child(p)
 	_dazu(p, _teile.size())
-	for a: Array in [[Formen.ring(0.9, 1.0), klar], [feld.klebnetz_mesh(), klar], [Formen.rohr(1, 1, 1, 5), hell], [Formen.kugel(0.4, 20), Spielfeld.dunst(0.4)]]:
+	for a: Array in [[Formen.ring(0.9, 1.0), klar], [feld.klebnetz_mesh(), klar], [Formen.rohr(1, 1, 1, 5), hell], [Formen.kugel(0.4, 20), Spielfeld.dunst(0.4)], [QuadMesh.new(), Zeichen.stoff("verliebt")], [QuadMesh.new(), Zeichen.stoff("betaeubt")]]:
 		_dazu(Formen.teil(self, a[0], a[1]), _teile.size())
 
 func _deckel_bauen(kopf: Node3D) -> void:

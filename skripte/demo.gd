@@ -95,7 +95,7 @@ func _process(dt: float) -> void:
 	anzeige.stick = anzeige.stick.lerp(held.lenk, 0.3)
 	anzeige.bereit = 1.0 - held.kann_pause / float(Regeln.ARTEN[held.b.art]["kann_pause"])
 	anzeige.knopf_an = held.wirkt > 0.0
-	anzeige.zappeln = clampf((Regeln.GEFANGEN_MAX - held.uhr) / 2.4, 0, 1) if held.zustand == Verteidiger.GEFANGEN else -1.0
+	anzeige.zappeln = clampf((v._halten() - held.uhr) / 2.4, 0, 1) if held.zustand == Verteidiger.GEFANGEN else -1.0
 	if held.zustand == Verteidiger.GEFANGEN:
 		InsektSpieler.kamera_folgen(kamera, held.b, dt, v._kopf.global_position)
 	anzeige.gross_text = ""

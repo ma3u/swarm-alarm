@@ -57,18 +57,5 @@ static func druese() -> Node3D:
 			b.stab("dunkel", Vector3(cos(a) * 0.022, sin(a) * 0.022, -0.15), Vector3(cos(a) * 0.026, sin(a) * 0.026, -0.26), 0.019, 0.007, 8)
 			b.kugel("faden", Vector3(cos(a) * 0.026, sin(a) * 0.026, -0.265), Vector3.ONE * 0.009, Vector3.ZERO, 6)
 		_bauteile["druese"] = b.fertig()
-		var k := Bau.new(21)
-		for i in 26:
-			var u := Vector3(k._zufall.randfn(), k._zufall.randfn(), k._zufall.randfn()).normalized()
-			var w := u.cross(Vector3(k._zufall.randfn(), k._zufall.randfn(), k._zufall.randfn())).normalized()
-			var alt := u * 0.085
-			for j in 7:
-				var neu := (u * cos((j + 1) * 0.9) + w * sin((j + 1) * 0.9)) * 0.085
-				k.stab("faden", alt, neu, 0.0022, 0.0022, 3)
-				alt = neu
-		_bauteile["kokon"] = k.fertig()
 	Bau.zeigen(n, _bauteile["druese"], _stoffe())
-	var ko := Bau.zeigen(n, _bauteile["kokon"], _stoffe(), Vector3(0, 0.1, -0.02))
-	ko.name = "Kokon"
-	ko.visible = false
 	return n
