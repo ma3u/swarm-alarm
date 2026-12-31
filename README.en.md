@@ -1,10 +1,10 @@
-# Swarm Alarm
+# <img src="logo.svg" alt="Swarm Alarm" width="360">
 
 [Deutsche Version](README.md) (more details, all sources)
 
 **Website with videos and tester sign-up:** [swarm.mabu.red/en](https://swarm.mabu.red/en/)
 
-A party game for the whole family. **One person** wears the Meta Quest and is a giant spider. **Everyone else** attacks with their iPhones as insects. A huge web hangs between the trees of a sunny forest, with the spider's five treasures stuck in it: a doughnut, a honeycomb, an apple, cheese and a strawberry. The insects want to steal them.
+A party game for the whole family. **One person** wears the Meta Quest and is a giant spider. **Everyone else** attacks with their iPhones or iPads as insects. A huge web hangs between the trees of a sunny forest, with the spider's five treasures stuck in it: a doughnut, a honeycomb, an apple, cheese and a strawberry. The insects want to steal them.
 
 1. **Nibble it free:** an insect reaches a treasure and chews through the threads. The spider gets an alarm at once.
 2. **Carry it home:** the treasure sits on the insect's back and slows it down. A glowing trail leads to its own nest. A red arrow shows the spider where the thief is.
@@ -16,7 +16,7 @@ At the start, the insects wait in their nests for six seconds so the spider can 
 
 ## Testers wanted
 
-We are looking for families who play the game and tell us what to improve. Please open an [issue](https://github.com/ma3u/swarm-alarm/issues/new): which Quest and which iPhone do you have, and how many people play? Issues are public, so please do not post e-mail addresses or phone numbers.
+We are looking for families who play the game and tell us what to improve. Please open an [issue](https://github.com/ma3u/swarm-alarm/issues/new): which Quest and which iPhone or iPad do you have, and how many people play? Issues are public, so please do not post e-mail addresses or phone numbers.
 
 ## Spider (Quest)
 
@@ -41,7 +41,7 @@ We are looking for families who play the game and tell us what to improve. Pleas
 | Spitting Spider | spits its sticky web twice as often |
 | Bolas Spider | holds its prey the longest, even moths |
 
-## Insects (iPhone)
+## Insects (iPhone and iPad)
 
 Steer on the left, use your ability on the right. If you are wrapped up, tap fast to break free. The button at the top left switches the language.
 

@@ -7,8 +7,10 @@ Gibt es die Test-Apps, hier nur die Adresse eintragen und neu bauen. Die QR-Code
 /iphone/ und /quest/ und leiten dann von selbst weiter. Sie bleiben also immer gültig.
 """
 import html
+import json
 import math
 import os
+import shutil
 from urllib.parse import quote
 
 TESTFLIGHT = ""      # zum Beispiel https://testflight.apple.com/join/...
@@ -26,10 +28,10 @@ SPINNEN = ["baboon", "pfau", "rinde", "spei", "bola"]
 T = {
     "de": {
         "pfad": "", "hoch": "", "andere": "en/", "andere_lang": "en", "andere_name": "English",
-        "titel": "Swarm Alarm: Riesenspinne in der Quest gegen Insekten am iPhone",
-        "beschreibung": "Ein Partyspiel für die Familie: Eine Person ist in der Meta Quest die Riesenspinne, alle anderen stehlen als Insekten am iPhone ihre Schätze. Wir suchen Tester.",
+        "titel": "Swarm Alarm: Riesenspinne in der Quest gegen Insekten an iPhone und iPad",
+        "beschreibung": "Ein Partyspiel für die Familie: Eine Person ist in der Meta Quest die Riesenspinne, alle anderen stehlen als Insekten an iPhone und iPad ihre Schätze. Wir suchen Tester.",
         "h1": "Eine Riesenspinne gegen einen Schwarm voller Diebe",
-        "intro": "Eine Person setzt die Meta Quest auf und bewacht ihr Netz. Alle anderen krabbeln und fliegen am iPhone los und stehlen ihr die Schätze.",
+        "intro": "Eine Person setzt die Meta Quest auf und bewacht ihr Netz. Alle anderen krabbeln und fliegen an iPhone oder iPad los und stehlen ihr die Schätze.",
         "knopf": "Tester werden", "knopf2": "Video ansehen",
         "runde": "So läuft eine Runde",
         "schritte": [
@@ -45,6 +47,8 @@ T = {
         "video_text": "Beide Videos zeigen Testrunden am Mac, alle Rollen spielt der Computer. Damals haben die Insekten die Schätze noch gefressen. Heute stehlen sie sie.",
         "datenschutz": "Erst wenn ihr auf ein Video tippt, wird es von YouTube geladen. Dabei gehen Daten an YouTube.",
         "kommentar": "Schreibt uns unter dem Video, welches Insekt noch fehlt",
+        "hoeren": "Geschichte hören", "stopp": "Stopp",
+        "stimme": "Tippt auf „Geschichte hören“, dann erzählt eine begeisterte Kinderstimme, was das Tier Besonderes kann. Die Stimme ist künstlich, die Fakten sind echt.",
         "schwarm": "Sucht euch euer Tier aus",
         "schwarm_text": "Alle zehn sind 3D-Scans echter Tiere, und ihre Fähigkeiten sind der Natur nachempfunden.",
         "tiere": {
@@ -70,7 +74,7 @@ T = {
         },
         "tester": "Wir suchen Tester",
         "tester_text": "Wir sind eine Familie und bauen das Spiel gerade erst. Spielt mit und sagt uns, was Spaß macht, was ruckelt und was unfair ist.",
-        "iphone": "iPhone", "quest": "Meta Quest",
+        "iphone": "iPhone und iPad", "quest": "Meta Quest",
         "rolle_i": "für den Schwarm", "rolle_q": "für die Spinne",
         "bald_i": "Die Einladung über TestFlight ist noch nicht freigeschaltet.",
         "bald_q": "Die Testversion für die Quest ist noch nicht freigeschaltet.",
@@ -80,12 +84,12 @@ T = {
         "qr_alt": "QR-Code: führt zur Testseite für",
         "qr_text": "Scannt den Code mit der Kamera. Sobald die Testversionen da sind, führt derselbe Code direkt dorthin.",
         "brauchen": "Das braucht ihr",
-        "liste": ["eine Meta Quest. Ausprobiert haben wir bisher nur die Quest 2", "mindestens ein iPhone mit iOS 16 oder neuer, am besten vier", "ein WLAN, in dem alle Geräte sind", "Geduld: Das Spiel ist ein früher Prototyp und kann ruckeln oder abstürzen"],
+        "liste": ["eine Meta Quest. Ausprobiert haben wir bisher nur die Quest 2", "mindestens ein iPhone oder iPad mit iOS 16 oder neuer, am besten vier", "ein WLAN, in dem alle Geräte sind", "Geduld: Das Spiel ist ein früher Prototyp und kann ruckeln oder abstürzen"],
         "melden": "So meldet ihr euch",
         "melden_text": "Schreibt uns auf GitHub, welche Geräte ihr habt und wie viele mitspielen. Dafür braucht ihr ein kostenloses GitHub-Konto. Ohne Konto geht es auch mit einem Kommentar unter dem Video.",
         "melden_knopf": "Auf GitHub melden",
         "melden_achtung": "Beides ist öffentlich. Schreibt also keine E-Mail-Adresse, Telefonnummer oder Nachnamen hinein. Kinder fragen vorher bitte ihre Eltern.",
-        "issue_titel": "Wir wollen testen", "issue": "Unsere Quest:\nUnsere iPhones:\nSo viele spielen mit:\n\nBitte keine E-Mail-Adresse, Telefonnummer oder Nachnamen eintragen. Alles hier ist öffentlich.",
+        "issue_titel": "Wir wollen testen", "issue": "Unsere Quest:\nUnsere iPhones und iPads:\nSo viele spielen mit:\n\nBitte keine E-Mail-Adresse, Telefonnummer oder Nachnamen eintragen. Alles hier ist öffentlich.",
         "quellen": "Woher die Tiere kommen",
         "quellen_text": "Die Tiere beruhen auf 3D-Scans von Sketchfab. Wir haben sie verkleinert, neu bemalt und beweglich gemacht. Unter CC BY 4.0 stehen:",
         "quellen_cc0": "Riesenhornisse, Wanderheuschrecke, Stinkwanze und Hundertfüßer stammen von ffish.asia / floraZia.com (CC0), die Pflanzen von Poly Haven (CC0). Die Bilder auf dieser Seite sind mit dem Spiel gemacht.",
@@ -94,10 +98,10 @@ T = {
     },
     "en": {
         "pfad": "en/", "hoch": "../", "andere": "../", "andere_lang": "de", "andere_name": "Deutsch",
-        "titel": "Swarm Alarm: a giant spider on Quest against insects on iPhone",
-        "beschreibung": "A party game for families: one person is the giant spider on a Meta Quest, everyone else steals its treasures as insects on their iPhones. We are looking for testers.",
+        "titel": "Swarm Alarm: a giant spider on Quest against insects on iPhone and iPad",
+        "beschreibung": "A party game for families: one person is the giant spider on a Meta Quest, everyone else steals its treasures as insects on their iPhones and iPads. We are looking for testers.",
         "h1": "One giant spider against a swarm of thieves",
-        "intro": "One person puts on the Meta Quest and guards the web. Everyone else crawls and flies in on their iPhones to steal the treasures.",
+        "intro": "One person puts on the Meta Quest and guards the web. Everyone else crawls and flies in on their iPhones or iPads to steal the treasures.",
         "knopf": "Become a tester", "knopf2": "Watch the video",
         "runde": "How a round works",
         "schritte": [
@@ -113,6 +117,8 @@ T = {
         "video_text": "Both videos show test rounds on a Mac, with the computer playing every role. Back then the insects ate the treasures. Now they steal them.",
         "datenschutz": "A video only loads from YouTube when you tap it. YouTube then receives data about your visit.",
         "kommentar": "Tell us under the video which insect is still missing",
+        "hoeren": "Hear my story", "stopp": "Stop",
+        "stimme": "Tap “Hear my story” and an excited child’s voice tells you what makes the animal special. The voice is artificial, the facts are real.",
         "schwarm": "Pick your animal",
         "schwarm_text": "All ten are 3D scans of real animals, and their abilities are inspired by nature.",
         "tiere": {
@@ -138,7 +144,7 @@ T = {
         },
         "tester": "We are looking for testers",
         "tester_text": "We are a family, and we have only just started building this game. Play it and tell us what is fun, what stutters and what is unfair.",
-        "iphone": "iPhone", "quest": "Meta Quest",
+        "iphone": "iPhone and iPad", "quest": "Meta Quest",
         "rolle_i": "for the swarm", "rolle_q": "for the spider",
         "bald_i": "The TestFlight invitation is not open yet.",
         "bald_q": "The test version for Quest is not open yet.",
@@ -148,12 +154,12 @@ T = {
         "qr_alt": "QR code: leads to the test page for",
         "qr_text": "Scan the code with your camera. As soon as the test versions are ready, the same code takes you straight there.",
         "brauchen": "What you need",
-        "liste": ["a Meta Quest. So far we have only tried the Quest 2", "at least one iPhone with iOS 16 or later, ideally four", "one Wi-Fi network for all devices", "patience: this is an early prototype that may stutter or crash"],
+        "liste": ["a Meta Quest. So far we have only tried the Quest 2", "at least one iPhone or iPad with iOS 16 or later, ideally four", "one Wi-Fi network for all devices", "patience: this is an early prototype that may stutter or crash"],
         "melden": "How to sign up",
         "melden_text": "Tell us on GitHub which devices you have and how many of you will play. You need a free GitHub account for that. Without one, just leave a comment under the video.",
         "melden_knopf": "Sign up on GitHub",
         "melden_achtung": "Both are public, so please leave out e-mail addresses, phone numbers and last names. Kids, please ask your parents first.",
-        "issue_titel": "We want to test", "issue": "Our Quest:\nOur iPhones:\nNumber of players:\n\nPlease do not post e-mail addresses, phone numbers or last names. Everything here is public.",
+        "issue_titel": "We want to test", "issue": "Our Quest:\nOur iPhones and iPads:\nNumber of players:\n\nPlease do not post e-mail addresses, phone numbers or last names. Everything here is public.",
         "quellen": "Where the animals come from",
         "quellen_text": "The animals are based on 3D scans from Sketchfab. We made them smaller, repainted them and made them move. These are licensed under CC BY 4.0:",
         "quellen_cc0": "The hornet, locust, stink bug and centipede are by ffish.asia / floraZia.com (CC0), the plants by Poly Haven (CC0). The pictures on this page were made with the game.",
@@ -241,8 +247,11 @@ def bild(name, hoch, alt=""):
     return f'<img src="{hoch}bilder/{name}.webp" width="{b}" height="{h}" alt="{e(alt)}" loading="lazy">'
 
 
-def tiere(namen, texte, vorn, hoch):
-    return "\n".join(f'<li>{bild(vorn + a, hoch)}<h3>{e(texte[a][0])}</h3><p>{e(texte[a][1])}</p></li>' for a in namen)
+def tiere(namen, t, texte, vorn, sprache):
+    def knopf(a):
+        return (f'<button class="hoeren" type="button" data-geschichte="{t["hoch"]}geschichten/{sprache}_{a}.mp3" '
+                f'aria-label="{e(t["hoeren"])}: {e(texte[a][0])}">{e(t["hoeren"])}</button>')
+    return "\n".join(f'<li>{bild(vorn + a, t["hoch"])}<h3>{e(texte[a][0])}</h3><p>{e(texte[a][1])}</p>{knopf(a)}</li>' for a in namen)
 
 
 def beute(t, was, hoch):
@@ -266,7 +275,7 @@ def seite(sprache):
     schritte = "\n".join(f"<li>{bild(b, h)}<div><h3>{e(n)}</h3><p>{e(x)}</p></div></li>" for b, n, x in t["schritte"])
     scans = "\n".join(f'<li>{e(n)}: <a href="https://sketchfab.com/3d-models/{s[0]}">{e(s[1])}</a>, {e(s[2])}</li>' for n, s in zip(t["namen"], SCANS))
     return kopf(sprache, t["titel"], t["beschreibung"], BASIS + t["pfad"], h, sprachen) + f"""<body>
-<header class="oben"><a class="marke" href="./">Swarm Alarm</a><a class="sprache" href="{t['andere']}" lang="{t['andere_lang']}" hreflang="{t['andere_lang']}">{t['andere_name']}</a></header>
+<header class="oben"><a class="marke" href="./"><img src="{h}bilder/logo.svg" width="1080" height="752" alt="Swarm Alarm"></a><a class="sprache" href="{t['andere']}" lang="{t['andere_lang']}" hreflang="{t['andere_lang']}">{t['andere_name']}</a></header>
 <main>
 <section class="held">
 <picture><source media="(max-width: 47rem)" srcset="{h}bilder/wald_hoch.webp"><img src="{h}bilder/wald_breit.webp" width="2000" height="1000" alt="" fetchpriority="high"></picture>
@@ -301,13 +310,14 @@ def seite(sprache):
 <section class="schwarm">
 <h2>{e(t['schwarm'])}</h2>
 <p class="vorweg">{e(t['schwarm_text'])}</p>
+<p class="vorweg stimme">{e(t['stimme'])}</p>
 <ul class="tiere">
-{tiere(TIERE, t['tiere'], 'tier_', h)}
+{tiere(TIERE, t, t['tiere'], 'tier_', sprache)}
 </ul>
 <h2 class="zweite">{e(t['spinnen_h'])}</h2>
 <p class="vorweg">{e(t['spinnen_text'])}</p>
 <ul class="tiere spinnen">
-{tiere(SPINNEN, t['spinnen'], 'spinne_', h)}
+{tiere(SPINNEN, t, t['spinnen'], 'spinne_', sprache)}
 </ul>
 </section>
 
@@ -362,6 +372,28 @@ for (const a of document.querySelectorAll('[data-video]')) a.addEventListener('c
   a.replaceWith(f);
   f.focus();
 }});
+const ton = new Audio();
+let dran = null;
+function still() {{
+  ton.pause();
+  if (!dran) return;
+  dran.classList.remove('laeuft');
+  dran.textContent = {json.dumps(t['hoeren'])};
+  dran.style.removeProperty('--weit');
+  dran = null;
+}}
+for (const k of document.querySelectorAll('[data-geschichte]')) k.addEventListener('click', () => {{
+  const war = dran === k;
+  still();
+  if (war) return;
+  dran = k;
+  k.classList.add('laeuft');
+  k.textContent = {json.dumps(t['stopp'])};
+  ton.src = k.dataset.geschichte;
+  ton.play().catch(() => {{ if (dran === k) still(); }});
+}});
+ton.addEventListener('timeupdate', () => {{ if (dran && ton.duration) dran.style.setProperty('--weit', 100 * ton.currentTime / ton.duration + '%'); }});
+ton.addEventListener('ended', still);
 </script>
 </body>
 </html>
@@ -389,7 +421,7 @@ def testseite(was):
 </section>
 """
     return kopf("de", f"Swarm Alarm: {name}", T["de"]["beschreibung"], f"{BASIS}{was}/", "../", extra) + f"""<body class="testseite">
-<header class="oben"><a class="marke" href="../">Swarm Alarm</a><span>{name}</span></header>
+<header class="oben"><a class="marke" href="../"><img src="../bilder/logo.svg" width="1080" height="752" alt="Swarm Alarm"></a><span>{name}</span></header>
 <main>
 <img src="../bilder/{'tier_wespe' if was == 'iphone' else 'spinne_baboon'}.webp" alt="" width="520" height="{groesse('tier_wespe' if was == 'iphone' else 'spinne_baboon')[1]}">
 {teile}</main>
@@ -407,6 +439,11 @@ def schreiben(pfad, text):
 
 
 if __name__ == "__main__":
+    ziel = os.path.join(DOCS, "geschichten")       # GitHub Pages zeigt nur, was in docs/ liegt
+    os.makedirs(ziel, exist_ok=True)
+    for a in TIERE + SPINNEN:
+        for s in ("de", "en"):
+            shutil.copyfile(os.path.join(DOCS, "..", "geschichten", f"{s}_{a}.mp3"), os.path.join(ziel, f"{s}_{a}.mp3"))
     schreiben("index.html", seite("de"))
     schreiben("en/index.html", seite("en"))
     schreiben("iphone/index.html", testseite("iphone"))

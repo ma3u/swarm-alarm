@@ -22,9 +22,11 @@ h2 { font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3.25rem); line-height: 1.08; lette
 h3 { font-size: 1.15rem; line-height: 1.25; }
 p { max-width: 60ch; text-wrap: pretty; }
 
-.oben { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 1rem var(--rand); }
+.oben { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: flex-start; padding: 1rem var(--rand); }
 .oben a, .oben span { background: var(--moos); color: var(--seide); padding: 0.55rem 0.9rem; border-radius: 0.6rem; text-decoration: none; }
-.oben .marke { color: var(--honig); font-weight: 800; }
+.oben .marke { background: none; padding: 0; }
+.marke img { width: clamp(9.5rem, 6rem + 11vw, 17rem); transition: transform 0.25s; }
+.marke:hover img { transform: rotate(-2deg) scale(1.04); }
 .oben a:hover { text-decoration: underline; }
 
 .knopf { display: inline-block; padding: 0.85rem 1.4rem; border-radius: 0.7rem; background: var(--honig); color: var(--moos); font-weight: 800; text-decoration: none; }
@@ -63,6 +65,15 @@ figcaption span { font-weight: 500; margin-left: 0.4rem; opacity: 0.8; }
 .vorweg { margin-top: 1rem; font-size: 1.15rem; }
 .tiere { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.5rem clamp(1rem, 2.5vw, 2.5rem); margin-top: 2.5rem; }
 .tiere img { width: 100%; height: clamp(6.5rem, 12vw, 11rem); object-fit: contain; object-position: 50% 100%; margin-bottom: 0.8rem; }
+.tiere li { display: flex; flex-direction: column; align-items: flex-start; }
+.tiere p { margin-bottom: 0.9rem; }
+.hoeren { margin-top: auto; min-height: 2.75rem; white-space: nowrap; padding: 0.5rem clamp(0.6rem, 2vw, 1rem); border: 0; border-radius: 0.7rem; font: 800 clamp(0.88rem, 0.8rem + 0.3vw, 1rem) Oxanium, system-ui, sans-serif; cursor: pointer; color: var(--moos); background: var(--honig); }
+.hoeren::before { content: "▶\FE0E"; margin-right: 0.4em; }
+.hoeren:hover { background: #ffd355; }
+.hoeren.laeuft { color: #fff; background: linear-gradient(90deg, #2f7a34 var(--weit, 0%), var(--moos) var(--weit, 0%)); }
+.hoeren.laeuft::before { content: "■"; }
+.tiere li:has(.laeuft) img { animation: hampeln 0.6s ease-in-out infinite alternate; }
+@keyframes hampeln { from { transform: rotate(-3deg); } to { transform: rotate(3deg) translateY(-4px); } }
 .zweite { margin-top: clamp(3.5rem, 7vw, 6rem); }
 
 .tester { position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr 1.7fr; gap: clamp(2rem, 5vw, 5rem); align-items: center; padding: clamp(3.5rem, 8vw, 6rem) var(--rand); background: #2f7a34; color: #fff; }
@@ -95,7 +106,7 @@ footer { padding: 2.5rem var(--rand) 3rem; background: var(--moos); color: var(-
 footer summary { cursor: pointer; font-weight: 800; }
 footer details > * + * { margin-top: 0.8rem; }
 
-.testseite main { min-height: 100svh; padding: 6rem var(--rand) 3rem; display: grid; gap: 2.5rem; align-content: start; max-width: 46rem; }
+.testseite main { min-height: 100svh; padding: clamp(9rem, 6.5rem + 8vw, 14rem) var(--rand) 3rem; display: grid; gap: 2.5rem; align-content: start; max-width: 46rem; }
 .testseite main > img { width: min(60vw, 17rem); }
 .testseite h1 { font-size: clamp(2rem, 1.4rem + 2.6vw, 3rem); line-height: 1.08; }
 .testseite p { margin-top: 1rem; }
@@ -121,4 +132,4 @@ footer details > * + * { margin-top: 0.8rem; }
 	.beute::before, .beute::after { inset-block: -2.5rem; }
 	.beute.quest::before, .beute.quest::after { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .tiere li:has(.laeuft) img { animation: none; } .marke img { transition: none; } }

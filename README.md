@@ -1,10 +1,10 @@
-# Swarm Alarm
+# <img src="logo.svg" alt="Swarm Alarm" width="360">
 
 [English version](README.en.md)
 
 **Webseite mit Videos und Testaufruf:** [swarm.mabu.red](https://swarm.mabu.red/)
 
-Ein Partyspiel für die ganze Familie: **Eine Person** trägt die Meta Quest und ist eine riesige Spinne. **Alle anderen** greifen mit dem iPhone als eklige Insekten an. Das große Netz hängt zwischen den Bäumen eines sonnigen Waldes. Darin kleben die fünf Schätze der Spinne: Donut, Honigwabe, Apfel, Käse und Erdbeere. Die Insekten wollen sie stehlen.
+Ein Partyspiel für die ganze Familie: **Eine Person** trägt die Meta Quest und ist eine riesige Spinne. **Alle anderen** greifen mit iPhone oder iPad als eklige Insekten an. Das große Netz hängt zwischen den Bäumen eines sonnigen Waldes. Darin kleben die fünf Schätze der Spinne: Donut, Honigwabe, Apfel, Käse und Erdbeere. Die Insekten wollen sie stehlen.
 
 1. **Losknabbern:** Ein Insekt krabbelt oder fliegt zu einem Schatz und knabbert die Fäden durch. Die Spinne bekommt sofort Alarm.
 2. **Heimtragen:** Der Schatz liegt auf dem Rücken, und das Insekt wird langsamer. Eine leuchtende Spur zeigt den Weg zum eigenen Bau. Bei der Spinne zeigt ein roter Pfeil auf den Dieb.
@@ -24,7 +24,7 @@ Weitere Videos: [Wiener Nachtpfauenauge](docs/video/motte.mp4), [Japanische Ries
 
 ## Tester gesucht
 
-Wir suchen Familien, die mitspielen und uns sagen, was besser werden muss. Schreibt uns dazu hier ein [Issue](https://github.com/ma3u/swarm-alarm/issues/new): Welche Quest und welches iPhone habt ihr, und wie viele spielen mit? Issues sind öffentlich, also bitte keine E-Mail-Adressen oder Telefonnummern hineinschreiben.
+Wir suchen Familien, die mitspielen und uns sagen, was besser werden muss. Schreibt uns dazu hier ein [Issue](https://github.com/ma3u/swarm-alarm/issues/new): Welche Quest und welches iPhone oder iPad habt ihr, und wie viele spielen mit? Issues sind öffentlich, also bitte keine E-Mail-Adressen oder Telefonnummern hineinschreiben.
 
 ## So wird gespielt
 
@@ -54,7 +54,7 @@ Fünf Spinnen stehen zur Wahl:
 | Speispinne | spuckt ihr Klebnetz doppelt so oft |
 | Bolaspinne | Hält ihre Beute am längsten fest, sogar Motten |
 
-### Insekten (iPhone)
+### Insekten (iPhone und iPad)
 
 Links lenken, rechts die Fähigkeit auslösen. Krabbler klettern auf dem Netz, Riesenhornisse und Nachtpfauenauge fliegen durch den Wald davor. Wer eingesponnen ist, tippt schnell, um sich zu befreien.
 
@@ -75,7 +75,7 @@ Der Knopf oben links stellt auf Englisch oder Deutsch um. Beim ersten Start rich
 
 Zu jedem Tier gibt es eine kurze Geschichte. „Geschichte hören“ spielt sie ab. Alle 15 Texte stehen in [`docs/geschichten.md`](docs/geschichten.md), auf Deutsch und Englisch.
 
-Alle Geräte müssen im selben WLAN sein und dieselbe Version des Spiels haben. Das iPhone findet die Quest allein. Klappt das nicht, tippt man auf „Code eingeben“ und gibt den Code ein, der in der Brille steht.
+Alle Geräte müssen im selben WLAN sein und dieselbe Version des Spiels haben. iPhone und iPad finden die Quest allein. Klappt das nicht, tippt man auf „Code eingeben“ und gibt den Code ein, der in der Brille steht.
 
 ## Was davon ist echt?
 

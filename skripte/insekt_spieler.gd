@@ -134,7 +134,14 @@ func _menue_bauen() -> void:
 	_menue.gui_input.connect(_wischen)
 	var fett: Font = load("res://schrift/oxanium-latin-800-normal.woff2")
 	_schrift_schatten()
-	_schrift("SWARM ALARM", fett, 30, Color("c8f03c"), Vector2(80, 34))
+	var logo := TextureRect.new()
+	logo.texture = load("res://logo.svg")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	logo.position = Vector2(66, 14)
+	logo.size = Vector2(230, 160)
+	_menue.add_child(logo)
 
 	_titel = _mittig(fett, 58, Color.WHITE, -226)
 	_latein = _mittig(null, 20, Color("ffd98a"), -157)
@@ -156,7 +163,7 @@ func _menue_bauen() -> void:
 
 	_sprache_knopf = _knopf("", null, 20)
 	_knopf_faerben(_sprache_knopf, Color(0.02, 0.05, 0.03, 0.55), Color.WHITE)
-	_sprache_knopf.position = Vector2(80, 84)
+	_sprache_knopf.position = Vector2(106, 184)
 	_sprache_knopf.custom_minimum_size = Vector2(150, 48)
 	_sprache_knopf.pressed.connect(func() -> void:
 		Sprache.wechseln()
