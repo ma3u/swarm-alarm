@@ -227,7 +227,7 @@ def kopf(sprache, titel, beschreibung, adresse, hoch, extra=""):
 <meta property="og:image" content="{BASIS}bilder/vorschau.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#12341c">
-<link rel="icon" href="{hoch}bilder/icon.svg" type="image/svg+xml">
+<link rel="icon" href="{hoch}bilder/icon.png" type="image/png">
 <link rel="preload" href="{hoch}schrift/oxanium-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{hoch}seite.css?{STAND}">
 {extra}</head>
