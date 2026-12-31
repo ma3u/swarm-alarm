@@ -22,6 +22,10 @@ At the start, the insects wait in their nests for six seconds so the spider can 
 
 The Quest and the iPhones need the same version of the game for this.
 
+## Test mode: is the game fair?
+
+On the start page in the Quest, press the left grip button. You play the spider while the AI plays 2, then 4, then 6 people: little kids, skilled players and pros. After every round the board tells you whether it was fair and what got in the way. Move the right stick to say how it felt to you. Real iPhones can join, and the AI only fills the empty places.
+
 ## Testers wanted
 
 We are looking for families who play the game and tell us what to improve. Please open an [issue](https://github.com/ma3u/swarm-alarm/issues/new): which Quest and which iPhone or iPad do you have, and how many people play? Issues are public, so please do not post e-mail addresses or phone numbers.

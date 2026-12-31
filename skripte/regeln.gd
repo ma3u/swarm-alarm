@@ -26,17 +26,21 @@ const HILFE_TREFFER := 1.4        # Wie genau Klaue und Faden treffen müssen
 const HILFE_ZAPPELN := 1.6        # Wie oft man tippen muss
 const HILFE_NEUSTART := 1.0       # Wie lange man wartet
 const HILFE_SPINNE := 1.0         # Dasselbe für die Spinne: Zielen, Treffen und Aufladen
-const SCHUTZ := 1.2              # So lange kann die Spinne ein frisch geschlüpftes Insekt nicht erwischen.
-const HILFE_SCHUTZ := 4.0         # Neue haben länger Schutz, Profis kürzer.
+const SCHUTZ := 2.0              # So lange kann die Spinne ein frisch geschlüpftes Insekt nicht erwischen.
+const HILFE_SCHUTZ := 2.0         # Neue haben länger Schutz.
 const PECH_HILFE := 0.12          # Bei jedem Erwischtwerden ohne Beute wird es sofort so viel leichter ...
 const PECH_MAX := 3               # ... aber höchstens so oft.
 const LERNEN_TEAM := 0.06         # So viel ändert ein Sieg oder eine Niederlage das Können.
 const LERNEN_SELBST := 0.05       # So viel ändert es sich, wenn man besser oder schlechter war als die anderen.
 const LERNEN_TROST := 1.8         # Hilfe kommt so viel schneller als Strenge.
 ## Für 0, 1, 2 ... echte Mitspieler: So viel fester kleben die Schätze.
-const FEST_JE_SPIELER := [1.0, 1.7, 3.2, 4.5, 5.5, 8.0, 12.0, 14.0, 16.0]
+const FEST_JE_SPIELER := [1.0, 1.7, 2.9, 4.6, 6.5, 10.0, 15.0, 17.0, 19.0]
 const LADEN_JE_SPIELER := 0.12    # So viel schneller lädt die Spinne für jeden Mitspieler nach dem ersten.
 const TEMPO_AUSGLEICH := 0.5      # Liegen die Diebe weit vorn, kleben die übrigen Schätze fester, liegen sie zurück, lockerer.
+
+## Zuschauen macht niemandem Spaß: Beim Warten und beim Schutz bekommen Neue Hilfe, aber Profis keinen Nachteil.
+static func trost(koennen: float, kraft: float) -> float:
+	return maxf(1.0, hilfe(koennen, kraft))
 
 ## Größer als 1: hilft. Kleiner als 1: bremst. In der Mitte (0.5) ist es genau 1.
 static func hilfe(koennen: float, kraft: float) -> float:
@@ -137,7 +141,7 @@ const SPINNEN := {
 	"baboon": {
 		"titel": ["Königs-Vogelspinne", "King Baboon Spider"], "x": ["Klebnetz", "Sticky web"],
 		"info": ["Die Starke: Bebt ihr Netz, fallen die Insekten betäubt auf den Boden.", "The strong one: when its web quakes, insects drop to the ground, stunned."],
-		"beben_weite": 1.4, "beben_kraft": 1.25, "beben_pause": 1.25,
+		"beben_weite": 1.1, "beben_kraft": 1.25, "beben_pause": 2.2,
 	},
 	"pfau": {
 		"titel": ["Pfauenspinne", "Peacock Spider"], "x": ["Tanz", "Dance"],
@@ -157,7 +161,7 @@ const SPINNEN := {
 	"bola": {
 		"titel": ["Bolaspinne", "Bolas Spider"], "x": ["Klebnetz", "Sticky web"],
 		"info": ["Die Lassowerferin: Hält ihre Beute am längsten fest, sogar Motten.", "The lasso thrower: holds its prey the longest, even moths."],
-		"halten": 1.8, "faden_dauer": 1.8, "faden_kraft": 1.4, "faden_weite": 1.1, "lauf": 0.9,
+		"halten": 1.8, "faden_dauer": 1.8, "faden_kraft": 1.4, "faden_weite": 1.2,
 	},
 }
 const SPINNEN_FOLGE := ["baboon", "pfau", "rinde", "spei", "bola"]

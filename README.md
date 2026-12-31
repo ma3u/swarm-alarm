@@ -122,6 +122,12 @@ Erfunden ist die Mischung: Käfer stehlen in echt keine Donuts, verlieben sich n
 
 Quest und iPhones brauchen dafür dieselbe Version des Spiels.
 
+## Testmodus: Ist das Spiel fair?
+
+Auf der Startseite in der Quest die linke Grifftaste drücken. Du spielst die Spinne, und die KI spielt nacheinander 2, 4 und 6 Mitspieler nach: kleine Kinder, Geübte und Profis. Nach jeder Runde sagt die Tafel, ob es fair war und was gestört hat. Mit dem rechten Stick sagst du, wie es sich für dich angefühlt hat. Echte iPhones können mitmachen, die KI füllt dann nur auf.
+
+`werkzeug/testlauf_holen.sh` holt die Ergebnisse auf den Computer. Am Mac startet der Testmodus mit `--rolle=verteidiger --test`.
+
 ## Selbst verändern
 
 Alle Zahlen, die das Spiel leichter oder schwerer machen, stehen in [`skripte/regeln.gd`](skripte/regeln.gd).

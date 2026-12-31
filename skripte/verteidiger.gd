@@ -25,6 +25,7 @@ class Tier:
 	var schutz := 0.0             # Gerade geschlüpft: So lange kann die Spinne es nicht erwischen
 	var pech := 0                 # So oft wurde es seit dem letzten Erfolg erwischt
 	var erwischt := 0             # ... und so oft in dieser Runde
+	var ki := -1.0                # Testmodus: So gut (0 bis 1) spielt die KI diesen Mitspieler nach
 	var schaden := 0.0
 	var ladung := -1              # Dieser Schatz liegt auf dem Rücken
 	var geklaut := 0              # So viele Schätze hat es heimgebracht
@@ -109,6 +110,7 @@ var _stufe_alt := 0                # Stick bei der Auswahl: hoch und runter für
 var _wahl_alt := 0                 # Stick bei der Auswahl: -1 links, 1 rechts
 var _figur: Riesenspinne           # Startseite: So sieht man selbst aus
 var _demo: Demo
+var test: Testmodus                # Die KI spielt Mitspieler nach und prüft, ob es fair ist
 var _auto_knopf := {}
 var _auto_uhr := 0.0
 var _schlag := 0.0
@@ -141,6 +143,8 @@ func _ready() -> void:
 		_demo.beginnen(self, optionen["demo"])
 	else:
 		_auffuellen()
+		if optionen.has("test"):
+			_test_umschalten()
 	if not optionen.has("demo"):
 		_waermt = true
 		var w := Vorwaermer.new()
@@ -251,6 +255,7 @@ func _knopf(was: String) -> bool:
 			"fressen": return Input.is_key_pressed(KEY_E)
 			"sprache": return Input.is_key_pressed(KEY_L)
 			"geschichte": return Input.is_key_pressed(KEY_G)
+			"test": return Input.is_key_pressed(KEY_T)
 		return false
 	var r := _rechts as XRController3D
 	var l := _links as XRController3D
@@ -261,6 +266,7 @@ func _knopf(was: String) -> bool:
 		"sprung": return r.is_button_pressed("ax_button")
 		"sprache": return r.is_button_pressed("by_button")
 		"geschichte": return l.is_button_pressed("by_button")
+		"test": return l.get_float("grip") > 0.7
 	return false
 
 func _neu_gedrueckt(was: String) -> bool:
@@ -280,6 +286,8 @@ func _aussuchen() -> void:
 		_wissen = Regeln.wissen(spinnen_art)
 	if _neu_gedrueckt("geschichte"):
 		klang.erzaehlen(spinnen_art)
+	if _neu_gedrueckt("test") and not _waermt:
+		_test_umschalten()
 	var x := 0.0
 	if _xr:
 		x = (_rechts as XRController3D).get_vector2("primary").x
@@ -297,13 +305,29 @@ func _aussuchen() -> void:
 		y = float(Input.is_key_pressed(KEY_UP)) - float(Input.is_key_pressed(KEY_DOWN))
 	var hoch := int(signf(y)) if absf(y) > (0.6 if _stufe_alt == 0 else 0.3) and absf(y) > absf(x) else 0
 	if hoch != 0 and _stufe_alt == 0:
-		koennen = Regeln.KOENNEN_WERT[clampi(Regeln.stufe(koennen) + hoch, 0, 2)]
-		_merken()
+		if test and phase == ENDE:          # Im Testmodus sagt man hier, wie sich die Runde angefühlt hat
+			test.gefuehl_aendern(hoch)
+		else:
+			koennen = Regeln.KOENNEN_WERT[clampi(Regeln.stufe(koennen) + hoch, 0, 2)]
+			_merken()
 		klang.spiele("frei")
 		_brummen(_rechts, 0.4, 0.08)
 	_stufe_alt = hoch
 
+func _test_umschalten() -> void:
+	phase = WARTEN
+	if test:
+		test.beenden()
+		test = null
+	else:
+		test = Testmodus.new()
+		test.beginnen(self)
+	klang.spiele("ruf")
+	_brummen(_links, 0.6, 0.15)
+
 func _merken() -> void:
+	if test:                      # Was man im Testmodus lernt, zählt nicht für das echte Spiel
+		return
 	var c := ConfigFile.new()
 	c.set_value("ich", "art", spinnen_art)
 	c.set_value("ich", "koennen", koennen)
@@ -334,7 +358,7 @@ func _faden_voll() -> float:
 
 # ---------- Ausgleich ----------
 func _ist_mensch(t: Tier) -> bool:
-	return t.peer != 0
+	return t.peer != 0 or t.ki >= 0.0
 
 func _menschen() -> int:
 	return tiere.values().filter(_ist_mensch).size()
@@ -636,6 +660,7 @@ func _neuer_spieler(peer: int, titel: String, art: String, wie_gut := 0.5) -> vo
 		farbe += 1
 	t = _neues_tier(art, titel if titel != "" else "#" + art, peer, farbe)
 	t.koennen = wie_gut
+	t.schutz = Regeln.SCHUTZ * Regeln.trost(wie_gut, Regeln.HILFE_SCHUTZ)      # Wer mitten in der Runde kommt, wird nicht sofort gefangen
 	_modell_dazu(t)
 	_auffuellen()
 	netz.ereignis.rpc_id(peer, "spinne", {"art": spinnen_art})
@@ -811,7 +836,7 @@ func _erledigt(t: Tier, wie := "gestochen") -> void:
 	t.erwischt += 1
 	if phase == SPIEL:
 		_pech_setzen(t, t.pech + 1)
-	t.uhr = Regeln.NEUSTART_ZEIT / Regeln.hilfe(_gerade(t), Regeln.HILFE_NEUSTART)
+	t.uhr = Regeln.NEUSTART_ZEIT / Regeln.trost(_gerade(t), Regeln.HILFE_NEUSTART)
 	_an(t, "tot", {"zeit": t.uhr, "wie": wie})
 
 # ---------- Spielablauf ----------
@@ -842,6 +867,8 @@ func _start() -> void:
 		t.zustand = FLIEGT
 		_an_rand(t)
 		_an(t, "lebt", {"pos": t.b.pos, "yaw": t.b.yaw})
+	if test:
+		test.start()
 	_effekt("start", {})
 	print("START")
 
@@ -858,6 +885,8 @@ func _ende() -> void:
 			bester = t.titel
 	_effekt("ende", {"gerettet": gestohlen < Regeln.FUTTER.size(), "gestohlen": gestohlen, "bester": bester, "beute": best, "erlegt": erlegt, "gefangen": gefangen})
 	_bester = bester
+	if test:
+		test.ende()
 	_dazulernen()
 	print("ENDE gestohlen=", gestohlen, " gerettet=", gerettet, " zeit=", int(zeit), " gefressen=", gefressen, " erlegt=", erlegt, " gefangen=", gefangen, " bester=", bester)
 
@@ -896,6 +925,8 @@ func _process(dt: float) -> void:
 	if phase != SPIEL:
 		_aussuchen()
 		if druck and _ende_uhr <= 0.0 and not _waermt:
+			if test and phase == ENDE:
+				test.weiter()
 			_start()
 	else:
 		if druck:
@@ -903,6 +934,8 @@ func _process(dt: float) -> void:
 		if _neu_gedrueckt("klebnetz"):
 			_klebnetz_an()
 		zeit -= dt
+		if test:
+			test.schritt(dt)
 		if zeit <= 0.0 or gestohlen >= Regeln.FUTTER.size():
 			zeit = maxf(0.0, zeit)
 			_ende()
@@ -1169,11 +1202,15 @@ func _tier_schritt(t: Tier, dt: float) -> void:
 			if t.uhr <= 0.0:
 				t.zustand = FLIEGT
 				if _ist_mensch(t):
-					t.schutz = Regeln.SCHUTZ * Regeln.hilfe(_gerade(t), Regeln.HILFE_SCHUTZ)
+					t.schutz = Regeln.SCHUTZ * Regeln.trost(_gerade(t), Regeln.HILFE_SCHUTZ)
 				_an_rand(t)
 				_an(t, "lebt", {"pos": t.b.pos, "yaw": t.b.yaw})
 				t.modell.setze(t.b.pos, t.b.yaw, 0.0, true)
 		GEFANGEN:
+			if t.ki >= 0.0:
+				Testmodus.tippen(self, t, dt)
+				if t.zustand != GEFANGEN:
+					return
 			t.uhr -= dt
 			t.b.pos = _druese.to_global(Vector3(0, 0.08, -0.02) + _platz(t))
 			if t.uhr <= 0.0:
@@ -1317,6 +1354,9 @@ func _warnen(dt: float) -> void:
 
 ## So denken die Computer-Insekten.
 func _computer(t: Tier, dt: float) -> void:
+	if t.ki >= 0.0:
+		Testmodus.spielen(self, t, dt)
+		return
 	t.laune += dt
 	t.flucht = maxf(0.0, t.flucht - dt)
 	if reste[t.lieblings] <= 0.0:
@@ -1355,8 +1395,9 @@ func _anzeigen() -> void:
 	# Die Tafel schwebt der Spinne voraus
 	var g := Regeln.WALD
 	var platz := Transform3D(g, _kopf.global_position + g * Vector3(0, 2.0 if phase == SPIEL else 0.7, -4.4))
-	_tafel.outline_size = 36 if phase == WARTEN else 14
-	if phase == WARTEN:           # Startseite: klein und nah, vor dem Netz
+	var nah := phase == WARTEN or (test and phase == ENDE)      # Startseite und Urteil: klein und nah, vor dem Netz
+	_tafel.outline_size = 36 if nah else 14
+	if nah:
 		platz = Transform3D(g * Basis.from_scale(Vector3.ONE * 0.3), _kopf.global_position + g * Vector3(0, 0.17, -0.8))
 	_tafel.transform = _tafel.transform.interpolate_with(platz, 1.0 - exp(-2.5 * get_process_delta_time()))
 	var x_name := Sprache.w(Regeln.SPINNEN[spinnen_art]["x"])
@@ -1370,14 +1411,14 @@ func _anzeigen() -> void:
 					leute.append(Sprache.figur(t.titel) + " " + Regeln.koennen_text(t.koennen).get_slice(" ", Regeln.koennen_text(t.koennen).get_slice_count(" ") - 1))
 			_tafel.text = "%s\n%s\n%s: %s\n\n%s\n%s: %s" % [Sprache.w(Regeln.SPINNEN[spinnen_art]["titel"]).to_upper(), Sprache.w(Regeln.SPINNEN[spinnen_art]["info"]),
 				Sprache.t("Dein Können", "Your skill"), Regeln.koennen_text(koennen),
-				Sprache.t("Dabei: ", "Joined: ") + ", ".join(leute) if leute else Sprache.t("Warte auf iPhones …", "Waiting for iPhones …"),
+				test.start_text() if test else Sprache.t("Dabei: ", "Joined: ") + ", ".join(leute) if leute else Sprache.t("Warte auf iPhones …", "Waiting for iPhones …"),
 				Sprache.t("iPhone-Code", "iPhone code"), _adresse.get_slice(".", 3) if _adresse != "" else Sprache.t("kein WLAN", "no Wi-Fi")]
 			_r_info.text = Sprache.t("START: Zeigefinger\nEnglish (B)\nKönnen (Stick ↕)", "START: index finger\nDeutsch (B)\nSkill (stick ↕)")
-			_l_info.text = Sprache.t("Andere Spinne (X)\nGeschichte (Y)\nKlettern (Stick)", "Other spider (X)\nStory (Y)\nClimb (stick)")
+			_l_info.text = Sprache.t("Andere Spinne (X)\nGeschichte (Y)\n%s (Griff)" % ("Test beenden" if test else "Testmodus"), "Other spider (X)\nStory (Y)\n%s (grip)" % ("End test" if test else "Test mode"))
 		SPIEL:
 			_tafel.text = Sprache.t("Die Insekten kommen in %d …", "The insects arrive in %d …") % ceili(zeit - Regeln.RUNDEN_DAUER) if _vorsprung() else Sprache.t("%d:%02d\nGestohlen: %d von %d   Leben %d", "%d:%02d\nStolen: %d of %d   Health %d") % [int(zeit) / 60, int(zeit) % 60, gestohlen, Regeln.FUTTER.size(), ceili(spinnen_leben)]
 		ENDE:
-			_tafel.text = _ende_tafel() + "\n\n" + _wissen + ("\n" + Sprache.t("Rechter Zeigefinger: Nochmal\nX: Andere Spinne (%s)", "Right index finger: play again\nX: other spider (%s)") % Sprache.w(Regeln.SPINNEN[spinnen_art]["titel"]) if _ende_uhr <= 0.0 else "")
+			_tafel.text = (test.ende_text() if test else _ende_tafel() + "\n\n" + _wissen) + ("\n" + Sprache.t("Rechter Zeigefinger: Weiter\nX: Andere Spinne (%s)", "Right index finger: play again\nX: other spider (%s)") % Sprache.w(Regeln.SPINNEN[spinnen_art]["titel"]) if _ende_uhr <= 0.0 else "")
 
 ## Startseite in der Brille: Die eigene Figur dreht sich langsam vor einem.
 func _figur_zeigen(g: Basis) -> void:
