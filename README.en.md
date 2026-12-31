@@ -2,6 +2,8 @@
 
 [Deutsche Version](README.md) (more details, all sources)
 
+**Website with videos and tester sign-up:** [ma3u.github.io/swarm-alarm/en](https://ma3u.github.io/swarm-alarm/en/)
+
 A party game for the whole family. **One person** wears the Meta Quest and is a giant spider. **Everyone else** attacks with their iPhones as insects. A huge web hangs between the trees of a sunny forest, with the spider's five treasures stuck in it: a doughnut, a honeycomb, an apple, cheese and a strawberry. The insects want to steal them.
 
 1. **Nibble it free:** an insect reaches a treasure and chews through the threads. The spider gets an alarm at once.

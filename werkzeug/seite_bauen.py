@@ -1,0 +1,413 @@
+#!/usr/bin/env python3
+"""Baut die Webseite in docs/ auf Deutsch und Englisch (GitHub Pages).
+
+    python3 werkzeug/seite_bauen.py
+
+Gibt es die Test-Apps, hier nur die Adresse eintragen und neu bauen. Die QR-Codes zeigen auf
+/iphone/ und /quest/ und leiten dann von selbst weiter. Sie bleiben also immer gültig.
+"""
+import html
+import math
+import os
+from urllib.parse import quote
+
+TESTFLIGHT = ""      # zum Beispiel https://testflight.apple.com/join/...
+QUEST_APP = ""       # Adresse der Testversion für die Quest
+
+BASIS = "https://ma3u.github.io/swarm-alarm/"
+REPO = "https://github.com/ma3u/swarm-alarm"
+DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
+RUNDE = "2tN7_NZWIrM"
+
+TIERE = ["sandlaeufer", "walker", "minotaurus", "eichelbohrer", "ameise", "hundertfuesser", "wanze", "heuschrecke", "wespe", "motte"]
+SPINNEN = ["baboon", "pfau", "rinde", "spei", "bola"]
+
+T = {
+    "de": {
+        "pfad": "", "hoch": "", "andere": "en/", "andere_lang": "en", "andere_name": "English",
+        "titel": "Swarm Alarm: Riesenspinne in der Quest gegen Insekten am iPhone",
+        "beschreibung": "Ein Partyspiel für die Familie: Eine Person ist in der Meta Quest die Riesenspinne, alle anderen stehlen als Insekten am iPhone ihre Schätze. Wir suchen Tester.",
+        "h1": "Eine Riesenspinne gegen einen Schwarm voller Diebe",
+        "intro": "Eine Person setzt die Meta Quest auf und bewacht ihr Netz. Alle anderen krabbeln und fliegen am iPhone los und stehlen ihr die Schätze.",
+        "knopf": "Tester werden", "knopf2": "Video ansehen",
+        "runde": "So läuft eine Runde",
+        "schritte": [
+            ("schatz_0", "Losknabbern", "Im Netz kleben fünf Schätze: Donut, Honigwabe, Apfel, Käse und Erdbeere. Ihr knabbert die Fäden durch. Die Spinne bekommt sofort Alarm."),
+            ("schatz_3", "Heimtragen", "Mit dem Schatz auf dem Rücken seid ihr langsamer. Eine leuchtende Spur zeigt euch den Weg in euren Bau."),
+            ("schatz_4", "Bloß nicht erwischen lassen", "Sticht die Spinne zu, schnellt der Schatz zurück ins Netz. Ihr schlüpft gleich darauf wieder in eurem Bau."),
+        ],
+        "ende": "Sind innerhalb von fünf Minuten alle Schätze gestohlen, gewinnt der Schwarm. Sonst gewinnt die Spinne.",
+        "videos": "Seht euch eine Runde an",
+        "v1": ("2g-i7Ie4wrY", "video_de", "Vom Start bis zum Angriff", "1:18"),
+        "v2": (RUNDE, "video_runde", "Vier Insekten greifen an", "0:49"),
+        "abspielen": "Video abspielen",
+        "video_text": "Beide Videos zeigen Testrunden am Mac, alle Rollen spielt der Computer. Damals haben die Insekten die Schätze noch gefressen. Heute stehlen sie sie.",
+        "datenschutz": "Erst wenn ihr auf ein Video tippt, wird es von YouTube geladen. Dabei gehen Daten an YouTube.",
+        "kommentar": "Schreibt uns unter dem Video, welches Insekt noch fehlt",
+        "schwarm": "Sucht euch euer Tier aus",
+        "schwarm_text": "Alle zehn sind 3D-Scans echter Tiere, und ihre Fähigkeiten sind der Natur nachempfunden.",
+        "tiere": {
+            "sandlaeufer": ("Feld-Sandlaufkäfer", "rennt so schnell, dass alles verschwimmt"),
+            "walker": ("Walker", "zirpt so laut, dass die Spinne ihre Beute loslässt"),
+            "minotaurus": ("Minotauruskäfer", "stürmt mit drei Hörnern los"),
+            "eichelbohrer": ("Eichelbohrer", "bohrt Schätze dreimal so schnell frei"),
+            "ameise": ("Streblognathus-Ameise", "ruft zwei Helfer zum Tragen"),
+            "hundertfuesser": ("Rotkopf-Hundertfüßer", "lähmt die Klaue der Spinne"),
+            "wanze": ("Gelbfleckige Stinkwanze", "macht eine Wolke, in der kein Faden klebt"),
+            "heuschrecke": ("Wanderheuschrecke", "springt über alles hinweg"),
+            "wespe": ("Japanische Riesenhornisse", "schießt im Sturzflug heran"),
+            "motte": ("Wiener Nachtpfauenauge", "wirft Schuppen ab und rutscht aus dem Netz"),
+        },
+        "spinnen_h": "Und wer bewacht das Netz?",
+        "spinnen_text": "Alle fünf sind aus dem Scan einer Königs-Vogelspinne entstanden. In echt sehen die anderen vier anders aus.",
+        "spinnen": {
+            "baboon": ("Königs-Vogelspinne", "lässt das ganze Netz beben"),
+            "pfau": ("Pfauenspinne", "tanzt, und alle staunen"),
+            "rinde": ("Darwins Rindenspinne", "hat den längsten Faden"),
+            "spei": ("Speispinne", "spuckt doppelt so oft Kleber"),
+            "bola": ("Bolaspinne", "hält sogar Motten fest"),
+        },
+        "tester": "Wir suchen Tester",
+        "tester_text": "Wir sind eine Familie und bauen das Spiel gerade erst. Spielt mit und sagt uns, was Spaß macht, was ruckelt und was unfair ist.",
+        "iphone": "iPhone", "quest": "Meta Quest",
+        "rolle_i": "für den Schwarm", "rolle_q": "für die Spinne",
+        "bald_i": "Die Einladung über TestFlight ist noch nicht freigeschaltet.",
+        "bald_q": "Die Testversion für die Quest ist noch nicht freigeschaltet.",
+        "da_i": "Die Testversion kommt über Apples App TestFlight.",
+        "da_q": "Die Testversion für die Quest steht bereit.",
+        "stand": "Aktuellen Stand ansehen", "holen": "Testversion holen",
+        "qr_alt": "QR-Code: führt zur Testseite für",
+        "qr_text": "Scannt den Code mit der Kamera. Sobald die Testversionen da sind, führt derselbe Code direkt dorthin.",
+        "brauchen": "Das braucht ihr",
+        "liste": ["eine Meta Quest. Ausprobiert haben wir bisher nur die Quest 2", "mindestens ein iPhone mit iOS 16 oder neuer, am besten vier", "ein WLAN, in dem alle Geräte sind", "Geduld: Das Spiel ist ein früher Prototyp und kann ruckeln oder abstürzen"],
+        "melden": "So meldet ihr euch",
+        "melden_text": "Schreibt uns auf GitHub, welche Geräte ihr habt und wie viele mitspielen. Dafür braucht ihr ein kostenloses GitHub-Konto. Ohne Konto geht es auch mit einem Kommentar unter dem Video.",
+        "melden_knopf": "Auf GitHub melden",
+        "melden_achtung": "Beides ist öffentlich. Schreibt also keine E-Mail-Adresse, Telefonnummer oder Nachnamen hinein. Kinder fragen vorher bitte ihre Eltern.",
+        "issue_titel": "Wir wollen testen", "issue": "Unsere Quest:\nUnsere iPhones:\nSo viele spielen mit:\n\nBitte keine E-Mail-Adresse, Telefonnummer oder Nachnamen eintragen. Alles hier ist öffentlich.",
+        "quellen": "Woher die Tiere kommen",
+        "quellen_text": "Die Tiere beruhen auf 3D-Scans von Sketchfab. Wir haben sie verkleinert, neu bemalt und beweglich gemacht. Unter CC BY 4.0 stehen:",
+        "quellen_cc0": "Riesenhornisse, Wanderheuschrecke, Stinkwanze und Hundertfüßer stammen von ffish.asia / floraZia.com (CC0), die Pflanzen von Poly Haven (CC0). Die Bilder auf dieser Seite sind mit dem Spiel gemacht.",
+        "namen": ["Riesenspinne", "Feld-Sandlaufkäfer", "Walker", "Minotauruskäfer", "Eichelbohrer", "Streblognathus-Ameise", "Nachtpfauenauge", "Wespennest"],
+        "code": "Das ganze Projekt auf GitHub",
+    },
+    "en": {
+        "pfad": "en/", "hoch": "../", "andere": "../", "andere_lang": "de", "andere_name": "Deutsch",
+        "titel": "Swarm Alarm: a giant spider on Quest against insects on iPhone",
+        "beschreibung": "A party game for families: one person is the giant spider on a Meta Quest, everyone else steals its treasures as insects on their iPhones. We are looking for testers.",
+        "h1": "One giant spider against a swarm of thieves",
+        "intro": "One person puts on the Meta Quest and guards the web. Everyone else crawls and flies in on their iPhones to steal the treasures.",
+        "knopf": "Become a tester", "knopf2": "Watch the video",
+        "runde": "How a round works",
+        "schritte": [
+            ("schatz_0", "Nibble it free", "Five treasures are stuck in the web: a doughnut, a honeycomb, an apple, cheese and a strawberry. You chew through the threads, and the spider gets an alarm at once."),
+            ("schatz_3", "Carry it home", "With a treasure on your back you are slower. A glowing trail shows you the way to your nest."),
+            ("schatz_4", "Don't get caught", "If the spider stings you, the treasure snaps back into the web. You hatch again in your nest a moment later."),
+        ],
+        "ende": "If all the treasures are gone within five minutes, the swarm wins. If not, the spider wins.",
+        "videos": "Watch a round",
+        "v1": ("W9GEEqtmm6g", "video_en", "From the start screen to the attack", "1:18"),
+        "v2": (RUNDE, "video_runde", "Four insects attack (in German)", "0:49"),
+        "abspielen": "Play video",
+        "video_text": "Both videos show test rounds on a Mac, with the computer playing every role. Back then the insects ate the treasures. Now they steal them.",
+        "datenschutz": "A video only loads from YouTube when you tap it. YouTube then receives data about your visit.",
+        "kommentar": "Tell us under the video which insect is still missing",
+        "schwarm": "Pick your animal",
+        "schwarm_text": "All ten are 3D scans of real animals, and their abilities are inspired by nature.",
+        "tiere": {
+            "sandlaeufer": ("Green Tiger Beetle", "runs so fast that everything blurs"),
+            "walker": ("Pine Chafer", "screeches until the spider drops its catch"),
+            "minotaurus": ("Minotaur Beetle", "charges with three horns"),
+            "eichelbohrer": ("Acorn Weevil", "drills treasures free three times as fast"),
+            "ameise": ("Streblognathus Ant", "calls two helpers to carry"),
+            "hundertfuesser": ("Red-headed Centipede", "numbs the spider's claw"),
+            "wanze": ("Yellow-spotted Stink Bug", "makes a cloud where no thread sticks"),
+            "heuschrecke": ("Migratory Locust", "leaps over everything"),
+            "wespe": ("Japanese Giant Hornet", "dives in at full speed"),
+            "motte": ("Giant Peacock Moth", "sheds scales and slips out of the web"),
+        },
+        "spinnen_h": "And who guards the web?",
+        "spinnen_text": "All five are made from one scan of a King Baboon Spider. The other four look different in real life.",
+        "spinnen": {
+            "baboon": ("King Baboon Spider", "makes the whole web quake"),
+            "pfau": ("Peacock Spider", "dances while everyone stares"),
+            "rinde": ("Darwin's Bark Spider", "has the longest thread"),
+            "spei": ("Spitting Spider", "spits glue twice as often"),
+            "bola": ("Bolas Spider", "even holds on to moths"),
+        },
+        "tester": "We are looking for testers",
+        "tester_text": "We are a family, and we have only just started building this game. Play it and tell us what is fun, what stutters and what is unfair.",
+        "iphone": "iPhone", "quest": "Meta Quest",
+        "rolle_i": "for the swarm", "rolle_q": "for the spider",
+        "bald_i": "The TestFlight invitation is not open yet.",
+        "bald_q": "The test version for Quest is not open yet.",
+        "da_i": "The test version comes through Apple's TestFlight app.",
+        "da_q": "The test version for Quest is ready.",
+        "stand": "See the current status", "holen": "Get the test version",
+        "qr_alt": "QR code: leads to the test page for",
+        "qr_text": "Scan the code with your camera. As soon as the test versions are ready, the same code takes you straight there.",
+        "brauchen": "What you need",
+        "liste": ["a Meta Quest. So far we have only tried the Quest 2", "at least one iPhone with iOS 16 or later, ideally four", "one Wi-Fi network for all devices", "patience: this is an early prototype that may stutter or crash"],
+        "melden": "How to sign up",
+        "melden_text": "Tell us on GitHub which devices you have and how many of you will play. You need a free GitHub account for that. Without one, just leave a comment under the video.",
+        "melden_knopf": "Sign up on GitHub",
+        "melden_achtung": "Both are public, so please leave out e-mail addresses, phone numbers and last names. Kids, please ask your parents first.",
+        "issue_titel": "We want to test", "issue": "Our Quest:\nOur iPhones:\nNumber of players:\n\nPlease do not post e-mail addresses, phone numbers or last names. Everything here is public.",
+        "quellen": "Where the animals come from",
+        "quellen_text": "The animals are based on 3D scans from Sketchfab. We made them smaller, repainted them and made them move. These are licensed under CC BY 4.0:",
+        "quellen_cc0": "The hornet, locust, stink bug and centipede are by ffish.asia / floraZia.com (CC0), the plants by Poly Haven (CC0). The pictures on this page were made with the game.",
+        "namen": ["Giant spider", "Green Tiger Beetle", "Pine Chafer", "Minotaur Beetle", "Acorn Weevil", "Streblognathus Ant", "Giant Peacock Moth", "Wasp nest"],
+        "code": "The whole project on GitHub",
+    },
+}
+
+SCANS = [
+    ("king-baboon-tarantula-92c84c9dac9043ee81e87173e2ee0381", "King Baboon Tarantula", "Auckland Museum"),
+    ("cicindela-campestris-b13a625c2e3b4b6aa26a27711a0cac39", "Cicindela campestris", "DiNArDa"),
+    ("polyphylla-fullo-7b2b1df0b54648c98117f7b1a9609249", "Polyphylla fullo", "DiNArDa"),
+    ("typhaeus-typhoeus-942948687b7b45a2a55b6591fa6270d0", "Typhaeus typhoeus", "DiNArDa"),
+    ("acorn-weevil-curculio-1c488868adfe42fd85f1721c2f340749", "Acorn weevil (Curculio)", "Peter_TR"),
+    ("streblognathus-peetersi-b92aacdc5e914d6aa15aadedb554513c", "Streblognathus peetersi", "DiNArDa"),
+    ("ypm-ent404179-giant-peacock-moth-saturnia-pyri-6226952a6cf4405bae11fa4bd7d48cd6", "Giant peacock moth", "Yale Peabody Museum"),
+    ("paper-wasp-nest-9ea5ff0781624bf6a8d8f3f0f8731ec7", "Paper Wasp Nest", "RISD Nature Lab"),
+]
+
+e = html.escape
+
+
+def netz():
+    """Ein Spinnennetz als SVG: 18 Speichen und durchhängende Fangfäden."""
+    n, weg = 18, ""
+    winkel = [math.tau * (i + 0.18 * math.sin(i * 2.3)) / n for i in range(n)]
+    for a in winkel:
+        weg += f"M500 330L{500 + 900 * math.cos(a):.0f} {330 + 900 * math.sin(a):.0f}"
+    for r in range(1, 17):
+        weit = 18 + r * 26 + r * r * 1.6
+        for i, a in enumerate(winkel):
+            b = winkel[(i + 1) % n] + (math.tau if i == n - 1 else 0)
+            m, k = (a + b) / 2, weit * 0.9
+            weg += f"M{500 + weit * math.cos(a):.0f} {330 + weit * math.sin(a):.0f}Q{500 + k * math.cos(m):.0f} {330 + k * math.sin(m):.0f} {500 + weit * math.cos(b):.0f} {330 + weit * math.sin(b):.0f}"
+    return f'<svg class="netz" viewBox="0 0 1000 660" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="{weg}"/></svg>'
+
+
+def melden(t):
+    return f"{REPO}/issues/new?title={quote(t['issue_titel'])}&amp;body={quote(t['issue'])}"
+
+
+def kopf(sprache, titel, beschreibung, adresse, hoch, extra=""):
+    return f"""<!DOCTYPE html>
+<html lang="{sprache}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(titel)}</title>
+<meta name="description" content="{e(beschreibung)}">
+<link rel="canonical" href="{adresse}">
+<meta property="og:title" content="{e(titel)}">
+<meta property="og:description" content="{e(beschreibung)}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{adresse}">
+<meta property="og:image" content="{BASIS}bilder/vorschau.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#12341c">
+<link rel="icon" href="{hoch}bilder/icon.svg" type="image/svg+xml">
+<link rel="preload" href="{hoch}schrift/oxanium-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{hoch}seite.css">
+{extra}</head>
+"""
+
+
+def video(t, v, hoch, klasse):
+    nr, bild, name, dauer = v
+    return f"""<figure class="video {klasse}">
+<a class="film" href="https://www.youtube.com/watch?v={nr}" data-video="{nr}" aria-label="{e(t['abspielen'])}: {e(name)}">
+<img src="{hoch}bilder/{bild}.webp" width="1280" height="720" alt="" loading="lazy">
+<span class="play" aria-hidden="true"></span></a>
+<figcaption>{e(name)} <span>{dauer}</span></figcaption>
+</figure>"""
+
+
+def groesse(name):
+    """Breite und Höhe einer WebP-Datei, damit beim Laden nichts springt."""
+    d = open(os.path.join(DOCS, "bilder", name + ".webp"), "rb").read(30)
+    if d[12:16] == b"VP8X":
+        return 1 + int.from_bytes(d[24:27], "little"), 1 + int.from_bytes(d[27:30], "little")
+    return int.from_bytes(d[26:28], "little") & 0x3FFF, int.from_bytes(d[28:30], "little") & 0x3FFF
+
+
+def bild(name, hoch, alt=""):
+    b, h = groesse(name)
+    return f'<img src="{hoch}bilder/{name}.webp" width="{b}" height="{h}" alt="{e(alt)}" loading="lazy">'
+
+
+def tiere(namen, texte, vorn, hoch):
+    return "\n".join(f'<li>{bild(vorn + a, hoch)}<h3>{e(texte[a][0])}</h3><p>{e(texte[a][1])}</p></li>' for a in namen)
+
+
+def beute(t, was, hoch):
+    k = "i" if was == "iphone" else "q"
+    da = TESTFLIGHT if was == "iphone" else QUEST_APP
+    return f"""<div class="beute {was}">
+<h3>{t[was]} <span>{t['rolle_' + k]}</span></h3>
+<img class="qr" src="{hoch}bilder/qr-{was}.svg" width="410" height="410" alt="{e(t['qr_alt'])} {t[was]}">
+<p>{e(t[('da_' if da else 'bald_') + k])}</p>
+<a href="{hoch}{was}/">{e(t['holen' if da else 'stand'])}</a>
+</div>"""
+
+
+def seite(sprache):
+    t = T[sprache]
+    h = t["hoch"]
+    sprachen = f"""<link rel="alternate" hreflang="de" href="{BASIS}">
+<link rel="alternate" hreflang="en" href="{BASIS}en/">
+<link rel="alternate" hreflang="x-default" href="{BASIS}en/">
+"""
+    schritte = "\n".join(f"<li>{bild(b, h)}<div><h3>{e(n)}</h3><p>{e(x)}</p></div></li>" for b, n, x in t["schritte"])
+    scans = "\n".join(f'<li>{e(n)}: <a href="https://sketchfab.com/3d-models/{s[0]}">{e(s[1])}</a>, {e(s[2])}</li>' for n, s in zip(t["namen"], SCANS))
+    return kopf(sprache, t["titel"], t["beschreibung"], BASIS + t["pfad"], h, sprachen) + f"""<body>
+<header class="oben"><a class="marke" href="./">Swarm Alarm</a><a class="sprache" href="{t['andere']}" lang="{t['andere_lang']}" hreflang="{t['andere_lang']}">{t['andere_name']}</a></header>
+<main>
+<section class="held">
+<picture><source media="(max-width: 47rem)" srcset="{h}bilder/wald_hoch.webp"><img src="{h}bilder/wald_breit.webp" width="2000" height="1000" alt="" fetchpriority="high"></picture>
+<div class="held-text">
+<h1>{e(t['h1'])}</h1>
+<p>{e(t['intro'])}</p>
+<div class="knoepfe"><a class="knopf" href="#tester">{e(t['knopf'])}</a><a class="knopf still" href="#video">{e(t['knopf2'])}</a></div>
+</div>
+</section>
+
+<section class="runde">
+<h2>{e(t['runde'])}</h2>
+<ol>
+{schritte}
+</ol>
+<p class="ende">{e(t['ende'])}</p>
+</section>
+
+<section class="videos" id="video">
+<h2>{e(t['videos'])}</h2>
+<div class="leinwand">
+{video(t, t['v1'], h, 'gross')}
+<div class="neben">
+{video(t, t['v2'], h, 'klein')}
+<p>{e(t['video_text'])}</p>
+<p><a href="https://www.youtube.com/watch?v={t['v1'][0]}">{e(t['kommentar'])}</a></p>
+<p class="leise">{e(t['datenschutz'])}</p>
+</div>
+</div>
+</section>
+
+<section class="schwarm">
+<h2>{e(t['schwarm'])}</h2>
+<p class="vorweg">{e(t['schwarm_text'])}</p>
+<ul class="tiere">
+{tiere(TIERE, t['tiere'], 'tier_', h)}
+</ul>
+<h2 class="zweite">{e(t['spinnen_h'])}</h2>
+<p class="vorweg">{e(t['spinnen_text'])}</p>
+<ul class="tiere spinnen">
+{tiere(SPINNEN, t['spinnen'], 'spinne_', h)}
+</ul>
+</section>
+
+<section class="tester" id="tester">
+{netz()}
+<div class="tester-text">
+<h2>{e(t['tester'])}</h2>
+<p>{e(t['tester_text'])}</p>
+<p>{e(t['qr_text'])}</p>
+</div>
+<div class="fang">
+{beute(t, 'iphone', h)}
+{beute(t, 'quest', h)}
+</div>
+</section>
+
+<section class="mitmachen">
+<div>
+<h2>{e(t['brauchen'])}</h2>
+<ul>
+{"".join(f"<li>{e(x)}</li>" for x in t['liste'])}
+</ul>
+</div>
+<div>
+<h2>{e(t['melden'])}</h2>
+<p>{e(t['melden_text'])}</p>
+<p><a class="knopf" href="{melden(t)}">{e(t['melden_knopf'])}</a></p>
+<p>{e(t['melden_achtung'])}</p>
+</div>
+</section>
+</main>
+<footer>
+<details><summary>{e(t['quellen'])}</summary>
+<p>{e(t['quellen_text'].replace(' Unter CC BY 4.0 stehen:', '').replace(' These are licensed under CC BY 4.0:', ''))}
+<a href="https://creativecommons.org/licenses/by/4.0/">{'Unter CC BY 4.0 stehen:' if sprache == 'de' else 'These are licensed under CC BY 4.0:'}</a></p>
+<ul>
+{scans}
+</ul>
+<p>{e(t['quellen_cc0'])}</p></details>
+<p><a href="{REPO}">{e(t['code'])}</a></p>
+</footer>
+<script>
+for (const a of document.querySelectorAll('[data-video]')) a.addEventListener('click', (ev) => {{
+  if (ev.metaKey || ev.ctrlKey) return;
+  ev.preventDefault();
+  const f = document.createElement('iframe');
+  f.src = 'https://www.youtube-nocookie.com/embed/' + a.dataset.video + '?autoplay=1&rel=0&hl={sprache}';
+  f.title = a.getAttribute('aria-label');
+  f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+  f.allowFullscreen = true;
+  f.referrerPolicy = 'strict-origin-when-cross-origin';
+  a.replaceWith(f);
+  f.focus();
+}});
+</script>
+</body>
+</html>
+"""
+
+
+def testseite(was):
+    """Hierhin führen die QR-Codes. Gibt es die Test-App, leitet die Seite sofort weiter."""
+    ziel = TESTFLIGHT if was == "iphone" else QUEST_APP
+    k = "i" if was == "iphone" else "q"
+    name = T["de"][was]
+    extra = f'<meta http-equiv="refresh" content="0; url={e(ziel)}">\n' if ziel else ""
+    teile = ""
+    for s in ("de", "en"):
+        t = T[s]
+        link = f'<a class="knopf" href="{e(ziel)}">{e(t["holen"])}</a>' if ziel else f'<a class="knopf" href="{melden(t)}">{e(t["melden_knopf"])}</a>'
+        text = t["da_" + k] if ziel else t["bald_" + k] + " " + {"de": "Meldet euch schon jetzt, dann sagen wir euch dort Bescheid, sobald es losgeht.", "en": "Sign up now and we will tell you there as soon as it starts."}[s]
+        zurueck = {"de": "Mehr über das Spiel", "en": "More about the game"}[s]
+        teile += f"""<section lang="{s}">
+<h1>{e(t['tester'])}</h1>
+<p>{e(text)}</p>
+<p>{link}</p>
+<p>{'' if ziel else e(t['melden_achtung'].replace('Beides ist', 'Dort ist alles').replace('Both are public', 'Everything there is public'))}</p>
+<p><a href="../{t['pfad']}">{e(zurueck)}</a></p>
+</section>
+"""
+    return kopf("de", f"Swarm Alarm: {name}", T["de"]["beschreibung"], f"{BASIS}{was}/", "../", extra) + f"""<body class="testseite">
+<header class="oben"><a class="marke" href="../">Swarm Alarm</a><span>{name}</span></header>
+<main>
+<img src="../bilder/{'tier_wespe' if was == 'iphone' else 'spinne_baboon'}.webp" alt="" width="520" height="{groesse('tier_wespe' if was == 'iphone' else 'spinne_baboon')[1]}">
+{teile}</main>
+</body>
+</html>
+"""
+
+
+def schreiben(pfad, text):
+    ziel = os.path.join(DOCS, pfad)
+    os.makedirs(os.path.dirname(ziel), exist_ok=True)
+    with open(ziel, "w", encoding="utf-8") as f:
+        f.write(text)
+    print(os.path.relpath(ziel))
+
+
+if __name__ == "__main__":
+    schreiben("index.html", seite("de"))
+    schreiben("en/index.html", seite("en"))
+    schreiben("iphone/index.html", testseite("iphone"))
+    schreiben("quest/index.html", testseite("quest"))
+    schreiben(".nojekyll", "")
