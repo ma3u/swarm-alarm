@@ -23,6 +23,7 @@ We are looking for families who play the game and tell us what to improve. Pleas
 | Left stick | Climb around the web |
 | Before the start: X or right stick | Choose another spider |
 | Before the start: B | English or German |
+| Before the start: Y | Hear the spider's story |
 
 | Spider | Special in the game |
 |---|---|
@@ -30,6 +31,7 @@ We are looking for families who play the game and tell us what to improve. Pleas
 | Peacock Spider | jumps often and far, and everyone stares at its dance |
 | Darwin's Bark Spider | its thread reaches further and lasts longer |
 | Spitting Spider | spits its sticky web twice as often |
+| Bolas Spider | its thread pulls harder and even holds moths |
 
 ## Insects (iPhone)
 
@@ -48,6 +50,8 @@ Steer on the left, use your ability on the right. If you are wrapped up, tap fas
 | Wasp | flies and dives |
 | Moth | flies and sheds scales, so threads slip off |
 
+Every animal has a short story. "Hear my story" plays it. All 15 texts are in [`docs/geschichten.md`](docs/geschichten.md), in English and German. They are read by an artificial voice.
+
 All devices must be on the same Wi-Fi and use the same version of the game.
 
 ## Try it on a Mac
@@ -61,4 +65,4 @@ godot --path . -- --rolle=insekt --sprache=en
 
 ## Credits
 
-The animals are 3D scans of real animals. Authors, links and licences are listed in the [German README](README.md#tiere). All four spiders are based on the same tarantula scan. Three of them have new colours and patterns, so the real species look different. Sounds and music were made with [ElevenLabs](https://elevenlabs.io), forest scans come from [Poly Haven](https://polyhaven.com) (CC0).
+The animals are 3D scans of real animals. Authors, links and licences are listed in the [German README](README.md#tiere). All five spiders are based on the same tarantula scan. Four of them have new colours and patterns, so the real species look different. Sounds, music and the voice in the stories were made with [ElevenLabs](https://elevenlabs.io), forest scans come from [Poly Haven](https://polyhaven.com) (CC0).

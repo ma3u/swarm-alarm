@@ -104,8 +104,13 @@ const SPINNEN := {
 		"info": ["Die Schützin: Spuckt ihr Klebnetz doppelt so oft.", "The shooter: spits its sticky web twice as often."],
 		"klebnetz_pause": 0.45, "lauf": 0.9,
 	},
+	"bola": {
+		"titel": ["Bolaspinne", "Bolas Spider"], "x": ["Klebnetz", "Sticky web"],
+		"info": ["Die Lassowerferin: Ihr Faden zieht stärker und hält sogar Motten fest.", "The lasso thrower: its thread pulls harder and even holds moths."],
+		"faden_kraft": 1.4, "faden_weite": 1.1, "lauf": 0.9,
+	},
 }
-const SPINNEN_FOLGE := ["baboon", "pfau", "rinde", "spei"]
+const SPINNEN_FOLGE := ["baboon", "pfau", "rinde", "spei", "bola"]
 
 static func spinne(art: String, was: String) -> float:
 	return SPINNEN[art].get(was, 1.0)
@@ -253,6 +258,9 @@ const WISSEN := {
 	"spei": [
 		["Die Speispinne spuckt klebrige Seide im Zickzack auf ihre Beute.", "The spitting spider shoots sticky silk at its prey in a zigzag."],
 		["Der Kleber fliegt mit bis zu 28 Metern pro Sekunde. Das ist so schnell wie ein Auto auf der Autobahn.", "The glue flies at up to 28 metres per second. That is as fast as a car on the motorway."]],
+	"bola": [
+		["Die Bolaspinne baut kein Fangnetz. Sie schwingt einen Faden mit einer Klebekugel am Ende.", "The bolas spider does not build a web to catch prey. It swings a thread with a sticky ball at the end."],
+		["Bolaspinnen duften wie ein Mottenweibchen. So locken sie die Männchen an.", "Bolas spiders smell like a female moth. That is how they attract the males."]],
 }
 
 static func wissen(art: String) -> String:

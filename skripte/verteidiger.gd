@@ -217,6 +217,7 @@ func _knopf(was: String) -> bool:
 			"sprung": return Input.is_key_pressed(KEY_SPACE)
 			"fressen": return Input.is_key_pressed(KEY_E)
 			"sprache": return Input.is_key_pressed(KEY_L)
+			"geschichte": return Input.is_key_pressed(KEY_G)
 		return false
 	var r := _rechts as XRController3D
 	var l := _links as XRController3D
@@ -226,6 +227,7 @@ func _knopf(was: String) -> bool:
 		"klebnetz": return l.is_button_pressed("ax_button")
 		"sprung": return r.is_button_pressed("ax_button")
 		"sprache": return r.is_button_pressed("by_button")
+		"geschichte": return l.is_button_pressed("by_button")
 	return false
 
 func _neu_gedrueckt(was: String) -> bool:
@@ -241,7 +243,10 @@ func _aussuchen() -> void:
 		_spinne_waehlen(1)
 	if _neu_gedrueckt("sprache"):
 		Sprache.wechseln()
+		klang.schweig()
 		_wissen = Regeln.wissen(spinnen_art)
+	if _neu_gedrueckt("geschichte"):
+		klang.erzaehlen(spinnen_art)
 	var x := 0.0
 	if _xr:
 		x = (_rechts as XRController3D).get_vector2("primary").x
@@ -266,6 +271,7 @@ func _spinne_waehlen(richtung: int) -> void:
 	c.set_value("ich", "art", spinnen_art)
 	c.save("user://spinne.cfg")
 	netz.ereignis.rpc("spinne", {"art": spinnen_art})
+	klang.schweig()
 	klang.spiele("frei")
 	_brummen(_links, 0.4, 0.08)
 
@@ -695,6 +701,7 @@ func _erledigt(t: Tier, wie := "gestochen") -> void:
 
 # ---------- Spielablauf ----------
 func _start() -> void:
+	klang.schweig()
 	phase = SPIEL
 	zeit = Regeln.RUNDEN_DAUER
 	leben = Regeln.FUTTER_LEBEN
@@ -877,7 +884,7 @@ func _faden_ziehen(dt: float) -> void:
 			netz.zug.rpc_id(t.peer, zug)
 
 func _faden_haelt(t: Tier) -> bool:
-	return t.zustand == FLIEGT and not feld.in_wolke(t.b.pos) and not (t.b.art == "motte" and t.wirkt > 0.0) and not (_demo and _demo.held == t and _demo.uhr < 7.5)
+	return t.zustand == FLIEGT and not feld.in_wolke(t.b.pos) and not (t.b.art == "motte" and t.wirkt > 0.0 and spinnen_art != "bola") and not (_demo and _demo.held == t and _demo.uhr < 7.5)
 
 ## Der Minotauruskäfer stürmt gerade mit gesenkten Hörnern.
 func _hoerner(t: Tier) -> bool:
@@ -1068,7 +1075,7 @@ func _anzeigen() -> void:
 				Sprache.t("Dabei: ", "Joined: ") + ", ".join(leute) if leute else Sprache.t("Warte auf iPhones …", "Waiting for iPhones …"),
 				Sprache.t("iPhone-Code", "iPhone code"), _adresse.get_slice(".", 3) if _adresse != "" else Sprache.t("kein WLAN", "no Wi-Fi")]
 			_r_info.text = Sprache.t("START: Zeigefinger\nEnglish (B)", "START: index finger\nDeutsch (B)")
-			_l_info.text = Sprache.t("Andere Spinne (X)\nKlettern (Stick)", "Other spider (X)\nClimb (stick)")
+			_l_info.text = Sprache.t("Andere Spinne (X)\nGeschichte (Y)\nKlettern (Stick)", "Other spider (X)\nStory (Y)\nClimb (stick)")
 		SPIEL:
 			_tafel.text = Sprache.t("%d:%02d\nFutter %d   Leben %d", "%d:%02d\nFood %d   Health %d") % [int(zeit) / 60, int(zeit) % 60, ceili(leben), ceili(spinnen_leben)]
 		ENDE:

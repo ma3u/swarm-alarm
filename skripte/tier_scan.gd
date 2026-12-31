@@ -97,10 +97,15 @@ vec3 kleid(vec3 f) {
 		c = mix(vec3(0.13, 0.09, 0.07), vec3(0.42, 0.31, 0.22), smoothstep(0.3, 0.6, r));
 		c = mix(c, vec3(0.86, 0.80, 0.70), smoothstep(0.62, 0.72, r));
 		c = mix(c, mix(c, vec3(0.70, 0.58, 0.44), 0.6 * ringe), glied);
-	} else {                                           // Hellgelb mit dunklen Tupfen
+	} else if (muster == 3) {                          // Hellgelb mit dunklen Tupfen
 		float r = wolkig(vec3(abs(ort.x) * 9.0, ort.y * 6.0, ort.z * 9.0));
 		c = mix(vec3(0.95, 0.80, 0.42), vec3(0.16, 0.09, 0.05), smoothstep(0.56, 0.64, r));
 		c = mix(c, mix(vec3(0.95, 0.82, 0.48), vec3(0.20, 0.11, 0.06), smoothstep(0.55, 0.7, ringe)), glied);
+	} else {                                           // Bolaspinne: cremeweiß mit rosa und braunen Flecken
+		float r = wolkig(vec3(abs(ort.x) * 7.0, ort.y * 7.0, ort.z * 7.0));
+		c = mix(vec3(0.60, 0.49, 0.38), vec3(0.55, 0.24, 0.20), smoothstep(0.44, 0.52, r));
+		c = mix(c, vec3(0.20, 0.10, 0.07), smoothstep(0.58, 0.66, r));
+		c = mix(c, mix(vec3(0.58, 0.46, 0.35), vec3(0.34, 0.15, 0.12), smoothstep(0.5, 0.7, ringe)), glied);
 	}
 	return c * fein;
 }
@@ -121,7 +126,7 @@ void fragment() {
 const NAH := "if (fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(0.0671, 0.00584)))) > smoothstep(0.5, 1.15, -VERTEX.z / massstab)) discard;"
 static var _shader := {}
 
-const KLEID := {"baboon": 0, "pfau": 1, "rinde": 2, "spei": 3}
+const KLEID := {"baboon": 0, "pfau": 1, "rinde": 2, "spei": 3, "bola": 4}
 
 static func stoff(art: String, spieler: Color, nah := false) -> ShaderMaterial:
 	if not _shader.has(nah):

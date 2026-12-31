@@ -4,9 +4,11 @@ extends Node
 ## Sonst berechnet das Spiel den Ton beim Start selbst.
 
 const RATE := 22050
+const MUSIK_LAUT := -14.0
 static var toene := {}
 var _musik: AudioStreamPlayer
 var _musik_name := ""
+var _erzaehler: AudioStreamPlayer
 
 func _ready() -> void:
 	if not toene.is_empty():
@@ -63,6 +65,32 @@ func _ready() -> void:
 			s.loop = name_ in ["summen", "krabbeln", "faden"] or name_.begins_with("musik")
 			toene[name_] = s
 
+## Ein Kind erzählt die Geschichte des Tieres. Noch einmal gedrückt: Es hört auf.
+func erzaehlen(art: String) -> void:
+	if erzaehlt():
+		schweig()
+		return
+	var pfad := "res://geschichten/%s_%s.mp3" % [Sprache.jetzt(), art]
+	if not ResourceLoader.exists(pfad):
+		return
+	if _erzaehler == null:
+		_erzaehler = AudioStreamPlayer.new()
+		_erzaehler.finished.connect(schweig)
+		add_child(_erzaehler)
+	_erzaehler.stream = load(pfad)
+	_erzaehler.play()
+	if _musik:
+		_musik.volume_db = MUSIK_LAUT - 12.0
+
+func erzaehlt() -> bool:
+	return _erzaehler != null and _erzaehler.playing
+
+func schweig() -> void:
+	if _erzaehler:
+		_erzaehler.stop()
+	if _musik:
+		_musik.volume_db = MUSIK_LAUT
+
 ## Wechselt die Hintergrundmusik. Gibt es keine Datei, bleibt es still.
 func musik(was: String) -> void:
 	if was == _musik_name:
@@ -70,7 +98,7 @@ func musik(was: String) -> void:
 	_musik_name = was
 	if _musik == null:
 		_musik = AudioStreamPlayer.new()
-		_musik.volume_db = -14.0
+		_musik.volume_db = MUSIK_LAUT
 		add_child(_musik)
 	_musik.stop()
 	if toene.has(was):

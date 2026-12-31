@@ -34,8 +34,9 @@ Wir suchen Familien, die mitspielen und uns sagen, was besser werden muss. Schre
 | Linker Stick | Im Netz klettern: links, rechts, hoch und runter |
 | Vor dem Start: X oder rechter Stick | Andere Spinne aussuchen |
 | Vor dem Start: B | Deutsch oder Englisch |
+| Vor dem Start: Y | Die Geschichte der Spinne hören |
 
-Vier Spinnen stehen zur Wahl:
+Fünf Spinnen stehen zur Wahl:
 
 | Spinne | Besonderheit im Spiel |
 |---|---|
@@ -43,6 +44,7 @@ Vier Spinnen stehen zur Wahl:
 | Pfauenspinne | springt oft und weit, und ihr Tanz lässt alle staunen |
 | Darwins Rindenspinne | Ihr Faden reicht weiter und hält länger |
 | Speispinne | spuckt ihr Klebnetz doppelt so oft |
+| Bolaspinne | Ihr Faden zieht stärker und hält sogar Motten fest |
 
 ### Insekten (iPhone)
 
@@ -63,6 +65,8 @@ Links lenken, rechts die Fähigkeit auslösen. Krabbler klettern auf dem Netz, W
 
 Der Knopf oben links stellt auf Englisch oder Deutsch um. Beim ersten Start richtet sich das Spiel nach der Sprache des Geräts.
 
+Zu jedem Tier gibt es eine kurze Geschichte. „Geschichte hören“ spielt sie ab. Alle 15 Texte stehen in [`docs/geschichten.md`](docs/geschichten.md), auf Deutsch und Englisch.
+
 Alle Geräte müssen im selben WLAN sein und dieselbe Version des Spiels haben. Das iPhone findet die Quest allein. Klappt das nicht, tippt man auf „Code eingeben“ und gibt den Code ein, der in der Brille steht.
 
 ## Was davon ist echt?
@@ -75,6 +79,8 @@ Die Fähigkeiten sind echten Tieren nachempfunden. Das Spiel zeigt dazu kurze Fa
 - **Eichelbohrer** bohren mit dem Rüssel Löcher in Eicheln und legen ihre Eier hinein ([Bayerische Landesanstalt für Wald und Forstwirtschaft](https://www.lwf.bayern.de)).
 - **Darwins Rindenspinne** spinnt die zäheste bekannte Seide, ihre Haltefäden werden bis zu 25 Meter lang ([Studie](https://pmc.ncbi.nlm.nih.gov/articles/PMC2939878)).
 - **Speispinnen** spucken ihren Kleber mit bis zu 28 Metern pro Sekunde im Zickzack ([Studie](https://pmc.ncbi.nlm.nih.gov/articles/PMC3011943)).
+- **Bolaspinnen** werfen eine Klebekugel an einem Faden. Sie duften wie Mottenweibchen und locken so die Männchen an ([Wikipedia](https://en.wikipedia.org/wiki/Bolas_spider)).
+- **Königs-Vogelspinnen** fauchen, indem sie ihre Beine aneinander reiben ([Wikipedia](https://en.wikipedia.org/wiki/King_baboon_spider)).
 - **Pfauenspinnen** sind nur etwa fünf Millimeter groß. Die Männchen tanzen und zeigen ihren bunten Hinterleib ([Wikipedia](https://en.wikipedia.org/wiki/Maratus)).
 - **Motten** verlieren Flügelschuppen und rutschen so aus Netzen ([Studie](https://pmc.ncbi.nlm.nih.gov/articles/PMC7014792), [Artikel](https://www.aip.org/inside-science/spider-glue-turns-moths-defenses-against-them)).
 - **Springspinnen** kleben vor dem Sprung einen Faden fest, der die Landung stabilisiert ([Studie](https://pmc.ncbi.nlm.nih.gov/articles/PMC3758018)).
@@ -118,9 +124,9 @@ godot --headless --path . --export-debug Quest bau/SwarmAlarm-Quest.apk
 ./werkzeug/aufnehmen.sh docs/video
 ```
 
-Mit der Maus: linke Taste Start und Beben, rechte Taste Faden, F Klebnetz, E fressen, WASD laufen, Leertaste springen. Vor dem Start: F oder Pfeiltasten für eine andere Spinne, L für die Sprache.
+Mit der Maus: linke Taste Start und Beben, rechte Taste Faden, F Klebnetz, E fressen, WASD laufen, Leertaste springen. Vor dem Start: F oder Pfeiltasten für eine andere Spinne, L für die Sprache, G für die Geschichte.
 
-Zum Testen gibt es `--sprache=de` oder `en` und `--spinne=baboon`, `pfau`, `rinde` oder `spei`.
+Zum Testen gibt es `--sprache=de` oder `en` und `--spinne=baboon`, `pfau`, `rinde`, `spei` oder `bola`.
 
 Für die Quest braucht man außerdem das Android SDK, ein JDK, die Android-Bauvorlage (Godot-Menü „Projekt“, „Android-Build-Vorlage installieren“) und das [OpenXR-Vendors-Plugin](https://github.com/GodotVR/godot_openxr_vendors) in Version 5.2.1. Es gehört in `addons/godotopenxrvendors` und liegt wegen seiner Größe nicht in diesem Repo.
 
@@ -129,6 +135,8 @@ Die Simulator-Version lässt sich mit Godot 4.8 auf Macs mit Apple-Chip nicht ba
 ## Geräusche
 
 Die Geräusche und die Musik in `toene/` wurden mit [ElevenLabs](https://elevenlabs.io) erzeugt (Sound Effects v3 und Music v2.5). Danach wurden sie am Mac geschnitten und in der Lautstärke angeglichen.
+
+Die Geschichten in `geschichten/` spricht eine künstliche Stimme von ElevenLabs (Modell v4, Stimme „Emmy - Children's Books“), etwas höher gestellt, damit sie wie ein Kind klingt.
 
 Fehlt eine Datei, berechnet das Spiel den Ton selbst. Die Beschreibungen, aus denen die Töne entstanden sind, stehen in `werkzeug/toene_erzeugen.py`. Das Skript kann fehlende Dateien auch neu erzeugen. Der Schlüssel kommt nur aus der Umgebungsvariable `ELEVENLABS_API_KEY`.
 
@@ -157,7 +165,7 @@ Die Spinne und alle Insekten sind Foto-Scans echter Tiere. Wir haben die Scans v
 
 So entstehen die Modelle: `werkzeug/tiere_umbauen.gd` verkleinert den Scan (mit `form_verkleinern.c`) und malt Farbe und Poren neu auf (mit `haut_backen.c`). `werkzeug/tiere_gelenke.gd` findet Beine, Fühler und Flügel. `skripte/tier_scan.gd` bewegt sie.
 
-Alle vier Spinnen beruhen auf demselben Scan der Vogelspinne. Pfauen-, Rinden- und Speispinne haben eigene Farben und Muster bekommen, die Pfauenspinne auch große Augen und einen bunten Fächer. In echt sehen sie anders aus.
+Alle fünf Spinnen beruhen auf demselben Scan der Vogelspinne. Pfauen-, Rinden-, Spei- und Bolaspinne haben eigene Farben und Muster bekommen, die Pfauenspinne auch große Augen und einen bunten Fächer. In echt sehen sie anders aus.
 
 Der Scan der Ameise zeigt eine andere Art als die Rossameise, von der das Nest im morschen Stamm stammt.
 

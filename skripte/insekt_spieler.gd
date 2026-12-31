@@ -45,6 +45,7 @@ var _suche_uhr := 0.0
 var _art: String = Regeln.REIHENFOLGE[0]
 var _spinnen_art := "baboon"        # Diese Spinne hat die Quest gewählt
 var _sprache_knopf: Button
+var _geschichte: Button
 var _tempo_bild: ColorRect          # Beim Blitzlauf verschwimmt das Bild
 var _gefunden := ""
 var _finger_stick := -1
@@ -154,7 +155,18 @@ func _menue_bauen() -> void:
 	_sprache_knopf.custom_minimum_size = Vector2(150, 48)
 	_sprache_knopf.pressed.connect(func() -> void:
 		Sprache.wechseln()
+		klang.schweig()
 		_texte())
+
+	_geschichte = _knopf("", fett, 24)
+	_knopf_faerben(_geschichte, Color("f2b01e"), Color("2b1c05"))
+	_geschichte.anchor_top = 1.0
+	_geschichte.anchor_bottom = 1.0
+	_geschichte.offset_left = 80
+	_geschichte.offset_right = 340
+	_geschichte.offset_top = -152
+	_geschichte.offset_bottom = -68
+	_geschichte.pressed.connect(func() -> void: klang.erzaehlen(_art))
 
 	_los = _knopf("", fett, 32)
 	_an_rechts(_los, -152, -68)
@@ -330,6 +342,7 @@ func _knopf_faerben(k: Button, c: Color, text: Color) -> void:
 
 func _waehlen(a: String) -> void:
 	_art = a
+	klang.schweig()
 	_mein_modell_neu(Regeln.FARBEN[0])
 	_titel.text = Sprache.w(Regeln.ARTEN[a]["titel"])
 	_info.text = Sprache.w(Regeln.ARTEN[a]["info"])
@@ -352,6 +365,7 @@ func _spiel_gefunden(adresse: String) -> void:
 		_mitmachen()
 
 func _mitmachen() -> void:
+	klang.schweig()
 	var ziel := _code.text if _code.text.strip_edges() != "" else _gefunden
 	if ziel == "":
 		_melde_menue(Sprache.t("Noch kein Spiel gefunden. Läuft es auf der Quest, und sind alle im selben WLAN?", "No game found yet. Is it running on the Quest, and is everyone on the same Wi-Fi?"))
@@ -659,6 +673,7 @@ func _menue_schritt(dt: float) -> void:
 	var mitte := 0.2 if fliegt else 0.09
 	kamera.look_at_from_position(_buehne.to_global(MENUE_ORT + Vector3(0.1 + sin(_dreh * 0.4) * 0.12, mitte + 0.17 * nah, -nah)), _buehne.to_global(MENUE_ORT + Vector3(0, mitte - 0.11 * nah, 0)), Regeln.OBEN)
 	_nur_figur(true)
+	_geschichte.text = Sprache.t("Stopp", "Stop") if klang.erzaehlt() else Sprache.t("Geschichte hören", "Hear my story")
 	_suche_uhr = 0.0 if _gefunden != "" else _suche_uhr + dt
 	_code_zeigen.visible = _suche_uhr > 6.0 and not _code.visible      # Erst anbieten, wenn die Suche nichts findet
 	_knopf_faerben(_los, Color("d8263c") if _gefunden != "" or _code.text != "" else Color("2f3b2a"), Color.WHITE)
