@@ -23,7 +23,7 @@ BASIS = f"https://{DOMAIN}/"
 REPO = "https://github.com/ma3u/swarm-alarm"
 DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
 YOUTUBE = "https://www.youtube.com/@mabumate"
-INSTAGRAM = ""       # zum Beispiel https://www.instagram.com/...; leer heißt: kein Link im Fuß
+INSTAGRAM = "https://www.instagram.com/swarmalarm/"      # leer heißt: kein Link im Fuß
 
 TIERE = ["sandlaeufer", "walker", "minotaurus", "eichelbohrer", "ameise", "hundertfuesser", "wanze", "heuschrecke", "wespe", "motte"]
 SPINNEN = ["baboon", "pfau", "rinde", "spei", "bola"]
