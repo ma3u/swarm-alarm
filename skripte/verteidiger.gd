@@ -684,6 +684,13 @@ func _spieler_weg(peer: int) -> void:
 		_entfernen(t)
 		_auffuellen()
 
+## Ein Spruch auf der Quest. Echte Mitspieler unterbrechen jeden anderen, Computer-Insekten reden nur ab und zu.
+func _spruch(was: String, t: Tier, n: int) -> void:
+	if t.helfer_zeit > 0.0 or (t.peer == 0 and _spruch_pause > 0.0):
+		return
+	if klang.dialog(was, t.b.art, spinnen_art, n, "s", t.b.pos, t.peer != 0):
+		_spruch_pause = Regeln.SPRUCH_PAUSE
+
 func _entfernen(t: Tier) -> void:
 	_fallen_lassen(t)
 	tiere.erase(t.nr)
@@ -831,8 +838,10 @@ func _befreien(t: Tier) -> void:
 	t.b.pos = _druese.to_global(Werkzeuge.DUESE) + weg * 0.3
 	t.b.schau(weg)
 	t.b._grenzen()
-	_an(t, "befreit", {"pos": t.b.pos, "yaw": t.b.yaw, "v": weg * 5.0 + Vector3(0, 0.0 if t.b.fliegt() else 2.0, 0)})
+	var n := randi_range(1, 2)                 # Welcher Spruch: Quest und Handy sagen denselben
+	_an(t, "befreit", {"pos": t.b.pos, "yaw": t.b.yaw, "v": weg * 5.0 + Vector3(0, 0.0 if t.b.fliegt() else 2.0, 0), "n": n})
 	_effekt("frei", {"pos": t.b.pos, "farbe": t.farbe})
+	_spruch("frei", t, n)
 
 func _erledigt(t: Tier, wie := "gestochen") -> void:
 	if t.helfer_zeit > 0.0:
@@ -846,7 +855,10 @@ func _erledigt(t: Tier, wie := "gestochen") -> void:
 	if phase == SPIEL:
 		_pech_setzen(t, t.pech + 1)
 	t.uhr = Regeln.NEUSTART_ZEIT / Regeln.trost(_gerade(t), Regeln.HILFE_NEUSTART)
-	_an(t, "tot", {"zeit": t.uhr, "wie": wie})
+	var n := randi_range(1, 2)
+	_an(t, "tot", {"zeit": t.uhr, "wie": wie, "n": n})
+	if phase == SPIEL:
+		_spruch("fang", t, n)
 
 # ---------- Spielablauf ----------
 func _start() -> void:
@@ -879,6 +891,14 @@ func _start() -> void:
 	if test:
 		test.start()
 	_effekt("start", {})
+	Klang.vorladen(spinnen_art)
+	var erster := ""
+	for t: Tier in tiere.values():
+		Klang.vorladen(t.b.art)
+		if erster == "" or t.peer != 0:
+			erster = t.b.art
+	_spruch_pause = 0.0
+	klang.dialog("start", erster, spinnen_art, 1, "s", Regeln.NESTER.get(erster, Vector3.ZERO), true, 1.2)
 	print("START")
 
 func _ende() -> void:
@@ -887,19 +907,25 @@ func _ende() -> void:
 	_ende_uhr = 2.5
 	var bester := ""
 	var best := 0
+	var redner: Tier = null                    # Für den Schwarm spricht der beste Dieb, sonst ein echter Mitspieler
 	for t: Tier in tiere.values():
 		t.ladung = -1
+		if t.helfer_zeit <= 0.0 and (redner == null or t.geklaut > redner.geklaut or (t.geklaut == redner.geklaut and t.peer != 0 and redner.peer == 0)):
+			redner = t
 		if t.geklaut > best and t.titel != "":
 			best = t.geklaut
 			bester = t.titel
 	_effekt("ende", {"gerettet": gestohlen < Regeln.FUTTER.size(), "gestohlen": gestohlen, "bester": bester, "beute": best, "erlegt": erlegt, "gefangen": gefangen})
 	_bester = bester
+	if redner:
+		klang.dialog("insekten_sieg" if gestohlen >= Regeln.FUTTER.size() else "spinnen_sieg", redner.b.art, spinnen_art, 1, "s", redner.b.pos, true, 1.2)
 	if test:
 		test.ende()
 	_dazulernen()
 	print("ENDE gestohlen=", gestohlen, " gerettet=", gerettet, " zeit=", int(zeit), " gefressen=", gefressen, " erlegt=", erlegt, " gefangen=", gefangen, " bester=", bester)
 
 var _bester := ""
+var _spruch_pause := 0.0
 
 func _ende_tafel() -> String:
 	var kopf := Sprache.t("GEWONNEN! DEIN SCHATZ IST SICHER!", "YOU WIN! YOUR TREASURE IS SAFE!")
@@ -926,6 +952,7 @@ func _process(dt: float) -> void:
 	_klebnetz = maxf(0.0, _klebnetz - dt)
 	_vergiftet = maxf(0.0, _vergiftet - dt)
 	_ende_uhr = maxf(0.0, _ende_uhr - dt)
+	_spruch_pause = maxf(0.0, _spruch_pause - dt)
 	if _benommen > 0.0:
 		_benommen -= dt
 		if _benommen <= 0.0:
@@ -1008,6 +1035,8 @@ func _klebnetz_an() -> void:
 				verliebt.append(t)
 		_erstarren(verliebt, "verliebt", Regeln.VERLIEBT_DAUER)
 		_effekt("tanz", {"pos": Vector3(_kopf.global_position.x, Regeln.BODEN + 0.3, _kopf.global_position.z)})
+		if not verliebt.is_empty():
+			klang.dialog("tanz", "", spinnen_art, 1, "s", Vector3.ZERO)
 	else:
 		_effekt("klebnetz", {"pos": Vector3(0, Regeln.BODEN + 0.02, 0)})
 	_brummen(_links, 0.6, 0.3)
@@ -1307,7 +1336,9 @@ func _heimgebracht(t: Tier) -> void:
 	reste[f] = -1.0
 	gestohlen += 1
 	t.lieblings = randi() % Regeln.FUTTER.size()
-	_effekt("gestohlen", {"pos": t.b.pos, "farbe": t.farbe, "futter": f, "nr": t.nr, "zahl": gestohlen})
+	var n := randi_range(1, 2)
+	_effekt("gestohlen", {"pos": t.b.pos, "farbe": t.farbe, "futter": f, "nr": t.nr, "zahl": gestohlen, "n": n})
+	_spruch("klau", t, n)
 	print("GESTOHLEN ", Regeln.SCHATZ[f][0], " von ", t.b.art, " bei ", int(zeit))
 
 ## Erwischt: Der Schatz schnellt an seinem Faden zurück ins Netz.

@@ -10,6 +10,24 @@ var _musik: AudioStreamPlayer
 var _musik_name := ""
 var _erzaehler: AudioStreamPlayer
 
+## Lustige Sprüche: Wer Erfolg hat, gibt an. Der andere antwortet.
+## "i" = das Insekt spricht, "s" = die Spinne spricht. Die Dateien heißen sprueche/de_wespe_klau1.mp3
+const DIALOGE := {
+	"start": [["s", "start"], ["i", "start"]],
+	"klau": [["i", "klau"], ["s", "beklaut"]],
+	"fang": [["s", "fang"], ["i", "erwischt"]],
+	"frei": [["i", "frei"], ["s", "entwischt"]],
+	"tanz": [["s", "tanz"]],
+	"insekten_sieg": [["i", "sieg"], ["s", "niederlage"]],
+	"spinnen_sieg": [["s", "sieg"], ["i", "niederlage"]],
+}
+const SPRUCH_LUFT := 0.12         # So viel Pause ist zwischen Spruch und Antwort.
+const SPRUCH_LEISER := 7.0        # So viel leiser wird die Musik, während jemand spricht.
+var _sprecher: Node
+var _reihe := []                  # Was noch gesagt wird: [Aufnahme, Ort oder null]
+var _reihe_uhr := 0.0
+static var _aufnahmen := {}
+
 func _ready() -> void:
 	if not toene.is_empty():
 		return
@@ -69,6 +87,83 @@ func _ready() -> void:
 			s.loop = name_ in ["summen", "krabbeln", "faden"] or name_.begins_with("musik")
 			toene[name_] = s
 
+## Sucht die Aufnahme. Von manchen Sprüchen gibt es zwei, von manchen nur einen, von manchen keinen.
+static func aufnahme(art: String, was: String, n: int) -> AudioStream:
+	for endung: String in [str(n), str(3 - n), ""]:
+		var pfad := "res://sprueche/%s_%s_%s%s.mp3" % [Sprache.jetzt(), art, was, endung]
+		if not _aufnahmen.has(pfad):
+			_aufnahmen[pfad] = load(pfad) if ResourceLoader.exists(pfad) else null
+		if _aufnahmen[pfad] != null:
+			return _aufnahmen[pfad]
+	return null
+
+## Lädt alle Sprüche eines Tieres vor der Runde, damit im Spiel nichts ruckelt.
+static func vorladen(art: String) -> void:
+	for d: Array in DIALOGE.values():
+		for z: Array in d:
+			for n in [1, 2]:
+				aufnahme(art, z[1], n)
+
+## Spielt Spruch und Antwort. Die eigene Figur hört man nah am Ohr, den Gegner von dort, wo er gerade ist.
+## vorrang: Unterbricht, was gerade gesagt wird. Sonst fällt der neue Spruch aus, wenn schon jemand spricht.
+func dialog(was: String, insekt: String, spinne: String, n: int, ich: String, gegner_ort: Vector3, vorrang := false, warten := 0.35) -> bool:
+	if spricht() and not vorrang:
+		return false
+	sprueche_aus()
+	for z: Array in DIALOGE[was]:
+		var a := aufnahme(insekt if z[0] == "i" else spinne, z[1], clampi(n, 1, 2))
+		if a:
+			_reihe.append([a, null if z[0] == ich else gegner_ort])
+	_reihe_uhr = warten
+	return not _reihe.is_empty()
+
+func spricht() -> bool:
+	return _sprecher != null or not _reihe.is_empty()
+
+func sprueche_aus() -> void:
+	_reihe.clear()
+	if _sprecher:
+		_sprecher.queue_free()
+		_sprecher = null
+	_musik_laut()
+
+func _musik_laut() -> void:
+	if _musik:
+		_musik.volume_db = MUSIK_LAUT - (12.0 if erzaehlt() else SPRUCH_LEISER if _sprecher else 0.0)
+
+func _process(dt: float) -> void:
+	if _sprecher or _reihe.is_empty():
+		return
+	_reihe_uhr -= dt
+	if _reihe_uhr > 0.0:
+		return
+	var z: Array = _reihe.pop_front()
+	if z[1] == null:
+		var p2 := AudioStreamPlayer.new()
+		p2.stream = z[0]
+		add_child(p2)
+		p2.finished.connect(_ausgeredet.bind(p2))
+		p2.play()
+		_sprecher = p2
+	else:
+		var p3 := AudioStreamPlayer3D.new()
+		p3.stream = z[0]
+		p3.unit_size = 9.0
+		add_child(p3)
+		p3.global_position = z[1]
+		p3.finished.connect(_ausgeredet.bind(p3))
+		p3.play()
+		_sprecher = p3
+	_musik_laut()
+
+func _ausgeredet(wer: Node) -> void:
+	if wer != _sprecher:             # Er wurde schon unterbrochen
+		return
+	_sprecher.queue_free()
+	_sprecher = null
+	_reihe_uhr = SPRUCH_LUFT
+	_musik_laut()
+
 ## Ein Kind erzählt die Geschichte des Tieres. Noch einmal gedrückt: Es hört auf.
 func erzaehlen(art: String) -> void:
 	if erzaehlt():
@@ -81,6 +176,7 @@ func erzaehlen(art: String) -> void:
 		_erzaehler = AudioStreamPlayer.new()
 		_erzaehler.finished.connect(schweig)
 		add_child(_erzaehler)
+	sprueche_aus()
 	_erzaehler.stream = load(pfad)
 	_erzaehler.play()
 	if _musik:
@@ -92,8 +188,7 @@ func erzaehlt() -> bool:
 func schweig() -> void:
 	if _erzaehler:
 		_erzaehler.stop()
-	if _musik:
-		_musik.volume_db = MUSIK_LAUT
+	_musik_laut()
 
 ## Wechselt die Hintergrundmusik. Gibt es keine Datei, bleibt es still.
 func musik(was: String) -> void:

@@ -13,6 +13,7 @@ const TRAGE_TEMPO := 0.5          # Mit einem Schatz auf dem Rücken ist man nur
 const TRAGE_HILFE := 0.9          # Ameisen mit Helfern sind auch beladen fast so schnell wie sonst.
 const HEIM_NAH := 0.65            # So nah muss man an den Bau heran.
 const SCHWARM_GROESSE := 4        # So viele Insekten sind es mindestens, der Rest sind Computer-Insekten.
+const SPRUCH_PAUSE := 7.0         # So lange sind die Computer-Insekten nach einem Spruch still.
 const NEUSTART_ZEIT := 3.0        # So lange dauert es, bis ein erwischtes Insekt wieder aus seinem Bau kommt.
 
 # --- Ausgleich: Damit es für Kleine und Große, für wenige und viele spannend bleibt ---

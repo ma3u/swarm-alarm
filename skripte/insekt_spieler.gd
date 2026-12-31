@@ -429,6 +429,7 @@ func _melde_menue(t: String) -> void:
 func _getrennt() -> void:
 	var war := modus
 	modus = MENUE
+	klang.sprueche_aus()
 	nr = -1
 	ladung = -1
 	feld.traeger_setzen({})
@@ -502,6 +503,10 @@ func _liste_neu(l: Dictionary) -> void:
 			m.ton_an()
 			modelle[n] = m
 
+## Meine Figur und die Spinne sagen ihre Sprüche. Die Quest schickt mit, welchen, dann sagen alle Geräte denselben.
+func _spruch(was: String, d: Dictionary, warten := 0.35) -> void:
+	klang.dialog(was, _art, _spinnen_art, d.get("n", randi_range(1, 2)), "i", _spinnen_kopf.origin, true, warten)
+
 func _ereignis(was: String, d: Dictionary) -> void:
 	if optionen.has("auto"):
 		print("EREIGNIS ", was)
@@ -527,6 +532,8 @@ func _ereignis(was: String, d: Dictionary) -> void:
 			b.art = _art
 			_mein_modell_neu(anzeige.farbe)
 			_erscheinen(d)
+			Klang.vorladen(_art)
+			Klang.vorladen(_spinnen_art)
 			print("DRIN als ", _art)
 		"koennen":                                # Nach Pech wird es sofort leichter, nach der Runde für das nächste Mal angepasst
 			_koennen_gerade = d["gerade"]
@@ -552,6 +559,8 @@ func _ereignis(was: String, d: Dictionary) -> void:
 			anzeige.blitz_farbe = Color("ff2140")
 			anzeige.zappeln = -1.0
 			Input.vibrate_handheld(200)
+			if phase == Verteidiger.SPIEL:
+				_spruch("fang", d)
 		"gefangen":
 			zustand = Verteidiger.GEFANGEN
 			b.starr = 0.0
@@ -562,6 +571,7 @@ func _ereignis(was: String, d: Dictionary) -> void:
 		"befreit":
 			_erscheinen(d)
 			b.stossen(d["v"])
+			_spruch("frei", d)
 		"starr":                                  # Betäubt vom Beben oder verliebt in die Tänzerin
 			for n: int in d["nrs"]:
 				if n == nr:
@@ -600,6 +610,7 @@ func _ereignis(was: String, d: Dictionary) -> void:
 			if d["nr"] == nr:
 				ladung = -1
 				Input.vibrate_handheld(250)
+				_spruch("klau", d)
 			_melde(Sprache.t("GESTOHLEN! %d von %d", "STOLEN! %d of %d") % [d["zahl"], Regeln.FUTTER.size()], Sprache.t("Super! Hol den nächsten Schatz!", "Great! Go and get the next treasure!") if d["nr"] == nr else Sprache.t("Dein Schwarm hat %s!", "Your swarm has got %s!") % Regeln.schatz_wen(d["futter"]), 2.2)
 		"zurueck":
 			Effekte.zeigen(was, d, feld, klang)
@@ -612,8 +623,16 @@ func _ereignis(was: String, d: Dictionary) -> void:
 			anzeige.gross_text = _ende_text
 			anzeige.klein_text = Sprache.t("%d von %d Schätzen gestohlen", "%d of %d treasures stolen") % [d["gestohlen"], Regeln.FUTTER.size()] + (Sprache.t(". Meisterdieb: %s", ". Master thief: %s") % Sprache.figur(d["bester"]) if d["bester"] != "" else "")
 			Effekte.zeigen(was, d, feld, klang)
+			if modus == DRIN:
+				_spruch("spinnen_sieg" if d["gerettet"] else "insekten_sieg", {"n": 1}, 1.2)
+		"start":
+			Effekte.zeigen(was, d, feld, klang)
+			if modus == DRIN:
+				_spruch("start", {"n": 1}, 1.2)
 		"tanz":
 			spinne.tanzen()
+			if modus == DRIN and b.starr > 0.0:      # Nur wer verliebt ist, hört sie singen
+				klang.dialog("tanz", _art, _spinnen_art, 1, "i", _spinnen_kopf.origin)
 			Effekte.zeigen(was, d, feld, klang)
 		"gefressen":
 			spinne.fressen()

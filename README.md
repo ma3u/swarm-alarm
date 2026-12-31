@@ -75,6 +75,8 @@ Der Knopf oben links stellt auf Englisch oder Deutsch um. Bei jedem Start richte
 
 Zu jedem Tier gibt es eine kurze Geschichte. „Geschichte hören“ spielt sie ab. Alle 15 Texte stehen in [`docs/geschichten.md`](docs/geschichten.md), auf Deutsch und Englisch.
 
+Bei Erfolg und Niederlage reden die Figuren: Wer einen Schatz heimbringt, ein Insekt fängt, sich befreit oder die Runde gewinnt, gibt an, und der Gegner antwortet. Jedes der 15 Tiere hat eine eigene Stimme und eigene Sprüche, auf Deutsch und Englisch. Alle Texte stehen in [`docs/sprueche.md`](docs/sprueche.md).
+
 Alle Geräte müssen im selben WLAN sein und dieselbe Version des Spiels haben. iPhone und iPad finden die Quest allein. Klappt das nicht, tippt man auf „Code eingeben“ und gibt den Code ein, der in der Brille steht.
 
 ## Was davon ist echt?
@@ -165,6 +167,8 @@ Die Simulator-Version lässt sich mit Godot 4.8 auf Macs mit Apple-Chip nicht ba
 Die Geräusche und die Musik in `toene/` wurden mit [ElevenLabs](https://elevenlabs.io) erzeugt (Sound Effects v3 und Music v2.5). Danach wurden sie am Mac geschnitten und in der Lautstärke angeglichen. Alarm, „gepackt“ und „gestohlen“ berechnet das Spiel selbst.
 
 Die Geschichten in `geschichten/` spricht eine künstliche Stimme von ElevenLabs (Modell v4, Stimme „Emmy - Children's Books“), etwas höher gestellt, damit sie wie ein Kind klingt.
+
+Auch die Sprüche in `sprueche/` sprechen künstliche Stimmen von ElevenLabs (Modell v4), für jedes Tier eine andere. Nur die Pfauenspinne leiht sich die Stimme der Vogelspinne, etwas höher gestellt.
 
 Fehlt eine Datei, berechnet das Spiel den Ton selbst. Die Beschreibungen, aus denen die Töne entstanden sind, stehen in `werkzeug/toene_erzeugen.py`. Das Skript kann fehlende Dateien auch neu erzeugen. Der Schlüssel kommt nur aus der Umgebungsvariable `ELEVENLABS_API_KEY`.
 
