@@ -22,7 +22,7 @@ func _ready() -> void:
 	toene["sprung"] = _ton(0.25, func(t: float) -> float: return sin(TAU * (180.0 * t + 900.0 * t * t)) * exp(-t * 8.0))
 	toene["ruf"] = _ton(0.4, func(t: float) -> float: return signf(sin(TAU * 520.0 * t)) * 0.4 * (1.0 if fmod(t, 0.13) < 0.08 else 0.0))
 	toene["schuppen"] = _ton(0.6, func(t: float) -> float: return randf_range(-1, 1) * 0.35 * sin(PI * t / 0.6) * (0.6 + 0.4 * sin(t * 150.0)))
-	# Eklige Laute der Tiere
+	# Laute der Tiere (nur Ersatz, falls eine Datei in toene/ fehlt)
 	toene["laut_ameise"] = _klackern(0.55, 55.0, 3300.0, 0.05)
 	toene["laut_hundertfuesser"] = _klackern(0.9, 130.0, 1900.0, 0.22)
 	toene["laut_wanze"] = _schmatzen(0.8, 22, 90.0, 420.0, 0.35)
