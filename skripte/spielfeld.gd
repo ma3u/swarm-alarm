@@ -107,7 +107,7 @@ func _ready() -> void:
 	sonne.basis = Basis.looking_at(-Sonne.RICHTUNG)
 	sonne.light_color = Color(1.0, 0.94, 0.78)
 	sonne.light_energy = 1.5
-	sonne.shadow_enabled = OS.get_name() != "Android"      # Die Quest 2 braucht ihre Kraft für zwei Bilder
+	sonne.shadow_enabled = OS.get_name() != "Android" or OS.has_feature("handy")      # Die Quest 2 braucht ihre Kraft für zwei Bilder
 	sonne.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sonne.directional_shadow_max_distance = 16.0
 	sonne.shadow_opacity = 0.7

@@ -48,7 +48,7 @@ func _ready() -> void:
 	Sonne.vergessen()
 	_z.seed = 11
 	_rausch.frequency = 0.35
-	_dichte = 0.35 if OS.get_name() == "Android" else 1.0      # Die Quest 2 schafft weniger Pflanzen
+	_dichte = 0.35 if OS.get_name() == "Android" and not OS.has_feature("handy") else 1.0      # Die Quest 2 schafft weniger Pflanzen
 	_boden()
 	_baeume()
 	_laubdach()

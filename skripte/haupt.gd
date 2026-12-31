@@ -25,7 +25,7 @@ func _ready() -> void:
 	feld.name = "Spielfeld"
 	add_child(feld)
 
-	var rolle: String = optionen.get("rolle", "verteidiger" if OS.get_name() == "Android" else "insekt")
+	var rolle: String = optionen.get("rolle", "verteidiger" if ist_quest() else "insekt")
 	var spieler: Node = Verteidiger.new() if rolle == "verteidiger" else InsektSpieler.new()
 	spieler.name = "Spieler"
 	spieler.netz = netz
@@ -39,6 +39,11 @@ func _ready() -> void:
 	elif optionen.has("ende_nach"):
 		await get_tree().create_timer(float(optionen["ende_nach"])).timeout
 		get_tree().quit()
+
+## Auch Android-Handys melden sich als Android. Ihre Version trägt deshalb das Merkmal "handy" (export_presets.cfg).
+## In project.godot muss openxr/enabled.handy vor openxr/enabled.android stehen, denn der erste Treffer gilt.
+static func ist_quest() -> bool:
+	return OS.get_name() == "Android" and not OS.has_feature("handy")
 
 ## Nur zum Testen: speichert nach einigen Sekunden ein Bildschirmfoto und beendet sich.
 func _bild_machen() -> void:

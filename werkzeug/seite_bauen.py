@@ -4,7 +4,7 @@
     python3 werkzeug/seite_bauen.py
 
 Gibt es die Test-Apps, hier nur die Adresse eintragen und neu bauen. Die QR-Codes zeigen auf
-/iphone/ und /quest/ und leiten dann von selbst weiter. Sie bleiben also immer gültig.
+/iphone/, /quest/ und /android/ und leiten dann von selbst weiter. Sie bleiben also immer gültig.
 """
 import hashlib
 import html
@@ -15,7 +15,8 @@ import shutil
 from urllib.parse import quote
 
 TESTFLIGHT = ""      # zum Beispiel https://testflight.apple.com/join/...
-QUEST_APP = ""       # Adresse der Testversion für die Quest
+QUEST_APP = ""       # Einladung aus Metas Release Channel
+ANDROID_APP = ""     # Testlink aus Google Play
 
 DOMAIN = "swarm.mabu.red"      # CNAME auf ma3u.github.io, DNS bei iwantmyname
 BASIS = f"https://{DOMAIN}/"
@@ -75,12 +76,14 @@ T = {
         },
         "tester": "Wir suchen Tester",
         "tester_text": "Wir sind eine Familie und bauen das Spiel gerade erst. Spielt mit und sagt uns, was Spaß macht, was ruckelt und was unfair ist.",
-        "iphone": "iPhone und iPad", "quest": "Meta Quest",
-        "rolle_i": "für den Schwarm", "rolle_q": "für die Spinne",
+        "iphone": "iPhone und iPad", "quest": "Meta Quest", "android": "Android",
+        "rolle_i": "für den Schwarm", "rolle_q": "für die Spinne", "rolle_a": "für den Schwarm",
         "bald_i": "Die Einladung über TestFlight ist noch nicht freigeschaltet.",
         "bald_q": "Die Testversion für die Quest ist noch nicht freigeschaltet.",
         "da_i": "Die Testversion kommt über Apples App TestFlight.",
         "da_q": "Die Testversion für die Quest steht bereit.",
+        "bald_a": "Die Testversion für Android ist noch nicht freigeschaltet.",
+        "da_a": "Die Testversion kommt über Google Play.",
         "stand": "Aktuellen Stand ansehen", "holen": "Testversion holen",
         "qr_alt": "QR-Code: führt zur Testseite für",
         "qr_text": "Scannt den Code mit der Kamera. Sobald die Testversionen da sind, führt derselbe Code direkt dorthin.",
@@ -145,12 +148,14 @@ T = {
         },
         "tester": "We are looking for testers",
         "tester_text": "We are a family, and we have only just started building this game. Play it and tell us what is fun, what stutters and what is unfair.",
-        "iphone": "iPhone and iPad", "quest": "Meta Quest",
-        "rolle_i": "for the swarm", "rolle_q": "for the spider",
+        "iphone": "iPhone and iPad", "quest": "Meta Quest", "android": "Android",
+        "rolle_i": "for the swarm", "rolle_q": "for the spider", "rolle_a": "for the swarm",
         "bald_i": "The TestFlight invitation is not open yet.",
         "bald_q": "The test version for Quest is not open yet.",
         "da_i": "The test version comes through Apple's TestFlight app.",
         "da_q": "The test version for Quest is ready.",
+        "bald_a": "The test version for Android is not open yet.",
+        "da_a": "The test version comes through Google Play.",
         "stand": "See the current status", "holen": "Get the test version",
         "qr_alt": "QR code: leads to the test page for",
         "qr_text": "Scan the code with your camera. As soon as the test versions are ready, the same code takes you straight there.",
@@ -259,9 +264,12 @@ def tiere(namen, t, texte, vorn, sprache):
     return "\n".join(f'<li>{bild(vorn + a, t["hoch"])}<h3>{e(texte[a][0])}</h3><p>{e(texte[a][1])}</p>{knopf(a)}</li>' for a in namen)
 
 
+# Gerät: Kürzel der Texte, Adresse der Testversion, Bild auf der Testseite
+GERAETE = {"iphone": ("i", TESTFLIGHT, "tier_wespe"), "quest": ("q", QUEST_APP, "spinne_baboon"), "android": ("a", ANDROID_APP, "tier_ameise")}
+
+
 def beute(t, was, hoch):
-    k = "i" if was == "iphone" else "q"
-    da = TESTFLIGHT if was == "iphone" else QUEST_APP
+    k, da, _ = GERAETE[was]
     return f"""<div class="beute {was}">
 <h3>{t[was]} <span>{t['rolle_' + k]}</span></h3>
 <img class="qr" src="{hoch}bilder/qr-{was}.svg" width="410" height="410" alt="{e(t['qr_alt'])} {t[was]}">
@@ -335,6 +343,7 @@ def seite(sprache):
 </div>
 <div class="fang">
 {beute(t, 'iphone', h)}
+{beute(t, 'android', h)}
 {beute(t, 'quest', h)}
 </div>
 </section>
@@ -407,8 +416,7 @@ ton.addEventListener('ended', still);
 
 def testseite(was):
     """Hierhin führen die QR-Codes. Gibt es die Test-App, leitet die Seite sofort weiter."""
-    ziel = TESTFLIGHT if was == "iphone" else QUEST_APP
-    k = "i" if was == "iphone" else "q"
+    k, ziel, tier = GERAETE[was]
     name = T["de"][was]
     extra = f'<meta http-equiv="refresh" content="0; url={e(ziel)}">\n' if ziel else ""
     teile = ""
@@ -428,7 +436,7 @@ def testseite(was):
     return kopf("de", f"Swarm Alarm: {name}", T["de"]["beschreibung"], f"{BASIS}{was}/", "../", extra) + f"""<body class="testseite">
 <header class="oben"><a class="marke" href="../"><img src="../bilder/logo.webp" width="176" height="132" alt="Swarm Alarm"></a><span>{name}</span></header>
 <main>
-<img src="../bilder/{'tier_wespe' if was == 'iphone' else 'spinne_baboon'}.webp" alt="" width="520" height="{groesse('tier_wespe' if was == 'iphone' else 'spinne_baboon')[1]}">
+<img src="../bilder/{tier}.webp" alt="" width="520" height="{groesse(tier)[1]}">
 {teile}</main>
 </body>
 </html>
@@ -453,5 +461,6 @@ if __name__ == "__main__":
     schreiben("en/index.html", seite("en"))
     schreiben("iphone/index.html", testseite("iphone"))
     schreiben("quest/index.html", testseite("quest"))
+    schreiben("android/index.html", testseite("android"))
     schreiben(".nojekyll", "")
     schreiben("CNAME", DOMAIN + "\n")
