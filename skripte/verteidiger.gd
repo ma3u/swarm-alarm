@@ -129,7 +129,9 @@ func _ready() -> void:
 	var gemerkt := ConfigFile.new()
 	if gemerkt.load("user://spinne.cfg") == OK:
 		spinnen_art = gemerkt.get_value("ich", "art", spinnen_art)
-		koennen = clampf(gemerkt.get_value("ich", "koennen", koennen), 0.0, 1.0)
+		koennen = clampf(gemerkt.get_value("ich", "koennen", koennen), Regeln.SPINNE_KOENNEN_MIN, 1.0)
+	elif not optionen.has("auto") and not optionen.has("demo"):
+		koennen = Regeln.KOENNEN_WERT[0]      # Wer zum ersten Mal spielt, ist neu
 	spinnen_art = optionen.get("spinne", spinnen_art)
 	if not Regeln.SPINNEN.has(spinnen_art):
 		spinnen_art = Regeln.SPINNEN_FOLGE[0]
@@ -380,7 +382,15 @@ func _menschen() -> int:
 
 ## So viel Hilfe bekommt die Spinne gerade: mehr, wenn sie neu ist, weniger, wenn sie Profi ist.
 func _spinnen_hilfe(kraft := 1.0) -> float:
-	return Regeln.hilfe(koennen, Regeln.HILFE_SPINNE * kraft)
+	return Regeln.hilfe(koennen, Regeln.HILFE_SPINNE * kraft) * pow(2.0, Regeln.NEU_HILFE * _neu() * kraft)
+
+## 0 = die Spinne kann es schon, 1 = "Neu hier", bis 2 = hat danach noch oft verloren.
+func _neu() -> float:
+	return clampf((Regeln.KOENNEN_WERT[1] - koennen) / (Regeln.KOENNEN_WERT[1] - Regeln.KOENNEN_WERT[0]), 0.0, 2.0)
+
+## So viele Schätze sind mehr weg, als es jetzt spannend wäre.
+func _zu_schnell() -> float:
+	return gestohlen - Regeln.FUTTER.size() * (1.0 - zeit / Regeln.RUNDEN_DAUER)
 
 ## Pausen der Spinne: Gegen viele Mitspieler lädt sie schneller auf.
 func _pause(grund: float, was: String) -> float:
@@ -392,9 +402,8 @@ func _nachladen() -> float:
 ## So fest kleben die Schätze gerade. Das hängt an der Zahl der Mitspieler, am Können der Spinne und am Spielstand.
 func _festigkeit() -> float:
 	var n := clampi(_menschen(), 0, Regeln.FEST_JE_SPIELER.size() - 1)
-	var soll := Regeln.FUTTER.size() * (1.0 - zeit / Regeln.RUNDEN_DAUER)      # So viele wären jetzt spannend
-	var vorn := clampf(gestohlen - soll, -2.0, 2.0) if n > 0 else 0.0
-	return Regeln.FEST_JE_SPIELER[n] * _spinnen_hilfe() * pow(2.0, vorn * Regeln.TEMPO_AUSGLEICH)
+	var vorn := clampf(_zu_schnell(), -2.0, 2.0) if n > 0 else 0.0
+	return Regeln.FEST_JE_SPIELER[n] * _spinnen_hilfe() * pow(2.0, vorn * Regeln.TEMPO_AUSGLEICH + maxf(0.0, vorn) * Regeln.NEU_AUSGLEICH * _neu())
 
 ## Das Können, nach dem gerade gerechnet wird: Wer Pech hatte, bekommt sofort Hilfe.
 func _gerade(t: Tier) -> float:
@@ -424,7 +433,7 @@ func _dazulernen() -> void:
 		t.koennen = clampf(t.koennen + Regeln.LERNEN_TEAM * team + Regeln.LERNEN_SELBST * selbst, 0.0, 1.0)
 		t.pech = 0
 		_an(t, "koennen", {"gerade": t.koennen, "merken": t.koennen})
-	koennen = clampf(koennen - Regeln.LERNEN_TEAM * team, 0.0, 1.0)
+	koennen = clampf(koennen - Regeln.LERNEN_TEAM * team * (Regeln.NEU_LERNEN if team > 0.0 else 1.0), Regeln.SPINNE_KOENNEN_MIN, 1.0)
 	if not optionen.has("auto") and not optionen.has("demo"):
 		_merken()
 
@@ -931,7 +940,7 @@ func _vorn_nachfuehren(dt: float) -> void:
 func _start() -> void:
 	klang.schweig()
 	phase = SPIEL
-	zeit = Regeln.RUNDEN_DAUER + (0.0 if _demo else Regeln.VORSPRUNG)
+	zeit = Regeln.RUNDEN_DAUER + (0.0 if _demo else Regeln.VORSPRUNG + Regeln.NEU_VORSPRUNG * minf(1.0, _neu()))
 	reste = Regeln.volles_futter()
 	gestohlen = 0
 	gerettet = 0
@@ -1382,6 +1391,8 @@ func _knabbern(t: Tier, f: int) -> void:
 	var biss := _biss(t) * Regeln.hilfe(_gerade(t), Regeln.HILFE_BISS) / _festigkeit()
 	if _ist_mensch(t):
 		biss = minf(biss, Regeln.SCHATZ_FEST / Regeln.KNABBER_BISSE_MIN)
+	elif t.helfer_zeit <= 0.0:
+		biss /= 1.0 + Regeln.NEU_COMPUTER * _neu()
 	var rest := maxf(0.0, reste[f] - biss)
 	if rest < 0.01:
 		rest = 0.0
@@ -1505,7 +1516,8 @@ func _trage_tempo(t: Tier) -> float:
 
 ## Je mehr mitspielen, desto schwerer sind die Schätze.
 func _last() -> float:
-	return Regeln.TRAGE_JE_SPIELER[clampi(_menschen(), 0, Regeln.TRAGE_JE_SPIELER.size() - 1)]
+	var bremse := _neu() * (Regeln.NEU_TRAGEN + Regeln.NEU_EILIG * clampf(_zu_schnell() / 2.0, 0.0, 1.0))
+	return Regeln.TRAGE_JE_SPIELER[clampi(_menschen(), 0, Regeln.TRAGE_JE_SPIELER.size() - 1)] * pow(2.0, -bremse)
 
 func _faktor() -> float:
 	return Regeln.KLEBNETZ_FAKTOR if _klebnetz > 0.0 else 1.0

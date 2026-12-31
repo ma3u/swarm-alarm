@@ -120,6 +120,7 @@ Erfunden ist die Mischung: Käfer stehlen in echt keine Donuts, verlieben sich n
 
 - **Viele gegen eine:** Je mehr Leute mitspielen, desto schwerer sind die Schätze beim Heimtragen und desto schneller lädt die Spinne ihre Fähigkeiten auf.
 - **Dein Können:** Auf der Startseite wählt jeder „Neu hier“, „Geübt“ oder „Profi“. Auf der Quest geht das mit dem rechten Stick hoch und runter. Wer neu ist, knabbert viel schneller (zu viert etwa 2 Sekunden, ein Profi etwa 6), trägt schneller, muss weniger tippen, schlüpft schneller wieder und ist danach länger geschützt.
+- **Hilfe für neue Spinnen:** Wer als Spinne „Neu hier“ ist, zielt leichter und hat am Anfang 10 statt 6 Sekunden Zeit. Die Diebe schleppen langsamer, und die Computer-Insekten knabbern gemütlich. Verliert die Spinne trotzdem schnell, wächst die Hilfe von Runde zu Runde. Wer zum ersten Mal spielt, beginnt als „Neu hier“.
 - **Es passt sich an:** Nach jeder Runde stellt das Spiel das Können ein bisschen nach. Wer in einer Runde oft erwischt wird, bekommt sofort Hilfe.
 
 Quest und iPhones brauchen dafür dieselbe Version des Spiels.

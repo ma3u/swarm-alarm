@@ -27,6 +27,15 @@ const HILFE_TREFFER := 1.4        # Wie genau Klaue und Faden treffen müssen
 const HILFE_ZAPPELN := 1.6        # Wie oft man tippen muss
 const HILFE_NEUSTART := 1.0       # Wie lange man wartet
 const HILFE_SPINNE := 1.0         # Dasselbe für die Spinne: Zielen, Treffen und Aufladen
+## Eine neue Spinne muss erst lernen, wohin sie schauen und greifen soll. Diese Hilfe wirkt nur unter "Geübt" und wächst, je mehr Runden sie verliert.
+const NEU_HILFE := 0.5            # Zielen, Aufladen und wie fest die Schätze kleben
+const NEU_TRAGEN := 0.7           # So viel langsamer schleppen die Diebe, dann kann man sie noch einholen.
+const NEU_EILIG := 0.8            # Sind die Diebe viel zu schnell, schleppen sie noch langsamer.
+const NEU_AUSGLEICH := 0.3        # Und die übrigen Schätze kleben dann noch fester.
+const NEU_COMPUTER := 2.0         # Computer-Insekten knabbern dann nur noch gemütlich.
+const NEU_VORSPRUNG := 4.0        # So viele Sekunden mehr hat sie, um sich umzusehen.
+const NEU_LERNEN := 2.5           # Nach einer verlorenen Runde kommt die Hilfe für die Spinne so viel schneller.
+const SPINNE_KOENNEN_MIN := -0.2
 const SCHUTZ := 2.0              # So lange kann die Spinne ein frisch geschlüpftes Insekt nicht erwischen.
 const HILFE_SCHUTZ := 2.0         # Neue haben länger Schutz.
 const PECH_HILFE := 0.12          # Bei jedem Erwischtwerden ohne Beute wird es sofort so viel leichter ...
@@ -234,9 +243,11 @@ const STEINE := [Vector3(-2.3, -1.6, 0.28), Vector3(2.4, -1.1, 0.3), Vector3(-2.
 ## Aus diesen Nestern kommen die Insekten: Ameisen aus einem Loch im morschen Stamm, der Hundertfüßer aus einem Spalt
 ## in der Rinde, die Wanze und der Eichelbohrer aus den Blättern, Heuschrecke, Sandlaufkäfer und Minotauruskäfer vom Waldboden,
 ## der Walker vom Kiefernstamm, die Wespe aus dem Papiernest.
+## Alle Nester liegen außerhalb des Netzes: Es hört bei NETZ_RADIUS auf, von dort halten es Fäden an Stämmen und Ästen.
+const NETZ_RADIUS := 3.75
 const NESTER := {
-	"sandlaeufer": Vector3(1.7, BODEN + 0.07, 3.7), "walker": Vector3(4.2, BODEN + 0.07, -0.9), "minotaurus": Vector3(0.2, BODEN + 0.07, 4.1), "eichelbohrer": Vector3(-2.9, BODEN + 0.07, -2.9),
-	"ameise": Vector3(-4.2, BODEN + 0.07, -0.9), "hundertfuesser": Vector3(4.15, BODEN + 0.07, 1.2), "wanze": Vector3(3.1, BODEN + 0.07, -2.75),
+	"sandlaeufer": Vector3(1.7, BODEN + 0.07, 3.7), "walker": Vector3(4.2, BODEN + 0.07, -0.9), "minotaurus": Vector3(0.2, BODEN + 0.07, 4.5), "eichelbohrer": Vector3(-3.15, BODEN + 0.07, -3.15),
+	"ameise": Vector3(-4.2, BODEN + 0.07, -0.9), "hundertfuesser": Vector3(4.15, BODEN + 0.07, 1.2), "wanze": Vector3(3.3, BODEN + 0.07, -2.95),
 	"heuschrecke": Vector3(-1.5, BODEN + 0.07, 3.85), "wespe": Vector3(2.9, BODEN - 3.7, -1.2), "motte": Vector3(-2.8, BODEN - 3.7, -0.3),
 }
 

@@ -6,6 +6,7 @@ const NETZ_SHADER := "
 shader_type spatial;
 render_mode unshaded, cull_disabled, blend_mix, depth_draw_never;
 varying vec3 ort;
+uniform float netz_radius = 3.75;
 uniform sampler2D zufall : repeat_enable, filter_linear;      // 64 x 64 Zufallszahlen
 float rauschen(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -27,7 +28,7 @@ void fragment() {
 	float q = (1.0 - smoothstep(bq * 0.4, bq * 1.3, quer)) * clamp(dick_q / bq * 1.5, 0.22, 1.0) * step(0.25, r);
 	float perle = pow(0.5 + 0.5 * sin(f * 6.2831853 / 30.0 * r * 90.0 + floor(durchhang / 0.21) * 2.1), 6.0);   // Klebetropfen
 	float tau = pow(rauschen(ort.xz * 9.0 + TIME * 0.2), 4.0);
-	float rand = 1.0 - smoothstep(4.3, 4.7, r + rauschen(vec2(w * 0.7, 1.0)) * 0.5);
+	float rand = 1.0 - smoothstep(netz_radius, netz_radius + 0.2, r + rauschen(vec2(w * 0.7, 1.0)) * 0.25);
 	float licht = 0.30 + 0.85 * exp(-r * r / 9.0);            // Hell ist es nur in der Mitte
 	ALBEDO = mix(vec3(0.72, 0.80, 0.70), vec3(1.0, 1.0, 0.9), max(tau, perle * 0.6)) * (licht + tau * 0.5);
 	ALPHA = clamp(max(s, q * (0.75 + 0.5 * perle)), 0.0, 1.0) * rand;
@@ -141,6 +142,14 @@ func _ready() -> void:
 static func _kreis(a: float, r: float) -> Vector3:
 	return Vector3(cos(a) * r, 0, sin(a) * r)
 
+## Zeigt diese Richtung auf ein Nest? Dann spannt sich dort kein Haltefaden über das Loch.
+static func _am_nest(w: float) -> bool:
+	for art: String in Regeln.NESTER:
+		var p: Vector3 = Regeln.NESTER[art]
+		if not Regeln.ARTEN[art]["fliegt"] and absf(wrapf(atan2(p.z, p.x) - w, -PI, PI)) < 0.1:
+			return true
+	return false
+
 func _netz_bauen() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -156,6 +165,7 @@ func _netz_bauen() -> void:
 	var bild := Image.create(64, 64, false, Image.FORMAT_R8)
 	for i in 64 * 64:
 		bild.set_pixel(i % 64, i / 64, Color(wuerfel.randf(), 0, 0))
+	mat.set_shader_parameter("netz_radius", Regeln.NETZ_RADIUS)
 	mat.set_shader_parameter("zufall", ImageTexture.create_from_image(bild))
 	Formen.teil(self, st.commit(), mat, Vector3(0, Regeln.BODEN, 0))
 	var stoffe := {
@@ -167,8 +177,8 @@ func _netz_bauen() -> void:
 	for i in 30:                                   # Haltefäden vom Netzrand zu Stämmen und Ästen
 		var w := PI / 2 - TAU * i / 30.0
 		var weit := minf(4.7 / maxf(0.01, absf(cos(w))), 4.6 / maxf(0.01, absf(sin(w))))
-		if weit > 4.4:
-			b.stab("faden", _kreis(w, 4.0) + Vector3(0, Regeln.BODEN, 0), _kreis(w + z.randf_range(-0.04, 0.04), weit + 0.2) + Vector3(0, Regeln.BODEN + z.randf_range(-0.15, 0.15), 0), 0.008, 0.01, 4)
+		if weit > 4.4 and not _am_nest(w):
+			b.stab("faden", _kreis(w, Regeln.NETZ_RADIUS - 0.2) + Vector3(0, Regeln.BODEN, 0), _kreis(w + z.randf_range(-0.04, 0.04), weit + 0.2) + Vector3(0, Regeln.BODEN + z.randf_range(-0.15, 0.15), 0), 0.008, 0.01, 4)
 	for i in Regeln.STEINE.size():                 # Eingewickelte Insekten kleben im Netz und geben Deckung
 		var s: Vector3 = Regeln.STEINE[i]
 		var o := Vector3(s.x, Regeln.BODEN + 0.04, s.y)
