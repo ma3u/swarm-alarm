@@ -10,7 +10,7 @@ Die Spinne fängt Insekten mit ihrem Faden und rollt sie ein. Beißen die Insekt
 
 Weitere Videos: [Motte](docs/video/motte.mp4), [Wespe](docs/video/wespe.mp4), [Heuschrecke](docs/video/heuschrecke.mp4)
 
-**Stand:** früher Prototyp. Getestet am Mac mit mehreren Spielen im selben Netzwerk, noch nicht auf einer echten Quest.
+**Stand:** früher Prototyp. Getestet am Mac mit mehreren Spielen im selben Netzwerk, dazu eine erste kurze Runde auf einer echten Quest 2. Dort ruckelt es noch an einigen Stellen.
 
 ## So wird gespielt
 
