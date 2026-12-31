@@ -1,6 +1,6 @@
 # Swarm Alarm
 
-Ein Partyspiel für die ganze Familie: **Eine Person** trägt die Meta Quest und ist eine riesige Spinne. **Alle anderen** greifen mit dem iPhone als eklige Insekten an. Das große Netz hängt zwischen den Bäumen eines dunklen Waldes. Darin kleben fünf Leckerbissen. Die Insekten wollen sie auffressen, die Spinne verteidigt sie zwei Minuten lang.
+Ein Partyspiel für die ganze Familie: **Eine Person** trägt die Meta Quest und ist eine riesige Spinne. **Alle anderen** greifen mit dem iPhone als eklige Insekten an. Das große Netz hängt zwischen den Bäumen eines sonnigen Waldes. Darin kleben fünf Leckerbissen. Die Insekten wollen sie auffressen, die Spinne verteidigt sie zwei Minuten lang.
 
 Die Spinne fängt Insekten mit ihrem Faden und rollt sie ein. Beißen die Insekten sie, verliert sie Leben. Frisst sie einen Kokon, bekommt sie Leben zurück. Sie verliert, wenn das Futter weg ist oder ihr Leben auf null fällt.
 
@@ -8,7 +8,7 @@ Die Spinne fängt Insekten mit ihrem Faden und rollt sie ein. Beißen die Insekt
 |---|---|
 | [Video](docs/video/quest.mp4) | [Video](docs/video/ameise.mp4) |
 
-Weitere Videos: [Wespe](docs/video/wespe.mp4), [Heuschrecke](docs/video/heuschrecke.mp4)
+Weitere Videos: [Motte](docs/video/motte.mp4), [Wespe](docs/video/wespe.mp4), [Heuschrecke](docs/video/heuschrecke.mp4)
 
 **Stand:** früher Prototyp. Getestet am Mac mit mehreren Spielen im selben Netzwerk, noch nicht auf einer echten Quest.
 
@@ -55,6 +55,7 @@ Die Fähigkeiten sind echten Tieren nachempfunden. Das Spiel zeigt dazu kurze Fa
 - **Stinkwanzen** wehren sich mit Duftdrüsen ([University of Wisconsin-Milwaukee](https://uwm.edu/field-station/bug-of-the-week/a-couple-of-stinkbugs/)).
 - **Feldheuschrecken** haben Ohren am Hinterleib ([NC State University](https://genent.cals.ncsu.edu/order-orthoptera/)).
 - **Nur weibliche Wespen** haben einen Stachel ([Popular Science](https://www.popsci.com/science/flying-insects-that-sting/)).
+- **Die Motte** ist ein Wiener Nachtpfauenauge, der größte Schmetterling Europas. Der Falter lebt etwa zwei Wochen und frisst in dieser Zeit nichts ([Stadt Wien](https://www.wien.gv.at/pdf/ma22/nachtpfauenauge.pdf)).
 
 - **Rossameisen** nagen ihr Nest in morsches Holz, fressen es aber nicht ([Penn State](https://extension.psu.edu/carpenter-ants)).
 - **Wespen** bauen ihr Nest aus zerkautem Holz und Speichel ([University of Maryland](https://extension.umd.edu/resource/yellowjackets)).
@@ -62,7 +63,7 @@ Die Fähigkeiten sind echten Tieren nachempfunden. Das Spiel zeigt dazu kurze Fa
 - **Stinkwanzen** legen ihre Eier in Gruppen unter Blätter ([University of Illinois](https://extension.illinois.edu/insects/brown-marmorated-stink-bug)).
 - **Manche Motten** schlüpfen aus Seidenkokons, die an Ästen oder Stämmen hängen ([Brandywine Conservancy](https://brandywine.org/conservancy/blog/awaiting-emergence)).
 
-Erfunden ist die Mischung: Heuschrecken bauen keine Nester, bei uns springen sie einfach aus dem Gras. Keine echte Spinne baut ein Riesennetz und springt darin herum. Auch Donuts fressen Spinnen nicht, sie bewachen sie nur im Spiel.
+Erfunden ist die Mischung: Heuschrecken bauen keine Nester, bei uns springen sie einfach aus dem Gras. Keine echte Spinne baut ein Riesennetz und springt darin herum. In echt fliegt das Nachtpfauenauge nur nachts und rührt kein Futter an. Auch Donuts fressen Spinnen nicht, sie bewachen sie nur im Spiel.
 
 ## Selbst verändern
 
@@ -101,16 +102,17 @@ Fehlt eine Datei, berechnet das Spiel den Ton selbst. Die Beschreibungen, aus de
 
 ## Wald
 
-Gras, Farne, Blumen, Steine, Baumstumpf und Rinden sind Foto-Scans von [Poly Haven](https://polyhaven.com) (Lizenz CC0). `werkzeug/scans_umbauen.gd` macht daraus kleine Modelle, die auch die Quest 2 schaffen sollen.
+Gras, Farne, Blumen, Blätter, Steine, Baumstumpf und Rinden sind Foto-Scans von [Poly Haven](https://polyhaven.com) (Lizenz CC0). `werkzeug/scans_umbauen.gd` macht daraus kleine Modelle, die auch die Quest 2 schaffen sollen.
 
 ## Tiere
 
-Spinne und Insekten sind Foto-Scans echter Tiere, nur die Motte ist noch selbst gebaut. Wir haben die Scans verkleinert, die Oberfläche neu berechnet, Beine und Flügel beweglich gemacht und der Spinne Haare, Augen und Klauen gegeben.
+Die Spinne und alle Insekten sind Foto-Scans echter Tiere. Wir haben die Scans verkleinert, die Oberfläche neu berechnet, Beine und Flügel beweglich gemacht und der Spinne Haare, Augen und Klauen gegeben. Die Motte hat Pelz und Augen bekommen, und das Loch von der Museumsnadel ist geschlossen.
 
 | Im Spiel | Scan | Von | Lizenz |
 |---|---|---|---|
 | Riesenspinne | [King Baboon Tarantula](https://sketchfab.com/3d-models/king-baboon-tarantula-92c84c9dac9043ee81e87173e2ee0381) | [Auckland Museum](https://sketchfab.com/aucklandmuseum) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Ameise | [Streblognathus peetersi](https://sketchfab.com/3d-models/streblognathus-peetersi-b92aacdc5e914d6aa15aadedb554513c) | [Digital Archive of Natural History (DiNArDa)](https://sketchfab.com/disc3d) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Motte | [YPM ENT.404179 Giant peacock moth, Saturnia pyri](https://sketchfab.com/3d-models/ypm-ent404179-giant-peacock-moth-saturnia-pyri-6226952a6cf4405bae11fa4bd7d48cd6) | [Yale Peabody Museum](https://sketchfab.com/yalepeabodymuseum) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Wespennest | [Paper Wasp Nest](https://sketchfab.com/3d-models/paper-wasp-nest-9ea5ff0781624bf6a8d8f3f0f8731ec7) | [RISD Nature Lab](https://sketchfab.com/RISDNaturelab) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Wespe | [Japanese Giant Hornet](https://sketchfab.com/3d-models/cc0-japanese-giant-hornet-f9c1f7e3f373491fbf01adf94ec8169e) | [ffish.asia / floraZia.com](https://sketchfab.com/ffishAsia-and-floraZia) | CC0 |
 | Heuschrecke | [Migratory Locust](https://sketchfab.com/3d-models/cc0-migratory-locust-l-migratoria-b63750b883b446358265beca24b566bf) | [ffish.asia / floraZia.com](https://sketchfab.com/ffishAsia-and-floraZia) | CC0 |

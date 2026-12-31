@@ -1,7 +1,7 @@
 class_name Demo
 extends Node
 ## Vorführung für die Vorschau-Videos: Die Riesenspinne spielt selbst, die Kamera folgt ihr oder einem Tier.
-##   --demo=quest   oder   --demo=ameise / heuschrecke / wespe / spinne / wanze
+##   --demo=quest   oder   --demo=ameise / heuschrecke / wespe / motte / wanze
 
 var v: Verteidiger
 var held: Verteidiger.Tier

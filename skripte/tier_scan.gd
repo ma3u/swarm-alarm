@@ -2,9 +2,9 @@ class_name TierScan
 ## Echte Insekten aus dem Foto-Scan. Die Bewegung rechnet die Grafikkarte:
 ## In jeder Ecke des Modells steht, zu welchem Gelenk sie gehört (siehe werkzeug/tiere_gelenke.gd).
 
-const HALS := {"ameise": -0.15, "hundertfuesser": -0.25, "wanze": -0.13, "heuschrecke": -0.13, "wespe": -0.135, "spinne": -0.30}   # Hier beginnt der Kopf
+const HALS := {"ameise": -0.15, "hundertfuesser": -0.25, "wanze": -0.13, "heuschrecke": -0.13, "wespe": -0.135, "spinne": -0.30, "motte": -0.022}   # Hier beginnt der Kopf
 const MAUL := {"ameise": Vector3(0.026, 0.036, -0.208), "hundertfuesser": Vector3(0, -0.034, -0.345), "wanze": Vector3(0, 0.058, -0.16), "heuschrecke": Vector3(-0.004, 0.073, -0.175), "wespe": Vector3(0, 0.012, -0.203)}
-const HELL := {"ameise": 1.3, "hundertfuesser": 1.0, "wanze": 0.8, "heuschrecke": 0.85, "wespe": 0.85, "spinne": 0.62}      # Helle Tiere dunkler, sonst überstrahlt das Licht
+const HELL := {"ameise": 1.0, "hundertfuesser": 0.8, "wanze": 0.7, "heuschrecke": 0.6, "wespe": 0.75, "spinne": 0.62, "motte": 0.62}      # Helle Tiere dunkler, sonst überstrahlt die Sonne
 const SHADER := "
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
@@ -19,6 +19,7 @@ uniform float hals = -0.15;
 uniform float hell = 1.35;
 uniform float pumpen = 0.004;
 uniform float massstab = 1.0;
+uniform float matt = 0.0;      // Pelz und Schuppen glänzen nicht
 mat3 dreh(vec3 a, float w) {
 	float s = sin(w); float c = cos(w); float o = 1.0 - c;
 	return mat3(vec3(o*a.x*a.x+c, o*a.x*a.y+a.z*s, o*a.z*a.x-a.y*s), vec3(o*a.x*a.y-a.z*s, o*a.y*a.y+c, o*a.y*a.z+a.x*s), vec3(o*a.z*a.x+a.y*s, o*a.y*a.z-a.x*s, o*a.z*a.z+c));
@@ -36,6 +37,9 @@ void vertex() {
 		m = dreh(vec3(0.0, 1.0, 0.0), sin(zeit * 3.3 + seite * 1.7) * 0.28 * w) * dreh(vec3(1.0, 0.0, 0.0), sin(zeit * 5.0 + seite) * 0.2 * w);
 	} else if (art == 3) {                            // Flügel: aufspreizen und schlagen
 		m = dreh(vec3(0.0, 0.0, 1.0), sin(zeit * 85.0) * 0.65 * seite * w) * dreh(vec3(0.0, 1.0, 0.0), 1.05 * seite * w);
+	} else if (art == 6) {                            // Mottenflügel: langsamer Schlag, die Spitzen kommen später
+		float ph = zeit * 26.0 - weit * 1.1;
+		m = dreh(vec3(0.0, 0.0, 1.0), (0.18 + sin(ph) * 0.72) * seite * w) * dreh(vec3(1.0, 0.0, 0.0), cos(ph) * 0.16 * w);
 	} else if (art == 4) {                            // Hundertfüßer: Körperwelle und Beinwelle
 		float s = VERTEX.z;
 		float ph = uhr * 0.55 + s * 11.0;
@@ -66,17 +70,15 @@ void fragment() {
 	ALBEDO = f * hell;
 	NORMAL_MAP = texture(poren, UV).rgb;
 	NORMAL_MAP_DEPTH = 1.25;
-	ROUGHNESS = 0.36 + 0.25 * f.r;                    // Dunkler Panzer glänzt feucht
-	SPECULAR = 0.55;
+	float stumpf = matt * smoothstep(0.004, 0.02, f.r);
+	ROUGHNESS = mix(0.36 + 0.25 * f.r, 0.92, stumpf); // Dunkler Panzer glänzt feucht
+	SPECULAR = mix(0.55, 0.15, stumpf);
 	EMISSION = spieler * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.5) * 0.22;   // Hauch der Spielerfarbe am Rand
 }
 "
 ## Was der Kamera zu nahe kommt, löst sich in Punkte auf. So verdeckt die Spinne nie das Bild.
 const NAH := "if (fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(0.0671, 0.00584)))) > smoothstep(0.5, 1.15, -VERTEX.z / massstab)) discard;"
 static var _shader := {}
-
-static func gibt_es(art: String) -> bool:
-	return MAUL.has(art)
 
 static func stoff(art: String, spieler: Color, nah := false) -> ShaderMaterial:
 	if not _shader.has(nah):
@@ -89,4 +91,5 @@ static func stoff(art: String, spieler: Color, nah := false) -> ShaderMaterial:
 	m.set_shader_parameter("spieler", spieler)
 	m.set_shader_parameter("hals", HALS[art])
 	m.set_shader_parameter("hell", HELL[art])
+	m.set_shader_parameter("matt", 1.0 if art == "motte" else 0.0)
 	return m

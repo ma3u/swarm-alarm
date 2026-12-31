@@ -22,9 +22,27 @@ void fragment() {
 }
 "
 
+## Waldboden: Moos und Klee überwachsen die Erde
+const BODEN_SHADER := "
+shader_type spatial;
+uniform sampler2D erde : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D erde_n : hint_normal, repeat_enable, filter_linear_mipmap;
+uniform sampler2D moos : source_color, repeat_enable, filter_linear_mipmap;
+void fragment() {
+	vec3 a = texture(erde, UV).rgb;
+	vec3 m = texture(moos, UV * 1.7).rgb;
+	m = mix(m, vec3(dot(m, vec3(0.4))), 0.3) * vec3(0.92, 1.22, 0.42);
+	ALBEDO = mix(a * vec3(0.72, 0.78, 0.5), m, smoothstep(0.25, 0.6, COLOR.r + (0.45 - a.g) * 0.8));
+	NORMAL_MAP = texture(erde_n, UV).rgb;
+	ROUGHNESS = 0.95;
+	SPECULAR = 0.15;
+}
+"
+
 var _z := RandomNumberGenerator.new()
 var _rausch := FastNoiseLite.new()
 var _dichte := 1.0
+var _kronen := []                # Wo Blätterbüschel hängen
 
 func _ready() -> void:
 	_z.seed = 11
@@ -32,6 +50,7 @@ func _ready() -> void:
 	_dichte = 0.55 if OS.get_name() == "Android" else 1.0      # Die Quest 2 schafft weniger Pflanzen
 	_boden()
 	_baeume()
+	_laubdach()
 	_pflanzen()
 	_nester()
 
@@ -47,6 +66,9 @@ static func stoff(name_: String, blatt := false) -> StandardMaterial3D:
 		m.alpha_scissor_threshold = 0.35
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+		m.emission_enabled = true                # Die Sonne scheint durch die Blätter
+		m.emission_texture = m.albedo_texture
+		m.emission_energy_multiplier = 0.35
 	else:
 		m.normal_enabled = true
 		m.normal_texture = load("res://modelle/%s_normal.jpg" % name_)
@@ -78,13 +100,14 @@ func _hoehe(x: float, z: float) -> float:
 func _boden() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 26
-	var g := 1.4
+	var n := 30
+	var g := 1.7
 	for i in n + 1:
 		for j in n + 1:
 			var x := (i - n / 2.0) * g
 			var z := (j - n / 2.0) * g - 4.0
 			st.set_uv(Vector2(x, z) * 0.33)
+			st.set_color(Color(0.55 + _rausch.get_noise_2d(x * 1.7 + 40.0, z * 1.7) * 0.9, 0, 0))
 			st.add_vertex(Vector3(x, _hoehe(x, z), z))
 	for i in n:
 		for j in n:
@@ -93,7 +116,13 @@ func _boden() -> void:
 				st.add_index(k)
 	st.generate_normals()
 	st.generate_tangents()
-	Formen.teil(self, st.commit(), stoff("forest_ground_04"))
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = BODEN_SHADER
+	m.set_shader_parameter("erde", load("res://modelle/forest_ground_04_farbe.jpg"))
+	m.set_shader_parameter("erde_n", load("res://modelle/forest_ground_04_normal.jpg"))
+	m.set_shader_parameter("moos", load("res://modelle/moss_wood_farbe.jpg"))
+	Formen.teil(self, st.commit(), m)
 
 # ---------- Bäume ----------
 ## Ein Stamm oder Ast durch mehrere Punkte, mit Buckeln, Rinde und Moos auf der Oberseite.
@@ -138,7 +167,9 @@ func _baeume() -> void:
 	var zweige := []
 	# Zwischen diesen beiden alten Bäumen hängt das Netz
 	for s: float in [-1.0, 1.0]:
-		_stamm(st, [Vector3(s * 5.5, GRUND - 0.6, 0.3), Vector3(s * 5.2, -2.6, 0.1), Vector3(s * 5.05, 0.2, -0.1), Vector3(s * 5.3, 3.4, 0.1), Vector3(s * 6.0, 8.5, 0.4)], 0.95, 0.5, 0.32, 24)
+		_stamm(st, [Vector3(s * 5.5, GRUND - 0.6, 0.3), Vector3(s * 5.2, -2.6, 0.1), Vector3(s * 5.05, 0.2, -0.1), Vector3(s * 5.3, 3.4, 0.1), Vector3(s * 6.0, 8.5, 0.4), Vector3(s * 6.8, 13.5, 0.2)], 0.95, 0.3, 0.32, 24)
+		for j in 7:
+			_kronen.append([Vector3(s * 6.4, 8.0 + j * 0.8, 0.3) + _kreis(j * 2.4, 2.4 - j * 0.15), 1.9])
 		for j in 6:                                # Wurzeln
 			var w := TAU * j / 6.0 + 0.4
 			var o := Vector3(s * 5.45, GRUND, 0.3)
@@ -150,7 +181,9 @@ func _baeume() -> void:
 	# Äste im Wald: für die Startseite, das Wespennest und die Motte
 	_stamm(st, [Vector3(-5.4, -1.7, -3.4), Vector3(-2.6, -0.98, -2.8), Vector3(0.2, -0.8, -2.6), Vector3(2.4, -0.95, -2.7), Vector3(4.6, -0.5, -3.3)], 0.24, 0.1, 0.55, 14)
 	_stamm(st, [Vector3(6.4, 1.6, -6.4), Vector3(4.6, 2.5, -5.7), Vector3(2.9, 2.75, -5.2), Vector3(1.4, 2.7, -5.4)], 0.22, 0.05, 0.4, 10)
-	_stamm(st, [Vector3(-3.3, GRUND - 0.5, -5.9), Vector3(-3.0, -1.0, -5.7), Vector3(-3.2, 2.6, -5.9), Vector3(-2.8, 8.0, -6.4)], 0.55, 0.32, 0.3, 16)
+	_stamm(st, [Vector3(-3.3, GRUND - 0.5, -5.9), Vector3(-3.0, -1.0, -5.7), Vector3(-3.2, 2.6, -5.9), Vector3(-2.8, 8.0, -6.4), Vector3(-2.6, 13.0, -6.6)], 0.55, 0.2, 0.3, 16)
+	for j in 6:
+		_kronen.append([Vector3(-2.7, 8.2 + j * 0.9, -6.5) + _kreis(j * 2.4, 2.0), 1.8])
 	for i in 5:
 		zweige.append([Vector3(1.6 + i * 0.8, 2.75, -5.3), Vector3(_z.randf_range(-0.5, 0.5), 0.8, _z.randf_range(-0.6, 0.6))])
 	# Der tiefe Wald
@@ -160,12 +193,15 @@ func _baeume() -> void:
 		var d := _z.randf_range(0.4, 0.8)
 		var s := Vector3(_z.randf_range(-0.9, 0.9), 0, _z.randf_range(-0.5, 0.5))
 		var f := Vector3(o.x, GRUND - 0.5, o.y)
-		_stamm(st, [f, f + s * 0.3 + Vector3(0, 4, 0), f + s + Vector3(0, 8.5, 0), f + s * 1.5 + Vector3(0, 14, 0)], d, d * 0.5, 0.25, 12)
+		_stamm(st, [f, f + s * 0.3 + Vector3(0, 4, 0), f + s + Vector3(0, 8.5, 0), f + s * 1.5 + Vector3(0, 17, 0)], d, d * 0.25, 0.25, 12)
+		for j in 7:
+			_kronen.append([f + s + Vector3(0, 8.5 + j * 1.15, 0) + _kreis(j * 2.4 + d * 9.0, 2.6 - j * 0.2), _z.randf_range(1.7, 2.4)])
 		for j in 3:
 			var w := _z.randf() * TAU
 			var an := f + s * (0.5 + j * 0.2) + Vector3(0, 5.5 + j * 1.5, 0)
 			_stamm(st, [an, an + _kreis(w, 1.3) + Vector3(0, 0.7, 0), an + _kreis(w + 0.3, 2.6) + Vector3(0, 0.9, 0)], d * 0.3, 0.04, 0.4, 7)
 			zweige.append([an + _kreis(w + 0.3, 2.5) + Vector3(0, 0.9, 0), _kreis(w, 0.7) + Vector3(0, 0.5, 0)])
+			_kronen.append([an + _kreis(w + 0.3, 2.7) + Vector3(0, 0.9, 0), 0.95])
 	st.generate_tangents()
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
@@ -182,6 +218,65 @@ func _baeume() -> void:
 		laub[i % 2].append(Transform3D(b.scaled(Vector3.ONE * _z.randf_range(5.0, 8.0)), zweige[i][0]))
 	_viele("periwinkle_plant", 4, laub[0])
 	_viele("periwinkle_plant", 1, laub[1])
+
+## Ein Büschel aus geknickten Blättern, Halbmesser 1. Ohne durchsichtige Bilder, das ist schnell.
+func _bueschel(blaetter: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in blaetter:
+		var aus := Vector3(_z.randfn(0, 1), _z.randfn(0, 0.8), _z.randfn(0, 1)).normalized()
+		var o := aus * sqrt(_z.randf_range(0.12, 1.0))
+		var vor := (aus + Vector3(_z.randfn(0, 0.7), _z.randfn(-0.35, 0.5), _z.randfn(0, 0.7))).normalized()
+		var quer := vor.cross(Vector3.UP + aus * 0.3).normalized()
+		var hoch := quer.cross(vor)
+		var l := _z.randf_range(0.26, 0.42)
+		var b := l * 0.27
+		var hell := clampf(_z.randf() * 0.6 + o.y * 0.35 + 0.15, 0.0, 1.0)      # Oben scheint die Sonne drauf
+		var f := Color(0.62, 0.66, 0.60).lerp(Color(1.25, 1.12, 0.95), hell)
+		# Zwei Blattfotos aus dem Immergrün: Stiel und Spitze im Bild
+		var stiel: Vector2 = [Vector2(0.321, 0.964), Vector2(0.609, 0.966)][i % 2]
+		var spitze: Vector2 = [Vector2(0.606, 0.806), Vector2(0.872, 0.802)][i % 2]
+		var seite := (spitze - stiel).orthogonal().normalized() * 0.044
+		var uv := [stiel, stiel.lerp(spitze, 0.3) + seite, stiel.lerp(spitze, 0.7) + seite * 0.95, spitze, stiel.lerp(spitze, 0.7) - seite * 0.95, stiel.lerp(spitze, 0.3) - seite]
+		var p := [o, o + vor * l * 0.3 + quer * b + hoch * b * 0.35, o + vor * l * 0.7 + quer * b * 0.75 + hoch * b * 0.2, o + vor * l - hoch * l * 0.08, o + vor * l * 0.7 - quer * b * 0.75 + hoch * b * 0.2, o + vor * l * 0.3 - quer * b + hoch * b * 0.35]
+		for j in 6:
+			st.set_color(f)
+			st.set_uv(uv[j])
+			st.set_normal((hoch * 0.6 + aus * 0.7 + Vector3(0, 0.4, 0)).normalized())
+			st.add_vertex(p[j])
+		for k: int in [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5]:
+			st.add_index(i * 6 + k)
+	return st.commit()
+
+## Kronen über den Bäumen und Büsche als grüner Rand um den Wald.
+func _laubdach() -> void:
+	for i in 44:
+		var w := TAU * i / 44.0
+		var p := _kreis(w, 17.0 + 3.0 * sin(i * 2.7)) + Vector3(0, 0, -4)
+		_kronen.append([p + Vector3(0, _hoehe(p.x, p.z) + 1.4 + 1.6 * absf(sin(i * 1.9)), 0), 3.6 + sin(i * 4.1)])
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://modelle/periwinkle_plant_farbe.png")
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	m.roughness = 0.8
+	m.metallic_specular = 0.2
+	m.emission_enabled = true
+	m.emission_texture = m.albedo_texture
+	m.emission_energy_multiplier = 0.25
+	for t in 2:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = _bueschel(int(130 * _dichte))
+		var lagen := range(t, _kronen.size(), 2)
+		mm.instance_count = lagen.size()
+		for i in lagen.size():
+			var k: Array = _kronen[lagen[i]]
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, _z.randf() * TAU).scaled(Vector3(1, 0.8, 1) * float(k[1])), k[0]))
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = m
+		add_child(mi)
 
 static func _kreis(a: float, r: float) -> Vector3:
 	return Vector3(cos(a) * r, 0, sin(a) * r)
@@ -233,7 +328,7 @@ static func nest_ort(art: String) -> Vector3:
 
 func _nester() -> void:
 	var stoffe := {
-		"loch": Formen.stoff(Color("060403")), "rand": Bau.panzer(Color("6e4a2c"), 0.9, 1.0), "mehl": Bau.panzer(Color("c79a63"), 1.0, 0.6),
+		"loch": Formen.stoff(Color("060403")), "rand": Bau.panzer(Color("6e4a2c"), 0.9, 1.0), "mehl": Bau.panzer(Color("a9814f"), 1.0, 0.6),
 		"papier": Bau.panzer(Color("a79a86"), 0.95, 0.7), "streifen": Bau.panzer(Color("6f6353"), 0.95, 0.6), "seide": Bau.panzer(Color("cfc4a4"), 0.7, 0.5), "ei": Formen.stoff(Color("dfe6b4")),
 	}
 	stoffe["loch"].shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

@@ -6,7 +6,7 @@ extends Node3D
 enum { MENUE, VERBINDET, DRIN }
 const RUHE := Transform3D(Regeln.WALD, Vector3(0, Regeln.BODEN + Regeln.SPINNE_ABSTAND, 0))   # Kopf der Spinne in der Netzmitte
 const MENUE_ORT := Vector3(0.1, -0.57, -2.62)      # Auf dem Ast vor dem Netz, aufrecht gemessen
-const MENUE_NAH := {"ameise": 0.72, "hundertfuesser": 0.72, "wanze": 0.88, "heuschrecke": 0.8, "wespe": 0.66, "motte": 0.85}      # Abstand der Kamera
+const MENUE_NAH := {"ameise": 0.72, "hundertfuesser": 0.72, "wanze": 0.88, "heuschrecke": 0.8, "wespe": 0.66, "motte": 1.0}      # Abstand der Kamera
 const KOPF_LAENGE := 40          # 6 Werte Spielstand, 5 Leckerbissen, 7 Werte Fäden, Leben der Spinne, 3 x 7 Werte Spinne
 
 var netz: Netz
@@ -89,7 +89,7 @@ func _ready() -> void:
 	_licht = OmniLight3D.new()
 	_licht.position = MENUE_ORT + Vector3(-0.35, 0.75, -0.75)
 	_licht.light_color = Color(1.0, 0.97, 0.88)
-	_licht.light_energy = 2.2
+	_licht.light_energy = 0.9
 	_licht.omni_range = 1.8
 	_buehne.add_child(_licht)
 	_menue_bauen()
@@ -124,11 +124,11 @@ func _menue_bauen() -> void:
 	_menue.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_menue.gui_input.connect(_wischen)
 	var fett: Font = load("res://schrift/oxanium-latin-800-normal.woff2")
-	_rand_abdunkeln()
+	_schrift_schatten()
 	_schrift("SWARM ALARM", fett, 30, Color("c8f03c"), Vector2(80, 34))
 
 	_titel = _mittig(fett, 58, Color.WHITE, -200)
-	_info = _mittig(null, 24, Color(1, 1, 1, 0.85), -126)
+	_info = _mittig(null, 24, Color.WHITE, -126)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_punkte = _mittig(null, 24, Color("c8f03c"), -58)
 	for richtung: int in [-1, 1]:
@@ -149,7 +149,7 @@ func _menue_bauen() -> void:
 	_los.anchor_top = 1.0
 	_los.anchor_bottom = 1.0
 	_los.pressed.connect(_mitmachen)
-	_status = _schrift("", null, 20, Color("d8e86a"), Vector2.ZERO)
+	_status = _schrift("", null, 20, Color("fff7c2"), Vector2.ZERO)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -178,16 +178,15 @@ func _menue_bauen() -> void:
 		_art = "ameise"
 	_waehlen(_art)
 
-## Alles außer der Mitte wird dunkel, damit die Figur auffällt.
-func _rand_abdunkeln() -> void:
+## Unten liegt ein grüner Schatten, damit man die Schrift lesen kann.
+func _schrift_schatten() -> void:
 	var verlauf := Gradient.new()
-	verlauf.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-	verlauf.colors = PackedColorArray([Color(0.01, 0.03, 0.02, 0.0), Color(0.01, 0.03, 0.02, 0.2), Color(0.01, 0.03, 0.02, 0.94)])
+	verlauf.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	verlauf.colors = PackedColorArray([Color(0.06, 0.18, 0.05, 0.0), Color(0.06, 0.18, 0.05, 0.08), Color(0.06, 0.18, 0.05, 0.72)])
 	var bild := GradientTexture2D.new()
 	bild.gradient = verlauf
-	bild.fill = GradientTexture2D.FILL_RADIAL
-	bild.fill_from = Vector2(0.5, 0.42)
-	bild.fill_to = Vector2(0.92, 0.42)
+	bild.fill_from = Vector2(0.5, 0.25)
+	bild.fill_to = Vector2(0.5, 1.0)
 	var rand := TextureRect.new()
 	rand.texture = bild
 	rand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -265,6 +264,8 @@ func _schrift(t: String, f: Font, gr: int, c: Color, p: Vector2) -> Label:
 		l.add_theme_font_override("font", f)
 	l.add_theme_font_size_override("font_size", gr)
 	l.add_theme_color_override("font_color", c)
+	l.add_theme_color_override("font_outline_color", Color(0.05, 0.16, 0.04, 0.9))
+	l.add_theme_constant_override("outline_size", maxi(6, gr / 4))
 	_menue.add_child(l)
 	return l
 

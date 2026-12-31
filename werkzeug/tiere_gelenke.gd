@@ -3,8 +3,8 @@ extends SceneTree
 ## Alles, was wie eine Halbinsel weit hinausragt, ist ein Bein, ein Fühler oder ein Flügel.
 ## Aufruf: godot --path . -s werkzeug/tiere_gelenke.gd -- ORDNER bild|fertig tier [tier ...]
 
-const LANG := {"wespe": 0.50, "heuschrecke": 0.60, "wanze": 0.50, "hundertfuesser": 0.80, "ameise": 0.60, "spinne": 1.0}
-enum { RUMPF, BEIN, FUEHLER, FLUEGEL, GLIED }
+const LANG := {"wespe": 0.50, "heuschrecke": 0.60, "wanze": 0.50, "hundertfuesser": 0.80, "ameise": 0.60, "spinne": 1.0, "motte": 0.66}
+enum { RUMPF, BEIN, FUEHLER, FLUEGEL, GLIED, STARR, SCHWINGE }
 const SOHLE := {"heuschrecke": -0.17, "wanze": -0.12, "ameise": -0.13}      # So tief sollen alle Füße stehen
 const VORNE := {"wespe": -1.0, "heuschrecke": -1.0, "wanze": -1.0, "hundertfuesser": -1.0, "ameise": 1.0, "spinne": 1.0}
 
@@ -18,13 +18,19 @@ func _initialize() -> void:
 	var w := OS.get_cmdline_user_args()
 	for art in w.slice(2):
 		var a: Array = (load("%s/%s/klein.res" % [w[0], art]) as Mesh).surface_get_arrays(0)
-		drehen(a, VORNE[art])
-		finden(a)
+		if art == "motte":
+			_wenden(a, Basis(Vector3.LEFT, Vector3.FORWARD, Vector3.DOWN))      # Im Scan steht sie aufrecht
+			finden(a, 0.045, 0.03)
+		else:
+			drehen(a, VORNE[art])
+			finden(a)
 		for i in zweige.size():
 			var z: Dictionary = zweige[i]
 			print("%s %d: spitze %.2v wurzel %.2v lang %.2f punkte %d" % [art, i, z.spitze, z.wurzel, z.lang, z.punkte.size()])
 		if w[1] == "fertig" and art == "spinne":
 			_spinne(a, w[0] + "/" + art)
+		elif w[1] == "fertig" and art == "motte":
+			_motte(a, w[0] + "/" + art)
 		elif w[1] == "fertig":
 			_fertig(a, art, w[0] + "/" + art)
 		if w[1] == "bild":
@@ -33,7 +39,9 @@ func _initialize() -> void:
 
 ## Kopf nach -z drehen.
 static func drehen(a: Array, vorne: float) -> void:
-	var b := Basis(Vector3.UP, vorne * PI / 2)
+	_wenden(a, Basis(Vector3.UP, vorne * PI / 2))
+
+static func _wenden(a: Array, b: Basis) -> void:
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	var t: PackedFloat32Array = a[Mesh.ARRAY_TANGENT]
@@ -452,6 +460,80 @@ func _spinne(a: Array, ordner: String) -> void:
 		_speichern(g, "spinne_bein%d" % teil)
 	for k: String in ["farbe", "normal"]:
 		DirAccess.copy_absolute(ordner + "/" + k + ".jpg", ProjectSettings.globalize_path("res://modelle/tier_spinne_%s.jpg" % k))
+
+## Nachtpfauenauge: Flügel schwingen am Rücken, dazu echter Pelz und Augen.
+func _motte(a: Array, ordner: String) -> void:
+	var bild := Image.load_from_file(ordner + "/farbe.jpg")
+	for y in bild.get_height():                            # Blauer Saum vom Hintergrund des Fotografen
+		for x in bild.get_width():
+			var f := bild.get_pixel(x, y)
+			if f.b > f.r:
+				bild.set_pixel(x, y, Color(f.g * 0.98, f.g * 0.86, f.g * 0.74))
+	bild.save_jpg("res://modelle/tier_motte_farbe.jpg", 0.9)
+	DirAccess.copy_absolute(ordner + "/normal.jpg", ProjectSettings.globalize_path("res://modelle/tier_motte_normal.jpg"))
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var g: float = LANG.motte
+	var z := _leer()
+	var pelz := PackedByteArray()
+	var dunkel := uv[0]
+	var tief := 9.0
+	for i in v.size():
+		var q := v[i]
+		var x := absf(q.x)
+		var s := signf(q.x)
+		var f := bild.get_pixelv(Vector2i(uv[i] * 1023.0))
+		if f.get_luminance() < tief:
+			tief = f.get_luminance()
+			dunkel = uv[i]
+		var o := Vector3.ZERO
+		var art := RUMPF
+		var w := 0.0
+		if q.z < -0.045 and x < 0.1 and f.r - f.b > 0.35 and f.g > 0.35:
+			art = FUEHLER
+			o = Vector3(s * 0.014, 0.005, -0.045)
+			w = smoothstep(0.0, 0.04, q.distance_to(o))
+		elif q.z < -0.05 and x < 0.075 and q.y < 0.012:
+			art = BEIN
+			o = Vector3(s * 0.045, 0.0, -0.05)
+			w = smoothstep(-0.05, -0.08, q.z)
+		elif x > 0.045 and q.y > -0.005:
+			art = SCHWINGE
+			o = Vector3(s * 0.046, 0.03, 0.0)
+			w = smoothstep(0.045, 0.085, x) * smoothstep(-0.005, 0.012, q.y)
+		pelz.append(1 if art == RUMPF or (art == SCHWINGE and w < 0.7) else 0)
+		_ecke(z, a, i, q * g, Basis.IDENTITY)
+		o *= g
+		z.c0.append_array([o.x, o.y, o.z, art])
+		z.c1.append_array([w, 0.0 if s > 0 else PI, s, x / 0.5])
+	var rest := PackedInt32Array()
+	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	for t in ix.size() / 3:
+		var e := ix.slice(t * 3, t * 3 + 3)
+		if pelz[e[0]] and pelz[e[1]] and pelz[e[2]]:
+			z.ix.append_array(e)
+		else:
+			rest.append_array(e)
+	_haare(z, 3000, 0.019, 0.0017, Vector3(0, 0.0, 2.6))
+	z.ix.append_array(rest)
+	for o: Vector3 in [Vector3(0.015, -0.019, -0.04), Vector3(-0.0195, -0.019, -0.04)]:       # Augen
+		var k := SphereMesh.new()
+		k.radius = 0.0105
+		k.height = 0.021
+		k.radial_segments = 14
+		k.rings = 8
+		var b := k.get_mesh_arrays()
+		var ab: int = z.v.size()
+		for i in (b[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+			z.v.append((b[Mesh.ARRAY_VERTEX][i] + o) * g)
+			z.n.append(b[Mesh.ARRAY_NORMAL][i])
+			z.t.append_array([1.0, 0.0, 0.0, 1.0])
+			z.uv.append(dunkel)
+			z.c0.append_array([0.0, 0.0, 0.0, RUMPF])
+			z.c1.append_array([0.0, 0.0, 0.0, 0.0])
+		for i: int in b[Mesh.ARRAY_INDEX]:
+			z.ix.append(ab + i)
+	_speichern(z, "motte")
 
 func _leer() -> Dictionary:
 	return {"v": PackedVector3Array(), "n": PackedVector3Array(), "t": PackedFloat32Array(), "uv": PackedVector2Array(), "c0": PackedFloat32Array(), "c1": PackedFloat32Array(), "ix": PackedInt32Array()}

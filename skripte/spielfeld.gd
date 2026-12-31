@@ -51,6 +51,7 @@ void fragment() {
 	ALBEDO = vec3(0.55, 0.85, 0.45) * rand * smoothstep(1.0, 0.15, UV.y * 2.0) * 0.2;
 }
 "
+const DUNST := Color(0.56, 0.70, 0.48)      # Helles Grün, zu dem die fernen Bäume verblassen
 const FUTTER_FARBEN := [Color("ff7fb8"), Color("ffb01e"), Color("d9342b"), Color("ffd23c"), Color("ff2f45")]
 
 var _happen: Array[Node3D] = []
@@ -63,29 +64,30 @@ var _linien := {}
 var _wolken := []          # [Ort, Restzeit]
 
 func _ready() -> void:
+	# Ein sonniger Sommertag: blauer Himmel, warmes Licht, heller Dunst zwischen den Bäumen
 	var u := Environment.new()
-	u.background_mode = Environment.BG_COLOR
-	u.background_color = Color(0.022, 0.066, 0.038)
-	u.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	u.ambient_light_color = Color(0.68, 0.9, 0.66)
-	u.ambient_light_energy = 0.55
-	var himmel := ProceduralSkyMaterial.new()       # Nur für Spiegelungen auf den nassen Panzern
-	himmel.sky_top_color = Color(0.42, 0.50, 0.34)
-	himmel.sky_horizon_color = Color(0.03, 0.10, 0.05)
-	himmel.sky_curve = 0.045
-	himmel.ground_bottom_color = Color(0.01, 0.03, 0.01)
-	himmel.ground_horizon_color = Color(0.03, 0.10, 0.05)
+	var himmel := ProceduralSkyMaterial.new()
+	himmel.sky_top_color = Color(0.22, 0.52, 0.90)
+	himmel.sky_horizon_color = DUNST.lightened(0.15)
+	himmel.sky_curve = 0.22
+	himmel.ground_bottom_color = Color(0.34, 0.50, 0.22)
+	himmel.ground_horizon_color = DUNST
+	himmel.sun_angle_max = 12.0
 	u.sky = Sky.new()
 	u.sky.sky_material = himmel
 	u.sky.radiance_size = Sky.RADIANCE_SIZE_128
+	u.background_mode = Environment.BG_SKY
+	u.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	u.ambient_light_color = Color(0.93, 1.0, 0.88)
+	u.ambient_light_energy = 0.8
 	u.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	u.fog_enabled = true
-	u.fog_light_color = Color(0.022, 0.066, 0.038)    # Wie der Hintergrund: Bäume verschwinden im Dunst
+	u.fog_light_color = DUNST
 	u.fog_mode = Environment.FOG_MODE_DEPTH
-	u.fog_density = 1.0
-	u.fog_depth_begin = 4.0
-	u.fog_depth_end = 21.0
-	u.fog_depth_curve = 0.9
+	u.fog_density = 0.85
+	u.fog_depth_begin = 5.0
+	u.fog_depth_end = 24.0
+	u.fog_depth_curve = 1.0
 	u.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.environment = u
@@ -94,33 +96,31 @@ func _ready() -> void:
 	var wald := Wald.new()                          # Im Wald ist oben wirklich oben
 	wald.transform = Transform3D(Regeln.WALD, Vector3(0, Regeln.BODEN, 0))
 	add_child(wald)
-	var mond := DirectionalLight3D.new()
-	mond.rotation = Vector3(-0.85, 0.7, 0)
-	mond.light_color = Color(0.86, 0.97, 0.9)
-	mond.light_energy = 0.4
-	wald.add_child(mond)
-	var gegen := DirectionalLight3D.new()      # Kaltes Gegenlicht, damit die Panzer glänzen
+	var sonne := DirectionalLight3D.new()
+	sonne.rotation = Vector3(-0.85, 0.7, 0)
+	sonne.light_color = Color(1.0, 0.94, 0.78)
+	sonne.light_energy = 1.5
+	sonne.shadow_enabled = OS.get_name() != "Android"      # Die Quest 2 braucht ihre Kraft für zwei Bilder
+	sonne.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sonne.directional_shadow_max_distance = 16.0
+	sonne.shadow_opacity = 0.7
+	wald.add_child(sonne)
+	var gegen := DirectionalLight3D.new()      # Licht vom Himmel, damit die Panzer glänzen
 	gegen.rotation = Vector3(-0.35, -2.4, 0)
-	gegen.light_color = Color(0.45, 0.75, 1.0)
-	gegen.light_energy = 0.35
+	gegen.light_color = Color(0.75, 0.90, 1.0)
+	gegen.light_energy = 0.45
+	gegen.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	wald.add_child(gegen)
-	var strahl := SpotLight3D.new()                 # Ein Lichtkegel fällt durch das Blätterdach
+	var strahl := SpotLight3D.new()                 # Ein Sonnenstrahl fällt durch das Blätterdach aufs Netz
 	strahl.position = Vector3(0.6, 7.0, 3.2)
 	strahl.basis = Basis.looking_at(-strahl.position)
-	strahl.light_color = Color(0.96, 1.0, 0.82)
-	strahl.light_energy = 9.0
+	strahl.light_color = Color(1.0, 0.95, 0.78)
+	strahl.light_energy = 3.0
 	strahl.spot_range = 13.0
-	strahl.spot_angle = 24.0
+	strahl.spot_angle = 30.0
 	strahl.spot_angle_attenuation = 0.7
 	strahl.spot_attenuation = 0.6
 	wald.add_child(strahl)
-	var schimmer := OmniLight3D.new()               # Schwaches Licht im Unterholz, damit man Gras und Blumen sieht
-	schimmer.position = Vector3(0.5, -1.6, -3.4)
-	schimmer.light_color = Color(0.85, 1.0, 0.62)
-	schimmer.light_energy = 2.2
-	schimmer.omni_range = 8.5
-	schimmer.omni_attenuation = 0.8
-	wald.add_child(schimmer)
 	var kegel := Formen.rohr(0.5, 2.7, 8.0, 40)
 	kegel.cap_top = false
 	kegel.cap_bottom = false

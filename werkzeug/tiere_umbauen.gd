@@ -77,6 +77,8 @@ func _tier(ordner: String, backen: String, art: String) -> void:
 	var ni := ff.get_32()
 	p1 = ff.get_buffer(nv * 12).to_vector3_array()
 	var klein := ff.get_buffer(ni * 4).to_int32_array()
+	if art == "motte":
+		_flicken(p1, klein)
 	var fein := _packen(p1, klein)
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, fein)
@@ -108,6 +110,36 @@ func _tier(ordner: String, backen: String, art: String) -> void:
 	fertig.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a2)
 	ResourceSaver.save(fertig, ordner + "/klein.res", ResourceSaver.FLAG_COMPRESS)
 	print(art, ": ", ix.size() / 3, " -> ", a2[Mesh.ARRAY_INDEX].size() / 3, " Dreiecke, ", a2[Mesh.ARRAY_VERTEX].size(), " Ecken ", fertig.get_aabb().size, " ", aus)
+
+## Schließt Löcher: jeder offene Rand bekommt einen Deckel bis zu seiner Mitte.
+static func _flicken(p: PackedVector3Array, ix: PackedInt32Array) -> void:
+	var kanten := {}
+	for t in ix.size() / 3:
+		for e in 3:
+			kanten[Vector2i(ix[t * 3 + e], ix[t * 3 + (e + 1) % 3])] = true
+	var weiter := {}
+	for k: Vector2i in kanten:
+		if not kanten.has(Vector2i(k.y, k.x)):
+			weiter[k.y] = k.x
+	while not weiter.is_empty():
+		var start: int = weiter.keys()[0]
+		var rand := [start]
+		var i: int = weiter[start]
+		weiter.erase(start)
+		while i != start and weiter.has(i):
+			rand.append(i)
+			var j: int = weiter[i]
+			weiter.erase(i)
+			i = j
+		if i != start or rand.size() < 3:
+			continue
+		var m := Vector3.ZERO
+		for r: int in rand:
+			m += p[r]
+		p.append(m / rand.size())
+		for r in rand.size():
+			ix.append_array([rand[r], rand[(r + 1) % rand.size()], p.size() - 1])
+		print("  Loch geschlossen: ", rand.size(), " Ecken bei ", m / rand.size())
 
 static func _packen(p: PackedVector3Array, ix: PackedInt32Array) -> Array:
 	var stool := SurfaceTool.new()
