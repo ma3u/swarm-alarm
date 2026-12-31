@@ -21,7 +21,7 @@ const NEUSTART_ZEIT := 3.0        # So lange dauert es, bis ein erwischtes Insek
 const KOENNEN := [["Neu hier", "New here"], ["Geübt", "Skilled"], ["Profi", "Pro"]]
 const KOENNEN_WERT := [0.15, 0.5, 0.85]
 ## So stark hilft oder bremst das Können. 1.0 heißt: ganz neu ist es anderthalb Mal so leicht, als Profi anderthalb Mal so schwer.
-const HILFE_BISS := 1.4           # Knabbern
+const HILFE_BISS := 2.8           # Knabbern: Zu viert braucht eine Hornisse etwa 1,6, 3,2 oder 6,3 Sekunden
 const HILFE_TRAGEN := 0.8         # Tempo mit Beute
 const HILFE_TREFFER := 1.4        # Wie genau Klaue und Faden treffen müssen
 const HILFE_ZAPPELN := 1.6        # Wie oft man tippen muss
@@ -36,8 +36,12 @@ const LERNEN_SELBST := 0.05       # So viel ändert es sich, wenn man besser ode
 const LERNEN_TROST := 1.8         # Hilfe kommt so viel schneller als Strenge.
 ## Wer fliegt, kommt der Spinne leicht davon. Dafür trägt er schwerer. Langsame Krabbler sind dafür beim Tragen stark.
 const TRAGE_ART := {"wespe": 0.55, "motte": 0.7, "walker": 1.5, "minotaurus": 1.6, "heuschrecke": 1.7, "eichelbohrer": 1.4, "wanze": 1.2, "hundertfuesser": 1.3}
-## Für 0, 1, 2 ... echte Mitspieler: So viel fester kleben die Schätze.
-const FEST_JE_SPIELER := [1.0, 1.5, 2.4, 4.0, 5.8, 9.0, 13.5, 15.5, 17.5]
+## Für 0, 1, 2 ... echte Mitspieler: So viel fester kleben die Schätze. Nur ein wenig, denn langes Knabbern ist langweilig.
+const FEST_JE_SPIELER := [1.0, 1.0, 1.3, 1.6, 1.8, 2.0, 2.2, 2.3, 2.4]
+## Dafür trägt man gegen viele Mitspieler langsamer: Da wird man gejagt, das ist spannend.
+const TRAGE_JE_SPIELER := [1.0, 1.0, 0.88, 0.76, 0.65, 0.48, 0.34, 0.3, 0.28]
+const TRAGE_MIN := 0.22           # Aber niemand schleicht nur noch.
+const KNABBER_BISSE_MIN := 3      # So viele Bisse braucht jeder mindestens, damit die Spinne reagieren kann.
 const LADEN_JE_SPIELER := 0.12    # So viel schneller lädt die Spinne für jeden Mitspieler nach dem ersten.
 const TEMPO_AUSGLEICH := 0.5      # Liegen die Diebe weit vorn, kleben die übrigen Schätze fester, liegen sie zurück, lockerer.
 
@@ -60,8 +64,8 @@ static func koennen_text(koennen: float) -> String:
 static func zappeln_noetig(koennen: float, spinnen_art: String) -> int:
 	return maxi(4, roundi(ZAPPELN_NOETIG * spinne(spinnen_art, "halten") / hilfe(koennen, HILFE_ZAPPELN)))
 
-static func trage_tempo(art: String, koennen: float, mit_helfern: bool) -> float:
-	return TRAGE_HILFE if mit_helfern else minf(TRAGE_HILFE, TRAGE_TEMPO * TRAGE_ART.get(art, 1.0) * hilfe(koennen, HILFE_TRAGEN))
+static func trage_tempo(art: String, koennen: float, mit_helfern: bool, last := 1.0) -> float:
+	return maxf(TRAGE_MIN, last * (TRAGE_HILFE if mit_helfern else minf(TRAGE_HILFE, TRAGE_TEMPO * TRAGE_ART.get(art, 1.0) * hilfe(koennen, HILFE_TRAGEN))))
 
 # --- Insekten ---
 ## Texte stehen immer doppelt da: erst Deutsch, dann Englisch.

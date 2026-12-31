@@ -23,6 +23,9 @@ const DIALOGE := {
 }
 const SPRUCH_LUFT := 0.12         # So viel Pause ist zwischen Spruch und Antwort.
 const SPRUCH_LEISER := 7.0        # So viel leiser wird die Musik, während jemand spricht.
+## So viele Millisekunden vergehen mindestens, bis derselbe Ton noch einmal kommt.
+const PAUSEN := {"alarm": 5000, "biss": 450, "zack": 350, "gefangen": 350, "gift": 450, "horn": 500, "schuss": 250}
+var _wieder := {}
 var _sprecher: Node
 var _reihe := []                  # Was noch gesagt wird: [Aufnahme, Ort oder null]
 var _reihe_uhr := 0.0
@@ -37,25 +40,25 @@ func _ready() -> void:
 	toene["biss"] = _ton(0.3, func(t: float) -> float: return sin(TAU * (900.0 * t - 1100.0 * t * t)) * exp(-t * 9.0))
 	toene["beben"] = _ton(0.8, func(t: float) -> float: return (sin(TAU * (120.0 * t - 60.0 * t * t)) + randf_range(-0.3, 0.3)) * exp(-t * 4.0))
 	toene["klebnetz"] = _ton(0.9, func(t: float) -> float: return (sin(TAU * 1760.0 * t) + sin(TAU * 2217.0 * t) + sin(TAU * 2637.0 * t)) * 0.3 * exp(-t * 4.0))
-	toene["gefangen"] = _ton(0.35, func(t: float) -> float: return sin(TAU * (250.0 * t + 700.0 * t * t)) * minf(1.0, (0.35 - t) * 8.0))
+	toene["gefangen"] = _mischen([_ton(0.4, func(t: float) -> float: return sin(TAU * (190.0 * t - 130.0 * t * t)) * 0.7 * exp(-t * 7.0) * minf(1.0, t * 200.0)), _schmatzen(0.45, 16, 110.0, 380.0, 0.3)])
 	toene["frei"] = _ton(0.25, func(t: float) -> float: return sin(TAU * (400.0 * t + 1600.0 * t * t)) * exp(-t * 6.0))
-	toene["gift"] = _ton(0.35, func(t: float) -> float: return randf_range(-1, 1) * sin(t * 9.0) * exp(-t * 5.0))
+	toene["gift"] = _schmatzen(0.35, 14, 120.0, 420.0, 0.5)
 	toene["wolke"] = _ton(0.7, func(t: float) -> float: return (randf_range(-0.5, 0.5) + sin(TAU * 70.0 * t + sin(t * 60.0) * 3.0) * 0.6) * exp(-t * 3.5))
 	toene["sprung"] = _ton(0.25, func(t: float) -> float: return sin(TAU * (180.0 * t + 900.0 * t * t)) * exp(-t * 8.0))
-	toene["ruf"] = _ton(0.4, func(t: float) -> float: return signf(sin(TAU * 520.0 * t)) * 0.4 * (1.0 if fmod(t, 0.13) < 0.08 else 0.0))
+	toene["ruf"] = _holz([165.0, 196.0, 165.0], 0.12)
 	toene["schuppen"] = _ton(0.6, func(t: float) -> float: return randf_range(-1, 1) * 0.35 * sin(PI * t / 0.6) * (0.6 + 0.4 * sin(t * 150.0)))
 	# Laute der Tiere (nur Ersatz, falls eine Datei in toene/ fehlt)
 	toene["laut_ameise"] = _klackern(0.55, 55.0, 3300.0, 0.05)
 	toene["laut_hundertfuesser"] = _klackern(0.9, 130.0, 1900.0, 0.22)
 	toene["laut_wanze"] = _schmatzen(0.8, 22, 90.0, 420.0, 0.35)
-	toene["laut_heuschrecke"] = _ton(0.8, func(t: float) -> float: return randf_range(-1, 1) * sin(TAU * 4300.0 * t) * pow(absf(sin(TAU * 13.0 * t)), 3.0) * sin(PI * t / 0.8))
+	toene["laut_heuschrecke"] = _ton(0.7, func(t: float) -> float: return sin(TAU * 560.0 * t) * 0.35 * pow(absf(sin(TAU * 8.0 * t)), 2.0) * sin(PI * t / 0.7))
 	toene["laut_wespe"] = _ton(0.6, func(t: float) -> float: return (fmod(t * (210.0 + 90.0 * sin(t * 14.0)), 1.0) - 0.5) * (0.7 + 0.3 * randf()) * sin(PI * t / 0.6))
 	toene["laut_motte"] = _ton(0.9, func(t: float) -> float: return randf_range(-1, 1) * pow(absf(sin(TAU * 11.0 * t)), 6.0) * 0.5 * exp(-t) + sin(TAU * (2600.0 + 500.0 * sin(t * 60.0)) * t) * 0.12 * sin(PI * t / 0.9))
 	toene["laut_sandlaeufer"] = _klackern(0.5, 90.0, 2600.0, 0.05)
 	toene["laut_walker"] = _ton(0.8, func(t: float) -> float: return randf_range(-1, 1) * sin(TAU * 2500.0 * t) * pow(absf(sin(TAU * 7.0 * t)), 2.0) * sin(PI * t / 0.8))
 	toene["laut_minotaurus"] = _klackern(0.7, 30.0, 800.0, 0.1)
 	toene["laut_eichelbohrer"] = _klackern(0.6, 60.0, 1500.0, 0.05)
-	toene["zirpen"] = _ton(1.0, func(t: float) -> float: return randf_range(-1, 1) * sin(TAU * 3000.0 * t) * pow(absf(sin(TAU * 9.0 * t)), 2.0) * sin(PI * t))
+	toene["zirpen"] = _ton(0.8, func(t: float) -> float: return sin(TAU * 640.0 * t) * 0.35 * pow(absf(sin(TAU * 7.0 * t)), 2.0) * sin(PI * t / 0.8))
 	toene["bohren"] = _ton(0.8, func(t: float) -> float: return (fmod(t * (90.0 + 60.0 * t), 1.0) - 0.5) * sin(PI * t / 0.8))
 	toene["blitz"] = _ton(0.5, func(t: float) -> float: return sin(TAU * (500.0 + 1500.0 * t) * t) * exp(-t * 5.0))
 	toene["horn"] = _ton(0.6, func(t: float) -> float: return sin(TAU * 220.0 * t + sin(TAU * 220.0 * t)) * exp(-t * 3.0))
@@ -63,18 +66,16 @@ func _ready() -> void:
 	toene["laut_spinne"] = _mischen([_klackern(1.4, 24.0, 900.0, 0.5), _schmatzen(1.4, 14, 60.0, 200.0, 0.25)])
 	toene["biss"] = _mischen([_klackern(0.4, 90.0, 1300.0, 0.3), _schmatzen(0.45, 16, 180.0, 800.0, 0.5)])
 	toene["zack"] = _mischen([toene["zack"], _klackern(0.4, 160.0, 1100.0, 0.5), _schmatzen(0.6, 22, 120.0, 600.0, 0.6)])
-	toene["gefangen"] = _mischen([toene["gefangen"], _schmatzen(0.6, 26, 250.0, 1100.0, 0.25)])
 	toene["wolke"] = _mischen([toene["wolke"], _schmatzen(0.9, 20, 55.0, 160.0, 0.4)])
-	toene["gift"] = _mischen([toene["gift"], _schmatzen(0.5, 18, 300.0, 1400.0, 0.4)])
 	toene["fressen"] = _mischen([_klackern(1.3, 26.0, 620.0, 0.4), _schmatzen(1.4, 46, 90.0, 700.0, 0.8)])
 	toene["schuss"] = _ton(0.35, func(t: float) -> float: return randf_range(-1, 1) * exp(-t * 16.0) + sin(TAU * (900.0 - 1500.0 * t) * t) * 0.4 * exp(-t * 9.0))
 	toene["absprung"] = _ton(0.6, func(t: float) -> float: return randf_range(-1, 1) * 0.5 * sin(PI * t / 0.6) * (0.3 + t) + sin(TAU * (90.0 + 260.0 * t) * t) * exp(-t * 6.0))
 	toene["rueckzug"] = _ton(0.45, func(t: float) -> float: return sin(TAU * (260.0 + 1900.0 * t) * t) * 0.5 * exp(-t * 3.0) + randf_range(-1, 1) * 0.4 * t * 2.0 * exp(-t * 2.0))
 	toene["landung"] = _mischen([_ton(0.5, func(t: float) -> float: return sin(TAU * (75.0 - 50.0 * t) * t) * exp(-t * 9.0)), _klackern(0.35, 120.0, 700.0, 0.2)])
-	toene["alarm"] = _melodie([784.0, 988.0, 784.0, 988.0], 0.11)      # Jemand geht an den Schatz
-	toene["gepackt"] = _melodie([392.0, 523.0, 659.0], 0.09)
-	toene["gestohlen"] = _melodie([523.0, 659.0, 784.0, 1047.0], 0.1)
-	toene["zurueck"] = _melodie([1047.0, 784.0, 1047.0], 0.09)
+	toene["alarm"] = _holz([196.0, 165.0], 0.14)      # Jemand geht an den Schatz
+	toene["gepackt"] = _holz([196.0, 262.0], 0.1)
+	toene["gestohlen"] = _holz([196.0, 247.0, 294.0], 0.11)
+	toene["zurueck"] = _holz([247.0, 196.0], 0.12)
 	toene["start"] = _melodie([392.0, 523.0, 659.0, 784.0], 0.12)
 	toene["gerettet"] = _melodie([523.0, 659.0, 784.0, 1047.0, 784.0, 1047.0], 0.14)
 	toene["schwarm"] = _melodie([392.0, 370.0, 349.0, 262.0], 0.2)
@@ -212,8 +213,9 @@ func musik(was: String) -> void:
 		_musik.play()
 
 func spiele(was: String, ort: Variant = null, laut := 0.0) -> void:
-	if not toene.has(was):
+	if not toene.has(was) or Time.get_ticks_msec() < _wieder.get(was, 0):
 		return
+	_wieder[was] = Time.get_ticks_msec() + PAUSEN.get(was, 120)
 	var p: Node
 	if ort is Vector3:
 		var p3 := AudioStreamPlayer3D.new()
@@ -316,6 +318,13 @@ static func _aus_puffer(b: PackedFloat32Array) -> AudioStreamWAV:
 	w.mix_rate = RATE
 	w.data = d
 	return w
+
+## Weiches, tiefes Klopfen auf Holz. Helle Glöckchen nerven, wenn sie oft kommen.
+static func _holz(noten: Array, laenge: float) -> AudioStreamWAV:
+	return _ton(noten.size() * laenge + 0.25, func(t: float) -> float:
+		var i := mini(int(t / laenge), noten.size() - 1)
+		var lokal := t - i * laenge
+		return (sin(TAU * noten[i] * t) * exp(-lokal * 13.0) + sin(TAU * noten[i] * 2.9 * t) * 0.12 * exp(-lokal * 40.0)) * 0.6 * minf(1.0, lokal * 250.0))
 
 static func _melodie(noten: Array, laenge: float) -> AudioStreamWAV:
 	return _ton(noten.size() * laenge + 0.3, func(t: float) -> float:

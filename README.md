@@ -118,8 +118,8 @@ Erfunden ist die Mischung: Käfer stehlen in echt keine Donuts, verlieben sich n
 
 ## Fair für Kleine und Große
 
-- **Viele gegen eine:** Je mehr Leute mitspielen, desto fester kleben die Schätze und desto schneller lädt die Spinne ihre Fähigkeiten auf.
-- **Dein Können:** Auf der Startseite wählt jeder „Neu hier“, „Geübt“ oder „Profi“. Auf der Quest geht das mit dem rechten Stick hoch und runter. Wer neu ist, knabbert schneller, muss weniger tippen, schlüpft schneller wieder und ist danach länger geschützt.
+- **Viele gegen eine:** Je mehr Leute mitspielen, desto schwerer sind die Schätze beim Heimtragen und desto schneller lädt die Spinne ihre Fähigkeiten auf.
+- **Dein Können:** Auf der Startseite wählt jeder „Neu hier“, „Geübt“ oder „Profi“. Auf der Quest geht das mit dem rechten Stick hoch und runter. Wer neu ist, knabbert viel schneller (zu viert etwa 2 Sekunden, ein Profi etwa 6), trägt schneller, muss weniger tippen, schlüpft schneller wieder und ist danach länger geschützt.
 - **Es passt sich an:** Nach jeder Runde stellt das Spiel das Können ein bisschen nach. Wer in einer Runde oft erwischt wird, bekommt sofort Hilfe.
 
 Quest und iPhones brauchen dafür dieselbe Version des Spiels.
@@ -164,7 +164,7 @@ Die Simulator-Version lässt sich mit Godot 4.8 auf Macs mit Apple-Chip nicht ba
 
 ## Geräusche
 
-Die Geräusche und die Musik in `toene/` wurden mit [ElevenLabs](https://elevenlabs.io) erzeugt (Sound Effects v3 und Music v2.5). Danach wurden sie am Mac geschnitten und in der Lautstärke angeglichen. Alarm, „gepackt“ und „gestohlen“ berechnet das Spiel selbst.
+Die Geräusche und die Musik in `toene/` wurden mit [ElevenLabs](https://elevenlabs.io) erzeugt (Sound Effects v3 und Music v2.5). Danach wurden sie am Mac geschnitten und in der Lautstärke angeglichen. Helle, klingelnde Geräusche wurden tiefer und weicher gemacht. Einige Töne wie Alarm, „gepackt“ und „gestohlen“ berechnet das Spiel selbst.
 
 Die Geschichten in `geschichten/` spricht eine künstliche Stimme von ElevenLabs (Modell v4, Stimme „Emmy - Children's Books“), etwas höher gestellt, damit sie wie ein Kind klingt.
 

@@ -35,6 +35,7 @@ class Tier:
 	var jagt := false             # Greift die Spinne an statt das Futter
 	var ende_text := "gestochen"
 	var laune := randf() * 10.0
+	var spruch := randi_range(1, 2)   # Diese Fassung hat es zuletzt gesagt
 	var modell: InsektModell
 	var lenk := Vector2.ZERO
 
@@ -684,12 +685,19 @@ func _spieler_weg(peer: int) -> void:
 		_entfernen(t)
 		_auffuellen()
 
-## Ein Spruch auf der Quest. Echte Mitspieler unterbrechen jeden anderen, Computer-Insekten reden nur ab und zu.
+## Von manchen Sprüchen gibt es zwei Fassungen. Sie wechseln sich ab.
+func _naechster_spruch(t: Tier) -> int:
+	t.spruch = 3 - t.spruch
+	return t.spruch
+
+## Ein Spruch auf der Quest. Computer-Insekten reden nur ab und zu, und echte Mitspieler dürfen sie unterbrechen.
+## Sonst redet die Spinne aus, auch wenn sie viele kurz nacheinander fängt. Nur ein Diebstahl geht immer vor.
 func _spruch(was: String, t: Tier, n: int) -> void:
 	if t.helfer_zeit > 0.0 or (t.peer == 0 and _spruch_pause > 0.0):
 		return
-	if klang.dialog(was, t.b.art, spinnen_art, n, "s", t.b.pos, t.peer != 0):
+	if klang.dialog(was, t.b.art, spinnen_art, n, "s", t.b.pos, t.peer != 0 and (was == "klau" or not _mensch_redet)):
 		_spruch_pause = Regeln.SPRUCH_PAUSE
+		_mensch_redet = t.peer != 0
 
 func _entfernen(t: Tier) -> void:
 	_fallen_lassen(t)
@@ -838,7 +846,7 @@ func _befreien(t: Tier) -> void:
 	t.b.pos = _druese.to_global(Werkzeuge.DUESE) + weg * 0.3
 	t.b.schau(weg)
 	t.b._grenzen()
-	var n := randi_range(1, 2)                 # Welcher Spruch: Quest und Handy sagen denselben
+	var n := _naechster_spruch(t)              # Quest und Handy sagen denselben
 	_an(t, "befreit", {"pos": t.b.pos, "yaw": t.b.yaw, "v": weg * 5.0 + Vector3(0, 0.0 if t.b.fliegt() else 2.0, 0), "n": n})
 	_effekt("frei", {"pos": t.b.pos, "farbe": t.farbe})
 	_spruch("frei", t, n)
@@ -855,7 +863,7 @@ func _erledigt(t: Tier, wie := "gestochen") -> void:
 	if phase == SPIEL:
 		_pech_setzen(t, t.pech + 1)
 	t.uhr = Regeln.NEUSTART_ZEIT / Regeln.trost(_gerade(t), Regeln.HILFE_NEUSTART)
-	var n := randi_range(1, 2)
+	var n := _naechster_spruch(t)
 	_an(t, "tot", {"zeit": t.uhr, "wie": wie, "n": n})
 	if phase == SPIEL:
 		_spruch("fang", t, n)
@@ -897,6 +905,7 @@ func _start() -> void:
 		if erster == "" or t.peer != 0:
 			erster = t.b.art
 	_spruch_pause = 0.0
+	_mensch_redet = false
 	klang.dialog("start", erster, spinnen_art, 1, "s", Regeln.NESTER.get(erster, Vector3.ZERO), true, 1.2)
 	print("START")
 
@@ -925,6 +934,7 @@ func _ende() -> void:
 
 var _bester := ""
 var _spruch_pause := 0.0
+var _mensch_redet := false       # Im letzten Wortwechsel ging es um einen echten Mitspieler
 
 func _ende_tafel() -> String:
 	var kopf := Sprache.t("GEWONNEN! DEIN SCHATZ IST SICHER!", "YOU WIN! YOUR TREASURE IS SAFE!")
@@ -1302,11 +1312,17 @@ func _an_der_spinne(t: Tier) -> bool:
 func _knabbern(t: Tier, f: int) -> void:
 	if not _alarm.has(f):
 		_effekt("alarm", {"pos": Regeln.futter_ort(f), "futter": f})
+		klang.spiele("alarm", Regeln.futter_ort(f))      # Nur die Spinne hört das Klopfen
 		_brummen(_rechts, 0.5, 0.3)
 		_brummen(_links, 0.5, 0.3)
 	_alarm[f] = 1.5
 	t.biss_pause = Regeln.KNABBER_TAKT
-	var rest := maxf(0.0, reste[f] - _biss(t) * Regeln.hilfe(_gerade(t), Regeln.HILFE_BISS) / _festigkeit())
+	var biss := _biss(t) * Regeln.hilfe(_gerade(t), Regeln.HILFE_BISS) / _festigkeit()
+	if _ist_mensch(t):
+		biss = minf(biss, Regeln.SCHATZ_FEST / Regeln.KNABBER_BISSE_MIN)
+	var rest := maxf(0.0, reste[f] - biss)
+	if rest < 0.01:
+		rest = 0.0
 	if t.helfer_zeit > 0.0:                    # Helfer knabbern mit, aber tragen darf nur, wer sie gerufen hat
 		rest = maxf(0.5, rest)
 	reste[f] = rest
@@ -1322,7 +1338,7 @@ func _aufladen(t: Tier, f: int) -> void:
 	t.flucht = 0.0
 	t.b.haelt = false
 	t.b.schau(Regeln.bau_ort(t.b.art) - t.b.pos)
-	_an(t, "ladung", {"futter": f, "yaw": t.b.yaw})
+	_an(t, "ladung", {"futter": f, "yaw": t.b.yaw, "last": _last()})
 	_effekt("gepackt", {"pos": t.b.pos, "farbe": t.farbe, "futter": f, "nr": t.nr})
 	_brummen(_rechts, 0.9, 0.4)
 	_brummen(_links, 0.9, 0.4)
@@ -1335,7 +1351,7 @@ func _heimgebracht(t: Tier) -> void:
 	reste[f] = -1.0
 	gestohlen += 1
 	t.lieblings = randi() % Regeln.FUTTER.size()
-	var n := randi_range(1, 2)
+	var n := _naechster_spruch(t)
 	_effekt("gestohlen", {"pos": t.b.pos, "farbe": t.farbe, "futter": f, "nr": t.nr, "zahl": gestohlen, "n": n})
 	_spruch("klau", t, n)
 	print("GESTOHLEN ", Regeln.SCHATZ[f][0], " von ", t.b.art, " bei ", int(zeit))
@@ -1423,7 +1439,11 @@ func _trage_tempo(t: Tier) -> float:
 	if t.ladung < 0:
 		return 1.0
 	var hilfe := t.b.art == "ameise" and tiere.values().any(func(x: Tier) -> bool: return x.helfer_zeit > 0.0 and x.farbe == t.farbe)
-	return Regeln.trage_tempo(t.b.art, _gerade(t), hilfe)
+	return Regeln.trage_tempo(t.b.art, _gerade(t), hilfe, _last())
+
+## Je mehr mitspielen, desto schwerer sind die Schätze.
+func _last() -> float:
+	return Regeln.TRAGE_JE_SPIELER[clampi(_menschen(), 0, Regeln.TRAGE_JE_SPIELER.size() - 1)]
 
 func _faktor() -> float:
 	return Regeln.KLEBNETZ_FAKTOR if _klebnetz > 0.0 else 1.0

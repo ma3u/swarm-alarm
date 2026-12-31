@@ -23,6 +23,7 @@ var klebnetz := 0.0
 var _faeden := []                 # Diese Tiere hängen an zusätzlichen Fäden
 var ladung := -1                  # Dieser Schatz liegt auf dem eigenen Rücken
 var _knabber_uhr := 0.0
+var _last := 1.0                   # Je mehr mitspielen, desto schwerer ist der Schatz
 var liste := {}
 var modelle := {}                  # nr -> InsektModell der anderen
 var mein_modell: InsektModell
@@ -599,6 +600,7 @@ func _ereignis(was: String, d: Dictionary) -> void:
 			Input.vibrate_handheld(30)
 		"ladung":
 			ladung = d["futter"]
+			_last = d.get("last", 1.0)
 			b.haelt = false
 			b.yaw = d["yaw"]
 			_knabber_uhr = 0.0
@@ -892,7 +894,7 @@ func _trage_tempo() -> float:
 		return 1.0
 	var meine: int = liste[nr][2] if liste.has(nr) else -1
 	var hilfe := _art == "ameise" and liste.values().any(func(d: Array) -> bool: return d[3] and d[2] == meine)
-	return Regeln.trage_tempo(_art, _koennen_gerade, hilfe)
+	return Regeln.trage_tempo(_art, _koennen_gerade, hilfe, _last)
 
 func _langsam_text() -> String:
 	return Sprache.t("WAS FÜR EIN TANZ!", "WHAT A DANCE!") if _spinnen_art == "pfau" else Sprache.t("DU KLEBST FEST", "YOU ARE STUCK")
