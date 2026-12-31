@@ -22,7 +22,8 @@ DOMAIN = "swarm.mabu.red"      # CNAME auf ma3u.github.io, DNS bei iwantmyname
 BASIS = f"https://{DOMAIN}/"
 REPO = "https://github.com/ma3u/swarm-alarm"
 DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
-RUNDE = "2tN7_NZWIrM"
+YOUTUBE = "https://www.youtube.com/@mabumate"
+INSTAGRAM = ""       # zum Beispiel https://www.instagram.com/...; leer heißt: kein Link im Fuß
 
 TIERE = ["sandlaeufer", "walker", "minotaurus", "eichelbohrer", "ameise", "hundertfuesser", "wanze", "heuschrecke", "wespe", "motte"]
 SPINNEN = ["baboon", "pfau", "rinde", "spei", "bola"]
@@ -43,11 +44,10 @@ T = {
         ],
         "ende": "Sind innerhalb von fünf Minuten alle Schätze gestohlen, gewinnt der Schwarm. Sonst gewinnt die Spinne. Jeder wählt sein Können, und das Spiel gleicht aus: Kleine bekommen Hilfe, und gegen viele Diebe wird die Spinne stärker.",
         "videos": "Seht euch eine Runde an",
-        "v1": ("2g-i7Ie4wrY", "video_de", "Vom Start bis zum Angriff", "1:18"),
-        "v2": (RUNDE, "video_runde", "Vier Insekten greifen an", "0:49"),
+        "video": ("2g-i7Ie4wrY", "video_de", "Vom Start bis zum Angriff", "1:18"),
         "abspielen": "Video abspielen",
-        "video_text": "Beide Videos zeigen Testrunden am Mac, alle Rollen spielt der Computer. Damals haben die Insekten die Schätze noch gefressen. Heute stehlen sie sie.",
-        "datenschutz": "Erst wenn ihr auf ein Video tippt, wird es von YouTube geladen. Dabei gehen Daten an YouTube.",
+        "video_text": "Das Video zeigt eine Testrunde am Mac, alle Rollen spielt der Computer. Damals haben die Insekten die Schätze noch gefressen. Heute stehlen sie sie.",
+        "datenschutz": "Erst wenn ihr auf das Video tippt, wird es von YouTube geladen. Dabei gehen Daten an YouTube.",
         "kommentar": "Schreibt uns unter dem Video, welches Insekt noch fehlt",
         "hoeren": "Geschichte hören", "stopp": "Stopp",
         "stimme": "Tippt auf „Geschichte hören“, dann erzählt eine begeisterte Kinderstimme, was das Tier Besonderes kann. Die Stimme ist künstlich, die Fakten sind echt.",
@@ -115,11 +115,10 @@ T = {
         ],
         "ende": "If all the treasures are gone within five minutes, the swarm wins. If not, the spider wins. Everyone picks their skill and the game evens things out: beginners get help, and the spider gets stronger against many thieves.",
         "videos": "Watch a round",
-        "v1": ("W9GEEqtmm6g", "video_en", "From the start screen to the attack", "1:18"),
-        "v2": (RUNDE, "video_runde", "Four insects attack (in German)", "0:49"),
+        "video": ("W9GEEqtmm6g", "video_en", "From the start screen to the attack", "1:18"),
         "abspielen": "Play video",
-        "video_text": "Both videos show test rounds on a Mac, with the computer playing every role. Back then the insects ate the treasures. Now they steal them.",
-        "datenschutz": "A video only loads from YouTube when you tap it. YouTube then receives data about your visit.",
+        "video_text": "The video shows a test round on a Mac, with the computer playing every role. Back then the insects ate the treasures. Now they steal them.",
+        "datenschutz": "The video only loads from YouTube when you tap it. YouTube then receives data about your visit.",
         "kommentar": "Tell us under the video which insect is still missing",
         "hoeren": "Hear my story", "stopp": "Stop",
         "stimme": "Tap “Hear my story” and an excited child’s voice tells you what makes the animal special. The voice is artificial, the facts are real.",
@@ -234,9 +233,9 @@ def kopf(sprache, titel, beschreibung, adresse, hoch, extra=""):
 """
 
 
-def video(t, v, hoch, klasse):
-    nr, bild, name, dauer = v
-    return f"""<figure class="video {klasse}">
+def video(t, hoch):
+    nr, bild, name, dauer = t["video"]
+    return f"""<figure class="video">
 <a class="film" href="https://www.youtube.com/watch?v={nr}" data-video="{nr}" aria-label="{e(t['abspielen'])}: {e(name)}">
 <img src="{hoch}bilder/{bild}.webp" width="1280" height="720" alt="" loading="lazy">
 <span class="play" aria-hidden="true"></span></a>
@@ -287,6 +286,7 @@ def seite(sprache):
 """
     schritte = "\n".join(f"<li>{bild(b, h)}<div><h3>{e(n)}</h3><p>{e(x)}</p></div></li>" for b, n, x in t["schritte"])
     scans = "\n".join(f'<li>{e(n)}: <a href="https://sketchfab.com/3d-models/{s[0]}">{e(s[1])}</a>, {e(s[2])}</li>' for n, s in zip(t["namen"], SCANS))
+    netze = "".join(f'<a href="{adresse}" rel="me">{name}</a>\n' for name, adresse in [("Instagram", INSTAGRAM), ("YouTube", YOUTUBE)] if adresse)
     return kopf(sprache, t["titel"], t["beschreibung"], BASIS + t["pfad"], h, sprachen) + f"""<body>
 <header class="oben"><a class="marke" href="./"><img src="{h}bilder/logo.webp" width="176" height="132" alt="Swarm Alarm"></a><a class="sprache" href="{t['andere']}" lang="{t['andere_lang']}" hreflang="{t['andere_lang']}">{t['andere_name']}</a></header>
 <main>
@@ -310,11 +310,10 @@ def seite(sprache):
 <section class="videos" id="video">
 <h2>{e(t['videos'])}</h2>
 <div class="leinwand">
-{video(t, t['v1'], h, 'gross')}
+{video(t, h)}
 <div class="neben">
-{video(t, t['v2'], h, 'klein')}
 <p>{e(t['video_text'])}</p>
-<p><a href="https://www.youtube.com/watch?v={t['v1'][0]}">{e(t['kommentar'])}</a></p>
+<p><a href="https://www.youtube.com/watch?v={t['video'][0]}">{e(t['kommentar'])}</a></p>
 <p class="leise">{e(t['datenschutz'])}</p>
 </div>
 </div>
@@ -371,7 +370,7 @@ def seite(sprache):
 {scans}
 </ul>
 <p>{e(t['quellen_cc0'])}</p></details>
-<p><a href="{REPO}">{e(t['code'])}</a></p>
+<p class="links">{netze}<a href="{REPO}">{e(t['code'])}</a></p>
 </footer>
 <script>
 for (const a of document.querySelectorAll('[data-video]')) a.addEventListener('click', (ev) => {{
