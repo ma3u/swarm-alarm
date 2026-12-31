@@ -4,12 +4,12 @@ extends Node
 
 const PORT := 8765
 const SUCH_PORT := 8766
-const FRAGE := "SCHWARM?4"
-const ANTWORT := "SCHWARM!4"
+const FRAGE := "SCHWARM?5"
+const ANTWORT := "SCHWARM!5"
 const MAX_SPIELER := 8
 
 # Gastgeber
-signal angemeldet(peer: int, spieler_name: String, art: String)
+signal angemeldet(peer: int, spieler_name: String, art: String, koennen: float)
 signal abgemeldet(peer: int)
 signal lage_erhalten(peer: int, pos: Vector3, yaw: float, pitch: float)
 signal faehigkeit_erhalten(peer: int)
@@ -124,9 +124,9 @@ func _ueberall_fragen() -> void:
 
 # ---------- Nachrichten iPhone -> Quest ----------
 @rpc("any_peer", "call_remote", "reliable")
-func anmelden(spieler_name: String, art: String) -> void:
-	if multiplayer.is_server() and Regeln.ARTEN.has(art):
-		angemeldet.emit(multiplayer.get_remote_sender_id(), spieler_name.strip_edges().left(12), art)
+func anmelden(spieler_name: String, art: String, koennen: float) -> void:
+	if multiplayer.is_server() and Regeln.ARTEN.has(art) and is_finite(koennen):
+		angemeldet.emit(multiplayer.get_remote_sender_id(), spieler_name.strip_edges().left(12), art, clampf(koennen, 0.0, 1.0))
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", 1)
 func lage(pos: Vector3, yaw: float, pitch: float) -> void:

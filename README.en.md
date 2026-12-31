@@ -14,6 +14,14 @@ At the start, the insects wait in their nests for six seconds so the spider can 
 
 **Status:** early prototype. Tested on a Mac with several copies on one network, not yet on a real Quest.
 
+## Fair for young and old
+
+- **Many against one:** the more people play, the tighter the treasures stick and the faster the spider recharges.
+- **Your skill:** on the start page everyone picks "New here", "Skilled" or "Pro". On the Quest, move the right stick up or down. New players nibble faster, tap less to break free, hatch sooner and stay protected for longer.
+- **It adapts:** after every round the game adjusts your skill a little. If you get caught a lot during a round, you get help right away.
+
+The Quest and the iPhones need the same version of the game for this.
+
 ## Testers wanted
 
 We are looking for families who play the game and tell us what to improve. Please open an [issue](https://github.com/ma3u/swarm-alarm/issues/new): which Quest and which iPhone or iPad do you have, and how many people play? Issues are public, so please do not post e-mail addresses or phone numbers.

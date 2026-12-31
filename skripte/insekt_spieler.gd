@@ -72,6 +72,9 @@ var _tot_text := ""
 var _spinnen_kopf := RUHE
 var _faden_ende := Vector3.ZERO
 var reste := Regeln.volles_futter()
+var _koennen := 0.5               # 0 = ganz neu, 1 = Profi. Passt sich nach jeder Runde an
+var _koennen_gerade := 0.5        # Mit der Hilfe, die man bekommt, wenn man oft erwischt wird
+var _koennen_knopf: Button
 
 func _ready() -> void:
 	_buehne = Node3D.new()
@@ -103,7 +106,7 @@ func _ready() -> void:
 	_buehne.add_child(_licht)
 	_menue_bauen()
 	netz.spiel_gefunden.connect(_spiel_gefunden)
-	netz.verbunden.connect(func() -> void: netz.anmelden.rpc_id(1, _name.text, _art))
+	netz.verbunden.connect(func() -> void: netz.anmelden.rpc_id(1, _name.text, _art, _koennen))
 	netz.getrennt.connect(_getrennt)
 	netz.welt_erhalten.connect(_welt)
 	netz.ereignis_erhalten.connect(_ereignis)
@@ -195,12 +198,19 @@ func _menue_bauen() -> void:
 
 	# Name und Code stehen oben, damit die Tastatur sie nicht verdeckt
 	_name = _eingabe("", 12, 30, 84)
-	_code = _eingabe("", 15, 96, 150)
+	_koennen_knopf = _knopf("", null, 20)
+	_knopf_faerben(_koennen_knopf, Color(0.02, 0.05, 0.03, 0.55), Color.WHITE)
+	_an_rechts(_koennen_knopf, 92, 140)
+	_koennen_knopf.pressed.connect(func() -> void:
+		_koennen = Regeln.KOENNEN_WERT[(Regeln.stufe(_koennen) + 1) % 3]
+		_koennen_zeigen()
+		_spieler_merken())
+	_code = _eingabe("", 15, 150, 204)
 	_code.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER_DECIMAL
 	_code.visible = false
 	_code_zeigen = _knopf("", null, 20)
 	_knopf_faerben(_code_zeigen, Color.TRANSPARENT, Color(1, 1, 1, 0.75))
-	_an_rechts(_code_zeigen, 92, 144)
+	_an_rechts(_code_zeigen, 148, 200)
 	_code_zeigen.visible = false
 	_code_zeigen.pressed.connect(func() -> void:
 		_code.visible = true
@@ -210,6 +220,7 @@ func _menue_bauen() -> void:
 	if gemerkt.load("user://spieler.cfg") == OK:
 		_name.text = gemerkt.get_value("ich", "name", "")
 		_art = gemerkt.get_value("ich", "art", _art)
+		_koennen = clampf(gemerkt.get_value("ich", "koennen", _koennen), 0.0, 1.0)
 	if not Regeln.ARTEN.has(_art):
 		_art = Regeln.REIHENFOLGE[0]
 	_waehlen(_art)
@@ -222,9 +233,20 @@ func _texte() -> void:
 	_name.placeholder_text = Sprache.t("Dein Name", "Your name")
 	_code.placeholder_text = Sprache.t("Code aus der Brille", "Code from the headset")
 	_code_zeigen.text = Sprache.t("Code eingeben", "Enter code")
+	_koennen_zeigen()
 	_name_zeigen()
 	_info.text = Sprache.w(Regeln.ARTEN[_art]["info"])
 	_meldung_uhr = 0.0
+
+func _koennen_zeigen() -> void:
+	_koennen_knopf.text = Regeln.koennen_text(_koennen)
+
+func _spieler_merken() -> void:
+	var c := ConfigFile.new()
+	c.set_value("ich", "name", _name.text)
+	c.set_value("ich", "art", _art)
+	c.set_value("ich", "koennen", _koennen)
+	c.save("user://spieler.cfg")
 
 ## Der Sandlaufkäfer rennt schneller, als er sehen kann: Der Rand des Bildes verschwimmt.
 func _tempo_bauen() -> void:
@@ -395,10 +417,7 @@ func _mitmachen() -> void:
 	if netz.beitreten(ziel) != OK:
 		_melde_menue(Sprache.t("Der Code passt nicht. Er steht in der Brille auf der großen Tafel.", "That code does not work. You can find it on the big board in the headset."))
 		return
-	var c := ConfigFile.new()
-	c.set_value("ich", "name", _name.text)
-	c.set_value("ich", "art", _art)
-	c.save("user://spieler.cfg")
+	_spieler_merken()
 	modus = VERBINDET
 	_versuch_uhr = 6.0
 	netz.suche_beenden()
@@ -493,6 +512,7 @@ func _ereignis(was: String, d: Dictionary) -> void:
 			_spinne_neu(d["art"])
 		"du":
 			nr = d["nr"]
+			_koennen_gerade = _koennen
 			if modelle.has(nr):
 				modelle[nr].queue_free()
 				modelle.erase(nr)
@@ -508,6 +528,16 @@ func _ereignis(was: String, d: Dictionary) -> void:
 			_mein_modell_neu(anzeige.farbe)
 			_erscheinen(d)
 			print("DRIN als ", _art)
+		"koennen":                                # Nach Pech wird es sofort leichter, nach der Runde für das nächste Mal angepasst
+			_koennen_gerade = d["gerade"]
+			if d.has("merken"):
+				var besser: bool = Regeln.stufe(d["merken"]) > Regeln.stufe(_koennen)
+				_koennen = d["merken"]
+				_koennen_zeigen()
+				if not optionen.has("auto"):
+					_spieler_merken()
+				if besser:
+					anzeige.wissen = Sprache.t("Du bist besser geworden! Dein Können: %s", "You are getting better! Your skill: %s") % Regeln.koennen_text(_koennen)
 		"lebt":
 			anzeige.wissen = ""
 			_ende_text = ""
@@ -660,7 +690,7 @@ func _input(e: InputEvent) -> void:
 
 func _zappeln() -> void:
 	_gezappelt += 1
-	anzeige.zappeln = _gezappelt / (Regeln.ZAPPELN_NOETIG * Regeln.spinne(_spinnen_art, "halten"))
+	anzeige.zappeln = float(_gezappelt) / Regeln.zappeln_noetig(_koennen_gerade, _spinnen_art)
 	netz.zappeln.rpc_id(1)
 	Input.vibrate_handheld(20)
 
@@ -844,7 +874,7 @@ func _trage_tempo() -> float:
 		return 1.0
 	var meine: int = liste[nr][2] if liste.has(nr) else -1
 	var hilfe := _art == "ameise" and liste.values().any(func(d: Array) -> bool: return d[3] and d[2] == meine)
-	return Regeln.TRAGE_HILFE if hilfe else Regeln.TRAGE_TEMPO
+	return Regeln.trage_tempo(_koennen_gerade, hilfe)
 
 func _langsam_text() -> String:
 	return Sprache.t("WAS FÜR EIN TANZ!", "WHAT A DANCE!") if _spinnen_art == "pfau" else Sprache.t("DU KLEBST FEST", "YOU ARE STUCK")

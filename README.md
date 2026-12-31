@@ -114,9 +114,18 @@ Die Fähigkeiten sind echten Tieren nachempfunden. Das Spiel zeigt dazu kurze Fa
 
 Erfunden ist die Mischung: Käfer stehlen in echt keine Donuts, verlieben sich nicht in tanzende Spinnen, Riesenhornissen bauen ihr Nest meist in der Erde, und einen Hornstoß gegen Spinnen hat noch niemand gemessen. Heuschrecken bauen keine Nester, bei uns springen sie einfach aus dem Gras. Keine echte Spinne baut ein Riesennetz und springt darin herum. In echt fliegt das Nachtpfauenauge nur nachts und frisst nichts. Auch Donuts fressen Spinnen nicht, sie bewachen sie nur im Spiel.
 
+## Fair für Kleine und Große
+
+- **Viele gegen eine:** Je mehr Leute mitspielen, desto fester kleben die Schätze und desto schneller lädt die Spinne ihre Fähigkeiten auf.
+- **Dein Können:** Auf der Startseite wählt jeder „Neu hier“, „Geübt“ oder „Profi“. Auf der Quest geht das mit dem rechten Stick hoch und runter. Wer neu ist, knabbert schneller, muss weniger tippen, schlüpft schneller wieder und ist danach länger geschützt.
+- **Es passt sich an:** Nach jeder Runde stellt das Spiel das Können ein bisschen nach. Wer in einer Runde oft erwischt wird, bekommt sofort Hilfe.
+
+Quest und iPhones brauchen dafür dieselbe Version des Spiels.
+
 ## Selbst verändern
 
 Alle Zahlen, die das Spiel leichter oder schwerer machen, stehen in [`skripte/regeln.gd`](skripte/regeln.gd).
+`werkzeug/ausgleich_messen.gd` spielt viele Runden im Schnelldurchlauf und zeigt, wer wie oft gewinnt.
 
 ## Bauen
 

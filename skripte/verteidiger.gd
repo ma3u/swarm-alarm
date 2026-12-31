@@ -21,6 +21,10 @@ class Tier:
 	var wirkt := 0.0
 	var zappeln := 0
 	var helfer_zeit := 0.0        # > 0: von einer Ameise gerufen
+	var koennen := 0.5            # 0 = ganz neu, 1 = Profi
+	var schutz := 0.0             # Gerade geschlüpft: So lange kann die Spinne es nicht erwischen
+	var pech := 0                 # So oft wurde es seit dem letzten Erfolg erwischt
+	var erwischt := 0             # ... und so oft in dieser Runde
 	var schaden := 0.0
 	var ladung := -1              # Dieser Schatz liegt auf dem Rücken
 	var geklaut := 0              # So viele Schätze hat es heimgebracht
@@ -49,6 +53,7 @@ var gefressen := 0
 var erlegt := 0
 var gefangen := 0
 var spinnen_art: String = Regeln.SPINNEN_FOLGE[0]      # Welche Spinne man ist
+var koennen := 0.5                    # So gut ist die Spinne: 0 = ganz neu, 1 = Profi
 
 var _nr := 0
 var _xr := false
@@ -100,6 +105,7 @@ var _sende_uhr := 0.0
 var _knopf_alt := {}
 var _adresse := ""
 var spinne: Riesenspinne
+var _stufe_alt := 0                # Stick bei der Auswahl: hoch und runter für das Können
 var _wahl_alt := 0                 # Stick bei der Auswahl: -1 links, 1 rechts
 var _figur: Riesenspinne           # Startseite: So sieht man selbst aus
 var _demo: Demo
@@ -113,6 +119,7 @@ func _ready() -> void:
 	var gemerkt := ConfigFile.new()
 	if gemerkt.load("user://spinne.cfg") == OK:
 		spinnen_art = gemerkt.get_value("ich", "art", spinnen_art)
+		koennen = clampf(gemerkt.get_value("ich", "koennen", koennen), 0.0, 1.0)
 	spinnen_art = optionen.get("spinne", spinnen_art)
 	if not Regeln.SPINNEN.has(spinnen_art):
 		spinnen_art = Regeln.SPINNEN_FOLGE[0]
@@ -282,6 +289,25 @@ func _aussuchen() -> void:
 	if seite != 0 and _wahl_alt == 0:
 		_spinne_waehlen(seite)
 	_wahl_alt = seite
+	# Stick hoch und runter: das eigene Können
+	var y := 0.0
+	if _xr:
+		y = (_rechts as XRController3D).get_vector2("primary").y
+	elif not optionen.has("auto") and not optionen.has("demo"):
+		y = float(Input.is_key_pressed(KEY_UP)) - float(Input.is_key_pressed(KEY_DOWN))
+	var hoch := int(signf(y)) if absf(y) > (0.6 if _stufe_alt == 0 else 0.3) and absf(y) > absf(x) else 0
+	if hoch != 0 and _stufe_alt == 0:
+		koennen = Regeln.KOENNEN_WERT[clampi(Regeln.stufe(koennen) + hoch, 0, 2)]
+		_merken()
+		klang.spiele("frei")
+		_brummen(_rechts, 0.4, 0.08)
+	_stufe_alt = hoch
+
+func _merken() -> void:
+	var c := ConfigFile.new()
+	c.set_value("ich", "art", spinnen_art)
+	c.set_value("ich", "koennen", koennen)
+	c.save("user://spinne.cfg")
 
 func _spinne_waehlen(richtung: int) -> void:
 	var folge := Regeln.SPINNEN_FOLGE
@@ -293,9 +319,7 @@ func _spinne_waehlen(richtung: int) -> void:
 		_figur.queue_free()
 		_figur = null
 	_faden_rest = _faden_voll()
-	var c := ConfigFile.new()
-	c.set_value("ich", "art", spinnen_art)
-	c.save("user://spinne.cfg")
+	_merken()
 	netz.ereignis.rpc("spinne", {"art": spinnen_art})
 	klang.schweig()
 	klang.spiele("frei")
@@ -307,6 +331,63 @@ func _wert(grund: float, was: String) -> float:
 
 func _faden_voll() -> float:
 	return _wert(Regeln.FADEN_DAUER, "faden_dauer")
+
+# ---------- Ausgleich ----------
+func _ist_mensch(t: Tier) -> bool:
+	return t.peer != 0
+
+func _menschen() -> int:
+	return tiere.values().filter(_ist_mensch).size()
+
+## So viel Hilfe bekommt die Spinne gerade: mehr, wenn sie neu ist, weniger, wenn sie Profi ist.
+func _spinnen_hilfe(kraft := 1.0) -> float:
+	return Regeln.hilfe(koennen, Regeln.HILFE_SPINNE * kraft)
+
+## Pausen der Spinne: Gegen viele Mitspieler lädt sie schneller auf.
+func _pause(grund: float, was: String) -> float:
+	return _wert(grund, was) / _nachladen()
+
+func _nachladen() -> float:
+	return (1.0 + Regeln.LADEN_JE_SPIELER * maxi(0, _menschen() - 1)) * _spinnen_hilfe(0.5)
+
+## So fest kleben die Schätze gerade. Das hängt an der Zahl der Mitspieler, am Können der Spinne und am Spielstand.
+func _festigkeit() -> float:
+	var n := clampi(_menschen(), 0, Regeln.FEST_JE_SPIELER.size() - 1)
+	var soll := Regeln.FUTTER.size() * (1.0 - zeit / Regeln.RUNDEN_DAUER)      # So viele wären jetzt spannend
+	var vorn := clampf(gestohlen - soll, -2.0, 2.0) if n > 0 else 0.0
+	return Regeln.FEST_JE_SPIELER[n] * _spinnen_hilfe() * pow(2.0, vorn * Regeln.TEMPO_AUSGLEICH)
+
+## Das Können, nach dem gerade gerechnet wird: Wer Pech hatte, bekommt sofort Hilfe.
+func _gerade(t: Tier) -> float:
+	return maxf(-0.2, t.koennen - Regeln.PECH_HILFE * t.pech)
+
+func _pech_setzen(t: Tier, p: int) -> void:
+	p = clampi(p, 0, Regeln.PECH_MAX)
+	if p != t.pech and _ist_mensch(t):
+		t.pech = p
+		_an(t, "koennen", {"gerade": _gerade(t)})
+
+## Nach jeder Runde: Gewinnen macht es etwas schwerer, Verlieren etwas leichter.
+func _dazulernen() -> void:
+	var leute: Array = tiere.values().filter(_ist_mensch)
+	if leute.is_empty():
+		return
+	var rest := zeit / Regeln.RUNDEN_DAUER
+	var team := 0.5 + rest if gestohlen >= Regeln.FUTTER.size() else -0.5 - 0.5 * (Regeln.FUTTER.size() - gestohlen) / Regeln.FUTTER.size()
+	var leistung := func(t: Tier) -> float: return t.geklaut - 0.4 * t.erwischt
+	var schnitt := 0.0
+	for t: Tier in leute:
+		schnitt += leistung.call(t) / leute.size()
+	for t: Tier in leute:
+		var selbst := clampf(leistung.call(t) - schnitt, -1.5, 1.5)
+		if selbst < 0.0:
+			selbst *= Regeln.LERNEN_TROST
+		t.koennen = clampf(t.koennen + Regeln.LERNEN_TEAM * team + Regeln.LERNEN_SELBST * selbst, 0.0, 1.0)
+		t.pech = 0
+		_an(t, "koennen", {"gerade": t.koennen, "merken": t.koennen})
+	koennen = clampf(koennen - Regeln.LERNEN_TEAM * team, 0.0, 1.0)
+	if not optionen.has("auto") and not optionen.has("demo"):
+		_merken()
 
 # ---------- Die Spinne im Netz: laufen, springen, zurückziehen ----------
 ## Setzt die Spinne in die Mitte vor das Netz, egal wie groß man ist und wo man im Zimmer steht.
@@ -376,7 +457,7 @@ func _sprung_knopf(ziel: Vector3) -> void:
 		_draussen = ziel.y < Regeln.BODEN - 0.6
 		var z := Vector2(ziel.x, ziel.z).limit_length(Regeln.SPINNE_RADIUS)
 		var y := maxf(ziel.y, Regeln.BODEN - Regeln.SPINNE_TIEFE) if _draussen else k.y
-		_sprung_pause = _wert(Regeln.SPINNE_SPRUNG_PAUSE, "sprung_pause")
+		_sprung_pause = _pause(Regeln.SPINNE_SPRUNG_PAUSE, "sprung_pause")
 		_seil_uhr = Regeln.SEIL_DAUER
 		_seil_start = _rig.position
 		_anker = Vector3(k.x, Regeln.BODEN, k.z)
@@ -542,18 +623,19 @@ func _modell_dazu(t: Tier) -> void:
 	t.modell.setze(t.b.pos, t.b.yaw, 0.0, true)
 	t.modell.schluepfen()
 
-func _neuer_spieler(peer: int, titel: String, art: String) -> void:
+func _neuer_spieler(peer: int, titel: String, art: String, wie_gut := 0.5) -> void:
 	var t := _von_peer(peer)
 	if t:
 		_entfernen(t)
 	var belegt := []
 	for x: Tier in tiere.values():
-		if x.peer != 0:
+		if _ist_mensch(x):
 			belegt.append(x.farbe)
 	var farbe := 0
 	while belegt.has(farbe) and farbe < Regeln.FARBEN.size() - 1:
 		farbe += 1
 	t = _neues_tier(art, titel if titel != "" else "#" + art, peer, farbe)
+	t.koennen = wie_gut
 	_modell_dazu(t)
 	_auffuellen()
 	netz.ereignis.rpc_id(peer, "spinne", {"art": spinnen_art})
@@ -579,7 +661,7 @@ func _auffuellen() -> void:
 	var echte := 0
 	var computer: Array[Tier] = []
 	for t: Tier in tiere.values():
-		if t.peer != 0:
+		if _ist_mensch(t):
 			echte += 1
 		elif t.helfer_zeit <= 0.0:
 			computer.append(t)
@@ -705,7 +787,7 @@ func _zappeln(peer: int) -> void:
 	if t and t.zustand == GEFANGEN:
 		t.zappeln += 1
 		_brummen(_links, 0.4, 0.05)
-		if t.zappeln >= roundi(_wert(Regeln.ZAPPELN_NOETIG, "halten")):
+		if t.zappeln >= Regeln.zappeln_noetig(_gerade(t), spinnen_art):
 			_befreien(t)
 
 func _befreien(t: Tier) -> void:
@@ -726,8 +808,11 @@ func _erledigt(t: Tier, wie := "gestochen") -> void:
 	_fallen_lassen(t)
 	t.zustand = TOT
 	t.ende_text = wie
-	t.uhr = Regeln.NEUSTART_ZEIT
-	_an(t, "tot", {"zeit": Regeln.NEUSTART_ZEIT, "wie": wie})
+	t.erwischt += 1
+	if phase == SPIEL:
+		_pech_setzen(t, t.pech + 1)
+	t.uhr = Regeln.NEUSTART_ZEIT / Regeln.hilfe(_gerade(t), Regeln.HILFE_NEUSTART)
+	_an(t, "tot", {"zeit": t.uhr, "wie": wie})
 
 # ---------- Spielablauf ----------
 func _start() -> void:
@@ -749,6 +834,8 @@ func _start() -> void:
 	_zentrieren()
 	for t: Tier in tiere.values():
 		t.schaden = 0.0
+		t.erwischt = 0
+		_pech_setzen(t, 0)
 		t.ladung = -1
 		t.geklaut = 0
 		t.kann_pause = 0.0
@@ -771,6 +858,7 @@ func _ende() -> void:
 			bester = t.titel
 	_effekt("ende", {"gerettet": gestohlen < Regeln.FUTTER.size(), "gestohlen": gestohlen, "bester": bester, "beute": best, "erlegt": erlegt, "gefangen": gefangen})
 	_bester = bester
+	_dazulernen()
 	print("ENDE gestohlen=", gestohlen, " gerettet=", gerettet, " zeit=", int(zeit), " gefressen=", gefressen, " erlegt=", erlegt, " gefangen=", gefangen, " bester=", bester)
 
 var _bester := ""
@@ -837,7 +925,7 @@ func _process(dt: float) -> void:
 func _beben() -> void:
 	if _beben_pause > 0.0:
 		return
-	_beben_pause = _wert(Regeln.BEBEN_PAUSE, "beben_pause")
+	_beben_pause = _pause(Regeln.BEBEN_PAUSE, "beben_pause")
 	var weite := _wert(Regeln.BEBEN_WEITE, "beben_weite")
 	var mitte := Vector3(_kopf.global_position.x, Regeln.BODEN + 0.3, _kopf.global_position.z)
 	var betaeubt: Array[Tier] = []
@@ -868,7 +956,7 @@ func _erstarren(wer: Array[Tier], wie: String, dauer: float) -> void:
 func _klebnetz_an() -> void:
 	if _klebnetz_pause > 0.0:
 		return
-	_klebnetz_pause = _wert(Regeln.KLEBNETZ_PAUSE, "klebnetz_pause")
+	_klebnetz_pause = _pause(Regeln.KLEBNETZ_PAUSE, "klebnetz_pause")
 	_klebnetz = Regeln.KLEBNETZ_DAUER
 	if spinnen_art == "pfau":            # Sie tanzt, und alle im Netz bleiben verliebt stehen
 		spinne.tanzen()
@@ -893,7 +981,7 @@ func _faden_ziehen(dt: float) -> void:
 		if _faden_rest <= 0.0:
 			_faden_leer = true
 	else:
-		_faden_rest = minf(_faden_voll(), _faden_rest + dt * _faden_voll() / Regeln.FADEN_LADEN)
+		_faden_rest = minf(_faden_voll(), _faden_rest + dt * _faden_voll() * _nachladen() / Regeln.FADEN_LADEN)
 	if _faden_ton.playing != _faden_an:
 		_faden_ton.playing = _faden_an
 	var duese := _druese.to_global(Werkzeuge.DUESE)
@@ -930,9 +1018,9 @@ func _faden_ziehen(dt: float) -> void:
 ## Das Tier, auf das der Faden am besten zielt. Hängt schon eins daran, fliegen die nächsten Fäden breit gefächert.
 func _faden_sucht(duese: Vector3, richtung: Vector3) -> Tier:
 	var t: Tier = null
-	var best := deg_to_rad(Regeln.FADEN_WINKEL if _faden_opfer.is_empty() else Regeln.FADEN_FAECHER)
+	var best := deg_to_rad(Regeln.FADEN_WINKEL * _spinnen_hilfe() if _faden_opfer.is_empty() else Regeln.FADEN_FAECHER)
 	for x: Tier in tiere.values():
-		var w := richtung.angle_to(x.b.pos - duese)
+		var w := richtung.angle_to(x.b.pos - duese) * Regeln.hilfe(_gerade(x), Regeln.HILFE_TREFFER)      # Auf Profis zielt der Faden leichter als auf Neue
 		if w < best and x.b.pos.distance_to(duese) < _faden_lang + 0.2 and not x.nr in _faden_opfer and _faden_haelt(x):
 			best = w
 			t = x
@@ -977,7 +1065,7 @@ func _halten() -> float:
 	return _wert(Regeln.GEFANGEN_MAX, "halten")
 
 func _faden_haelt(t: Tier) -> bool:
-	return t.zustand == FLIEGT and not _vorsprung() and not feld.in_wolke(t.b.pos) and not (t.b.art == "motte" and t.wirkt > 0.0 and spinnen_art != "bola") and not (_demo and _demo.held == t and _demo.uhr < 7.5)
+	return t.zustand == FLIEGT and t.schutz <= 0.0 and not _vorsprung() and not feld.in_wolke(t.b.pos) and not (t.b.art == "motte" and t.wirkt > 0.0 and spinnen_art != "bola") and not (_demo and _demo.held == t and _demo.uhr < 7.5)
 
 ## Der Minotauruskäfer stürmt gerade mit gesenkten Hörnern.
 func _hoerner(t: Tier) -> bool:
@@ -1045,15 +1133,16 @@ func _krallen_schlag(dt: float) -> void:
 	_schlag_tempo = lerpf(_schlag_tempo, tempo, 0.5)
 	if _vergiftet <= 0.0 and _benommen <= 0.0 and _schlag_tempo > Regeln.KRALLE_TEMPO:
 		for t: Tier in tiere.values():
-			if t.zustand != FLIEGT or (_demo and _demo.held == t and _demo.uhr < 7.5):
+			if t.zustand != FLIEGT or t.schutz > 0.0 or (_demo and _demo.held == t and _demo.uhr < 7.5):
 				continue
 			var nah := Geometry3D.get_closest_point_to_segment(t.b.pos, _kopf_alt, kopf)
-			if nah.distance_to(t.b.pos) < Regeln.KRALLE_RADIUS and _hoerner(t):
+			var weit := Regeln.KRALLE_RADIUS * _spinnen_hilfe(0.6) / Regeln.hilfe(_gerade(t), Regeln.HILFE_TREFFER)
+			if nah.distance_to(t.b.pos) < weit and _hoerner(t):
 				_vergiftet = Regeln.HORN_TAUB
 				_effekt("abgeprallt", {"pos": t.b.pos})
 				_brummen(_rechts, 1.0, 0.3)
 				break
-			if nah.distance_to(t.b.pos) < Regeln.KRALLE_RADIUS:
+			if nah.distance_to(t.b.pos) < weit:
 				erlegt += 1
 				_effekt("zack", {"pos": t.b.pos, "farbe": t.farbe})
 				_brummen(_rechts, 1.0, 0.15)
@@ -1067,6 +1156,7 @@ func _tier_schritt(t: Tier, dt: float) -> void:
 	t.biss_pause = maxf(0.0, t.biss_pause - dt)
 	t.kann_pause = maxf(0.0, t.kann_pause - dt)
 	t.wirkt = maxf(0.0, t.wirkt - dt)
+	t.schutz = maxf(0.0, t.schutz - dt)
 	if t.helfer_zeit > 0.0:
 		t.helfer_zeit -= dt
 		if t.helfer_zeit <= 0.0:
@@ -1078,6 +1168,8 @@ func _tier_schritt(t: Tier, dt: float) -> void:
 			t.uhr -= dt
 			if t.uhr <= 0.0:
 				t.zustand = FLIEGT
+				if _ist_mensch(t):
+					t.schutz = Regeln.SCHUTZ * Regeln.hilfe(_gerade(t), Regeln.HILFE_SCHUTZ)
 				_an_rand(t)
 				_an(t, "lebt", {"pos": t.b.pos, "yaw": t.b.yaw})
 				t.modell.setze(t.b.pos, t.b.yaw, 0.0, true)
@@ -1108,7 +1200,7 @@ func _tier_schritt(t: Tier, dt: float) -> void:
 					_knabbern(t, f)
 				elif _an_der_spinne(t):
 					_spinne_beissen(t)
-	t.modell.visible = t.zustand != TOT
+	t.modell.visible = t.zustand != TOT and (t.schutz <= 0.0 or fmod(t.schutz, 0.24) > 0.08)      # Blinkt, solange es geschützt ist
 	t.modell.verpacken(t.zustand == GEFANGEN)
 	t.modell.scale = Vector3.ONE * (InsektModell.KOKON_GROSS if t.zustand == GEFANGEN else (0.6 if t.helfer_zeit > 0.0 else 1.0))
 	t.modell.setze(t.b.pos, t.b.yaw, t.b.pitch)
@@ -1140,7 +1232,7 @@ func _knabbern(t: Tier, f: int) -> void:
 		_brummen(_links, 0.5, 0.3)
 	_alarm[f] = 1.5
 	t.biss_pause = Regeln.KNABBER_TAKT
-	var rest := maxf(0.0, reste[f] - _biss(t))
+	var rest := maxf(0.0, reste[f] - _biss(t) * Regeln.hilfe(_gerade(t), Regeln.HILFE_BISS) / _festigkeit())
 	if t.helfer_zeit > 0.0:                    # Helfer knabbern mit, aber tragen darf nur, wer sie gerufen hat
 		rest = maxf(0.5, rest)
 	reste[f] = rest
@@ -1165,6 +1257,7 @@ func _heimgebracht(t: Tier) -> void:
 	var f := t.ladung
 	t.ladung = -1
 	t.geklaut += 1
+	_pech_setzen(t, 0)
 	reste[f] = -1.0
 	gestohlen += 1
 	t.lieblings = randi() % Regeln.FUTTER.size()
@@ -1251,7 +1344,7 @@ func _trage_tempo(t: Tier) -> float:
 	if t.ladung < 0:
 		return 1.0
 	var hilfe := t.b.art == "ameise" and tiere.values().any(func(x: Tier) -> bool: return x.helfer_zeit > 0.0 and x.farbe == t.farbe)
-	return Regeln.TRAGE_HILFE if hilfe else Regeln.TRAGE_TEMPO
+	return Regeln.trage_tempo(_gerade(t), hilfe)
 
 func _faktor() -> float:
 	return Regeln.KLEBNETZ_FAKTOR if _klebnetz > 0.0 else 1.0
@@ -1273,12 +1366,13 @@ func _anzeigen() -> void:
 		WARTEN:
 			var leute := []
 			for t: Tier in tiere.values():
-				if t.peer != 0:
-					leute.append(Sprache.figur(t.titel))
-			_tafel.text = "%s\n%s\n\n%s\n%s: %s" % [Sprache.w(Regeln.SPINNEN[spinnen_art]["titel"]).to_upper(), Sprache.w(Regeln.SPINNEN[spinnen_art]["info"]),
+				if _ist_mensch(t):
+					leute.append(Sprache.figur(t.titel) + " " + Regeln.koennen_text(t.koennen).get_slice(" ", Regeln.koennen_text(t.koennen).get_slice_count(" ") - 1))
+			_tafel.text = "%s\n%s\n%s: %s\n\n%s\n%s: %s" % [Sprache.w(Regeln.SPINNEN[spinnen_art]["titel"]).to_upper(), Sprache.w(Regeln.SPINNEN[spinnen_art]["info"]),
+				Sprache.t("Dein Können", "Your skill"), Regeln.koennen_text(koennen),
 				Sprache.t("Dabei: ", "Joined: ") + ", ".join(leute) if leute else Sprache.t("Warte auf iPhones …", "Waiting for iPhones …"),
 				Sprache.t("iPhone-Code", "iPhone code"), _adresse.get_slice(".", 3) if _adresse != "" else Sprache.t("kein WLAN", "no Wi-Fi")]
-			_r_info.text = Sprache.t("START: Zeigefinger\nEnglish (B)", "START: index finger\nDeutsch (B)")
+			_r_info.text = Sprache.t("START: Zeigefinger\nEnglish (B)\nKönnen (Stick ↕)", "START: index finger\nDeutsch (B)\nSkill (stick ↕)")
 			_l_info.text = Sprache.t("Andere Spinne (X)\nGeschichte (Y)\nKlettern (Stick)", "Other spider (X)\nStory (Y)\nClimb (stick)")
 		SPIEL:
 			_tafel.text = Sprache.t("Die Insekten kommen in %d …", "The insects arrive in %d …") % ceili(zeit - Regeln.RUNDEN_DAUER) if _vorsprung() else Sprache.t("%d:%02d\nGestohlen: %d von %d   Leben %d", "%d:%02d\nStolen: %d of %d   Health %d") % [int(zeit) / 60, int(zeit) % 60, gestohlen, Regeln.FUTTER.size(), ceili(spinnen_leben)]

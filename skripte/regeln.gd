@@ -15,6 +15,47 @@ const HEIM_NAH := 0.65            # So nah muss man an den Bau heran.
 const SCHWARM_GROESSE := 4        # So viele Insekten sind es mindestens, der Rest sind Computer-Insekten.
 const NEUSTART_ZEIT := 3.0        # So lange dauert es, bis ein erwischtes Insekt wieder aus seinem Bau kommt.
 
+# --- Ausgleich: Damit es für Kleine und Große, für wenige und viele spannend bleibt ---
+## Jeder hat ein Können von 0 (ganz neu) bis 1 (Profi). Man wählt eine Stufe, danach passt es sich nach jeder Runde an.
+const KOENNEN := [["Neu hier", "New here"], ["Geübt", "Skilled"], ["Profi", "Pro"]]
+const KOENNEN_WERT := [0.15, 0.5, 0.85]
+## So stark hilft oder bremst das Können. 1.0 heißt: ganz neu ist es anderthalb Mal so leicht, als Profi anderthalb Mal so schwer.
+const HILFE_BISS := 1.4           # Knabbern
+const HILFE_TRAGEN := 0.8         # Tempo mit Beute
+const HILFE_TREFFER := 1.4        # Wie genau Klaue und Faden treffen müssen
+const HILFE_ZAPPELN := 1.6        # Wie oft man tippen muss
+const HILFE_NEUSTART := 1.0       # Wie lange man wartet
+const HILFE_SPINNE := 1.0         # Dasselbe für die Spinne: Zielen, Treffen und Aufladen
+const SCHUTZ := 1.2              # So lange kann die Spinne ein frisch geschlüpftes Insekt nicht erwischen.
+const HILFE_SCHUTZ := 4.0         # Neue haben länger Schutz, Profis kürzer.
+const PECH_HILFE := 0.12          # Bei jedem Erwischtwerden ohne Beute wird es sofort so viel leichter ...
+const PECH_MAX := 3               # ... aber höchstens so oft.
+const LERNEN_TEAM := 0.06         # So viel ändert ein Sieg oder eine Niederlage das Können.
+const LERNEN_SELBST := 0.05       # So viel ändert es sich, wenn man besser oder schlechter war als die anderen.
+const LERNEN_TROST := 1.8         # Hilfe kommt so viel schneller als Strenge.
+## Für 0, 1, 2 ... echte Mitspieler: So viel fester kleben die Schätze.
+const FEST_JE_SPIELER := [1.0, 1.7, 3.2, 4.5, 5.5, 8.0, 12.0, 14.0, 16.0]
+const LADEN_JE_SPIELER := 0.12    # So viel schneller lädt die Spinne für jeden Mitspieler nach dem ersten.
+const TEMPO_AUSGLEICH := 0.5      # Liegen die Diebe weit vorn, kleben die übrigen Schätze fester, liegen sie zurück, lockerer.
+
+## Größer als 1: hilft. Kleiner als 1: bremst. In der Mitte (0.5) ist es genau 1.
+static func hilfe(koennen: float, kraft: float) -> float:
+	return pow(2.0, (0.5 - koennen) * kraft)
+
+static func stufe(koennen: float) -> int:
+	return clampi(int(koennen * 3.0), 0, 2)
+
+## "Geübt ●●○"
+static func koennen_text(koennen: float) -> String:
+	var s := stufe(koennen)
+	return Sprache.w(KOENNEN[s]) + " " + "●".repeat(s + 1) + "○".repeat(2 - s)
+
+static func zappeln_noetig(koennen: float, spinnen_art: String) -> int:
+	return maxi(4, roundi(ZAPPELN_NOETIG * spinne(spinnen_art, "halten") / hilfe(koennen, HILFE_ZAPPELN)))
+
+static func trage_tempo(koennen: float, mit_helfern: bool) -> float:
+	return TRAGE_HILFE if mit_helfern else minf(TRAGE_HILFE, TRAGE_TEMPO * hilfe(koennen, HILFE_TRAGEN))
+
 # --- Insekten ---
 ## Texte stehen immer doppelt da: erst Deutsch, dann Englisch.
 const ARTEN := {
