@@ -18,6 +18,8 @@ static func kralle() -> Node3D:
 		var bahn := [Vector3(0, 0, 0.02), Vector3(0, 0.03, -0.12), Vector3(0, 0.07, -0.25), Vector3(0, 0.085, -0.38), Vector3(0, 0.065, -0.5), Vector3(0, 0.02, -0.61), Vector3(0, -0.045, -0.71)]
 		b.bogen("dunkel", bahn, 0.038, 0.002, 12)
 		b.kugel("panzer", Vector3(0, 0.075, -0.27), Vector3(0.055, 0.05, 0.085), Vector3(0.1, 0, 0))   # Giftblase
+		b.kugel("panzer", Vector3(0, 0.006, -0.03), Vector3(0.058, 0.055, 0.115))      # Gelenk: schließt das Bein ab
+		b.haare(Vector3(0, 0.006, -0.03), Vector3(0.058, 0.055, 0.115), 200, 0.032, 0.0015)
 		b.haare(Vector3(0, 0.02, -0.08), Vector3(0.03, 0.03, 0.11), 150, 0.035, 0.0015)
 		for i in 9:
 			var t := 1.4 + i * 0.48
