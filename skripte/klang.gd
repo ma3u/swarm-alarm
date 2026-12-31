@@ -51,6 +51,10 @@ func _ready() -> void:
 	toene["absprung"] = _ton(0.6, func(t: float) -> float: return randf_range(-1, 1) * 0.5 * sin(PI * t / 0.6) * (0.3 + t) + sin(TAU * (90.0 + 260.0 * t) * t) * exp(-t * 6.0))
 	toene["rueckzug"] = _ton(0.45, func(t: float) -> float: return sin(TAU * (260.0 + 1900.0 * t) * t) * 0.5 * exp(-t * 3.0) + randf_range(-1, 1) * 0.4 * t * 2.0 * exp(-t * 2.0))
 	toene["landung"] = _mischen([_ton(0.5, func(t: float) -> float: return sin(TAU * (75.0 - 50.0 * t) * t) * exp(-t * 9.0)), _klackern(0.35, 120.0, 700.0, 0.2)])
+	toene["alarm"] = _melodie([784.0, 988.0, 784.0, 988.0], 0.11)      # Jemand geht an den Schatz
+	toene["gepackt"] = _melodie([392.0, 523.0, 659.0], 0.09)
+	toene["gestohlen"] = _melodie([523.0, 659.0, 784.0, 1047.0], 0.1)
+	toene["zurueck"] = _melodie([1047.0, 784.0, 1047.0], 0.09)
 	toene["start"] = _melodie([392.0, 523.0, 659.0, 784.0], 0.12)
 	toene["gerettet"] = _melodie([523.0, 659.0, 784.0, 1047.0, 784.0, 1047.0], 0.14)
 	toene["schwarm"] = _melodie([392.0, 370.0, 349.0, 262.0], 0.2)

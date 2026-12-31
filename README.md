@@ -2,9 +2,15 @@
 
 [English version](README.en.md)
 
-Ein Partyspiel für die ganze Familie: **Eine Person** trägt die Meta Quest und ist eine riesige Spinne. **Alle anderen** greifen mit dem iPhone als eklige Insekten an. Das große Netz hängt zwischen den Bäumen eines sonnigen Waldes. Darin kleben fünf Leckerbissen. Die Insekten wollen sie auffressen, die Spinne verteidigt sie zwei Minuten lang.
+Ein Partyspiel für die ganze Familie: **Eine Person** trägt die Meta Quest und ist eine riesige Spinne. **Alle anderen** greifen mit dem iPhone als eklige Insekten an. Das große Netz hängt zwischen den Bäumen eines sonnigen Waldes. Darin kleben die fünf Schätze der Spinne: Donut, Honigwabe, Apfel, Käse und Erdbeere. Die Insekten wollen sie stehlen.
 
-Die Spinne fängt Insekten mit ihrem Faden und rollt sie ein. Beißen die Insekten sie, verliert sie Leben. Frisst sie einen Kokon, bekommt sie Leben zurück. Sie verliert, wenn das Futter weg ist oder ihr Leben auf null fällt.
+1. **Losknabbern:** Ein Insekt krabbelt oder fliegt zu einem Schatz und knabbert die Fäden durch. Die Spinne bekommt sofort Alarm.
+2. **Heimtragen:** Der Schatz liegt auf dem Rücken, und das Insekt wird langsamer. Eine leuchtende Spur zeigt den Weg zum eigenen Bau. Bei der Spinne zeigt ein roter Pfeil auf den Dieb.
+3. **Erwischt:** Sticht oder fängt die Spinne den Dieb, schnellt der Schatz zurück ins Netz. Das Insekt schlüpft kurz danach wieder in seinem Bau.
+
+Sind alle fünf Schätze in fünf Minuten gestohlen, gewinnen die Insekten. Schaffen sie es nicht, gewinnt die Spinne.
+
+Insekten können die Spinne auch beißen. Hat sie kein Leben mehr, ist ihr fünf Sekunden schwindelig, und sie kann nichts fangen. Frisst sie einen Kokon, bekommt sie Leben zurück.
 
 | Spinne in der Quest | Ameise am iPhone |
 |---|---|
@@ -55,8 +61,8 @@ Links lenken, rechts die Fähigkeit auslösen. Krabbler klettern auf dem Netz, W
 | Sandlaufkäfer | Gras am Wegrand | Blitzlauf: rasend schnell, aber alles verschwimmt |
 | Walker (selten) | Loch im rechten Stamm | zirpt so laut, dass die Spinne ihre Beute loslässt |
 | Minotauruskäfer | Erdhaufen mit Gang | stürmt mit drei Hörnern los, die Giftklaue prallt ab |
-| Eichelbohrer | Eicheln am Zweig | bohrt mit dem Rüssel, der nächste Biss zählt dreifach |
-| Ameise | Loch im morschen Stamm | ruft zwei Helfer |
+| Eichelbohrer | Eicheln am Zweig | bohrt mit dem Rüssel und löst Schätze dreimal so schnell |
+| Ameise | Loch im morschen Stamm | ruft zwei Helfer und trägt Schätze dann viel schneller |
 | Hundertfüßer | Spalt unter loser Rinde | packt mit Giftklauen zu und lähmt die Giftklaue der Spinne |
 | Wanze | Blätter mit ihren Eiern | Stinkwolke, in der kein Faden klebt |
 | Heuschrecke | Grasbüschel | Mega-Sprung |
@@ -99,7 +105,7 @@ Die Fähigkeiten sind echten Tieren nachempfunden. Das Spiel zeigt dazu kurze Fa
 - **Stinkwanzen** legen ihre Eier in Gruppen unter Blätter ([University of Illinois](https://extension.illinois.edu/insects/brown-marmorated-stink-bug)).
 - **Manche Motten** schlüpfen aus Seidenkokons, die an Ästen oder Stämmen hängen ([Brandywine Conservancy](https://brandywine.org/conservancy/blog/awaiting-emergence)).
 
-Erfunden ist die Mischung: Käfer fressen in echt keine Donuts, und einen Hornstoß gegen Spinnen hat noch niemand gemessen. Heuschrecken bauen keine Nester, bei uns springen sie einfach aus dem Gras. Keine echte Spinne baut ein Riesennetz und springt darin herum. In echt fliegt das Nachtpfauenauge nur nachts und rührt kein Futter an. Auch Donuts fressen Spinnen nicht, sie bewachen sie nur im Spiel.
+Erfunden ist die Mischung: Käfer stehlen in echt keine Donuts, und einen Hornstoß gegen Spinnen hat noch niemand gemessen. Heuschrecken bauen keine Nester, bei uns springen sie einfach aus dem Gras. Keine echte Spinne baut ein Riesennetz und springt darin herum. In echt fliegt das Nachtpfauenauge nur nachts und frisst nichts. Auch Donuts fressen Spinnen nicht, sie bewachen sie nur im Spiel.
 
 ## Selbst verändern
 
@@ -134,7 +140,7 @@ Die Simulator-Version lässt sich mit Godot 4.8 auf Macs mit Apple-Chip nicht ba
 
 ## Geräusche
 
-Die Geräusche und die Musik in `toene/` wurden mit [ElevenLabs](https://elevenlabs.io) erzeugt (Sound Effects v3 und Music v2.5). Danach wurden sie am Mac geschnitten und in der Lautstärke angeglichen.
+Die Geräusche und die Musik in `toene/` wurden mit [ElevenLabs](https://elevenlabs.io) erzeugt (Sound Effects v3 und Music v2.5). Danach wurden sie am Mac geschnitten und in der Lautstärke angeglichen. Alarm, „gepackt“ und „gestohlen“ berechnet das Spiel selbst.
 
 Die Geschichten in `geschichten/` spricht eine künstliche Stimme von ElevenLabs (Modell v4, Stimme „Emmy - Children's Books“), etwas höher gestellt, damit sie wie ein Kind klingt.
 

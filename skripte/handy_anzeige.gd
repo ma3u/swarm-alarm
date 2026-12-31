@@ -6,7 +6,10 @@ var fett: Font = load("res://schrift/oxanium-latin-800-normal.woff2")
 var normal: Font = load("res://schrift/oxanium-latin-500-normal.woff2")
 var art := "ameise"
 var farbe := Color.WHITE
-var leben := Regeln.FUTTER_LEBEN
+var reste := Regeln.volles_futter()
+var gestohlen := 0
+var ladung := -1                  # Dieser Schatz liegt auf dem eigenen Rücken
+var lose := -1.0                  # 0..1: So weit ist der Schatz schon losgeknabbert
 var spinnen_art := "baboon"
 var spinnen_leben := Regeln.SPINNE_LEBEN
 var zeit := 0.0
@@ -19,8 +22,9 @@ var knopf_an := false
 var gross_text := ""
 var klein_text := ""
 var wissen := ""
-var futter_sichtbar := true
-var futter_seite := 1.0
+var ziel_ort := Vector2.INF       # Dort ist das Ziel im Bild
+var ziel_da := true               # false: außerhalb, dann zeigt ein Pfeil am Rand
+var ziel_text := ""
 var zappeln := -1.0                # 0..1, wenn gefangen
 var blitz := 0.0
 var blitz_farbe := Color.RED
@@ -52,13 +56,20 @@ func _draw() -> void:
 	var m := size.x / 2
 	if blitz > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(blitz_farbe, blitz * 0.4))
-	# Futter-Balken und Zeit
-	var br := 420.0
-	var teil := clampf(leben / Regeln.FUTTER_LEBEN, 0, 1)
-	draw_style_box(_kasten(NACHT, 13), Rect2(m - br / 2 - 6, 22, br + 12, 38))
-	if teil > 0.02:
-		draw_style_box(_kasten(Color("ff2140").lerp(GELB, teil), 9), Rect2(m - br / 2, 28, br * teil, 26))
-	_text(fett, Sprache.t("FUTTER %d", "FOOD %d") % ceili(leben), Vector2(m, 41), 22, Color.WHITE)
+	# Die fünf Schätze: farbig = noch im Netz, blinkt = unterwegs, Haken = gestohlen
+	draw_style_box(_kasten(NACHT, 19), Rect2(m - 212, 18, 424, 42))
+	_text(fett, Sprache.t("GESTOHLEN %d", "STOLEN %d") % gestohlen, Vector2(m - 106, 39), 22, Color.WHITE)
+	for i in Regeln.FUTTER.size():
+		var p := Vector2(m + 32 + i * 38, 39)
+		var c: Color = Spielfeld.FUTTER_FARBEN[i]
+		if reste[i] < 0.0:
+			draw_circle(p, 14, GELB)
+			draw_polyline(PackedVector2Array([p + Vector2(-7, 0), p + Vector2(-2, 6), p + Vector2(8, -6)]), NACHT, 4.0, true)
+		elif reste[i] == 0.0:
+			draw_circle(p, 11 + 4 * absf(sin(Time.get_ticks_msec() * 0.008)), c)
+			draw_arc(p, 16, 0, TAU, 24, Color.WHITE, 2.0, true)
+		else:
+			draw_circle(p, 12, c)
 	# Leben der Spinne darunter
 	var sp := clampf(spinnen_leben / Regeln.SPINNE_LEBEN, 0, 1)
 	draw_style_box(_kasten(NACHT, 11), Rect2(m - 156, 64, 312, 28))
@@ -74,6 +85,11 @@ func _draw() -> void:
 		if zappeln > 0.03:
 			draw_style_box(_kasten(GELB, 12), Rect2(m - 215, size.y * 0.36 + 117, 430 * minf(zappeln, 1.0), 24))
 		return
+	_ziel_malen()
+	if lose >= 0.0:                          # So weit ist der Schatz schon los
+		draw_style_box(_kasten(NACHT, 14), Rect2(m - 160, size.y * 0.33 + 44, 320, 28))
+		if lose > 0.04:
+			draw_style_box(_kasten(GELB, 10), Rect2(m - 155, size.y * 0.33 + 49, 310 * lose, 18))
 	if gross_text != "":
 		_text(fett, gross_text, Vector2(m, size.y * 0.33), 66, Color.WHITE)
 	if klein_text != "":
@@ -82,13 +98,6 @@ func _draw() -> void:
 		var h := normal.get_multiline_string_size(wissen, HORIZONTAL_ALIGNMENT_CENTER, 560, 24).y
 		draw_style_box(_kasten(Color(NACHT, 0.85), 16), Rect2(m - 300, size.y - 40 - h - 24, 600, h + 24))
 		draw_multiline_string(normal, Vector2(m - 280, size.y - 40 - h - 12 + normal.get_ascent(24)), wissen, HORIZONTAL_ALIGNMENT_CENTER, 560, 24, -1, GELB)
-	# Pfeil zum Futter, wenn es nicht im Bild ist
-	if not futter_sichtbar:
-		var x := size.x - 70.0 if futter_seite > 0 else 70.0
-		var y := size.y * 0.42
-		var s := futter_seite
-		draw_colored_polygon(PackedVector2Array([Vector2(x + 26 * s, y), Vector2(x - 14 * s, y - 30), Vector2(x - 14 * s, y + 30)]), GELB)
-		_text(fett, Sprache.t("FUTTER", "FOOD"), Vector2(x, y + 52), 20, GELB)
 	# Stick
 	var sm := stick_mitte if stick_an else stick_ruhe()
 	draw_circle(sm, 92, Color(1, 1, 1, 0.1))
@@ -109,13 +118,41 @@ func _kasten(c: Color, r: int) -> StyleBoxFlat:
 	s.set_corner_radius_all(r)
 	return s
 
-## Sagt der Anzeige, wo der nächste Leckerbissen im Bild liegt.
-func futter_suchen(kamera: Camera3D, von: Vector3, reste: PackedFloat32Array) -> void:
-	var f := Regeln.naechstes_futter(von, reste)
-	if f < 0:
-		futter_sichtbar = true
+## Wohin jetzt? Mit Beute zum eigenen Bau, sonst zum nächsten Schatz.
+func ziel_suchen(kamera: Camera3D, von: Vector3) -> void:
+	ziel_ort = Vector2.INF
+	if phase != Verteidiger.SPIEL or zappeln >= 0.0 or lose >= 0.0:
 		return
-	var ort := Regeln.futter_ort(f)
+	var ort := Regeln.bau_ort(art)
+	ziel_text = Sprache.t("DEIN BAU", "YOUR NEST")
+	if ladung < 0:
+		var f := Regeln.naechstes_futter(von, reste)
+		if f < 0:
+			return
+		ort = Regeln.futter_ort(f)
+		ziel_text = Sprache.w(Regeln.SCHATZ[f]).to_upper()
 	var hinten := kamera.is_position_behind(ort)
-	futter_sichtbar = not hinten and Rect2(Vector2.ZERO, size).grow(-20).has_point(kamera.unproject_position(ort))
-	futter_seite = 1.0 if kamera.to_local(ort).x > 0 else -1.0
+	var p := kamera.unproject_position(ort) - size / 2
+	if hinten:                               # Liegt es hinter einem, zeigt der Pfeil zur richtigen Seite
+		p = Vector2(-p.x, absf(p.y) + 1.0) * 1000.0
+	var platz := Vector2(size.x / 2 - 300, size.y / 2 - (170 if p.y < 0.0 else 75))      # Oben ist die Anzeige, unten sind die Knöpfe
+	ziel_da = not hinten and absf(p.x) < size.x / 2 - 40 and p.y > 215 - size.y / 2 and p.y < size.y / 2 - 40
+	if not ziel_da:
+		p *= minf(platz.x / maxf(absf(p.x), 0.01), platz.y / maxf(absf(p.y), 0.01))
+	ziel_ort = p + size / 2
+
+func _ziel_malen() -> void:
+	if ziel_ort == Vector2.INF:
+		return
+	var c := Color("ffd23c") if ladung >= 0 else GELB
+	var huepf := 6.0 * sin(Time.get_ticks_msec() * 0.008)
+	if ziel_da:
+		var p := ziel_ort + Vector2(0, -58 + huepf)
+		draw_colored_polygon(PackedVector2Array([p + Vector2(0, 22), p + Vector2(-20, -8), p + Vector2(20, -8)]), c)
+		_text(fett, ziel_text, p + Vector2(0, -26), 22, c)
+	else:
+		var r := (ziel_ort - size / 2).normalized()
+		var q := r.orthogonal()
+		var p := ziel_ort + r * huepf
+		draw_colored_polygon(PackedVector2Array([p + r * 38, p - r * 16 + q * 34, p - r * 16 - q * 34]), c)
+		_text(fett, ziel_text, ziel_ort - r * 52 * Vector2(1.6, 1.0), 24, c)

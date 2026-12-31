@@ -10,8 +10,28 @@ static func zeigen(was: String, d: Dictionary, feld: Spielfeld, klang: Klang) ->
 			feld.funken(ort, Color("a8e02a"), 22)
 			klang.spiele("zack", ort)
 		"biss":
-			feld.funken(ort, Spielfeld.FUTTER_FARBEN[d["futter"]], 40 if d["weg"] else 16)
-			klang.spiele("biss", ort)
+			feld.funken(ort, Spielfeld.FUTTER_FARBEN[d["futter"]], 7)
+			klang.spiele("biss", ort, -5.0)
+		"alarm":                                  # Das Netz zittert
+			feld.welle(ort, Color("ff4d3a"), 0.75)
+			klang.spiele("alarm", ort)
+		"gepackt":
+			feld.funken(ort, Spielfeld.FUTTER_FARBEN[d["futter"]], 40)
+			feld.welle(ort, Color("ff4d3a"), 1.2)
+			klang.spiele("gepackt", ort)
+		"gestohlen":
+			for i in 6:
+				feld.funken(ort + Vector3(cos(TAU * i / 6.0), 0.0, sin(TAU * i / 6.0)) * 0.3, Color.from_hsv(i / 6.0, 0.7, 1.0), 10)
+			feld.welle(ort, Color("ffd23c"), 1.6)
+			klang.spiele("gestohlen", ort, 4.0)
+			klang.spiele("gestohlen")
+		"zurueck":
+			feld.funken(ort, Color("fff7c2"), 24)
+			feld.welle(ort, Color("dfe8d0"), 0.8)
+			klang.spiele("zurueck", ort)
+		"benommen":
+			feld.welle(ort, Color("ffd23c"), 1.4)
+			klang.spiele("horn", ort)
 		"schuss":
 			klang.spiele("schuss", ort)
 		"klebt":

@@ -20,6 +20,8 @@ var nr := -1
 var zustand := Verteidiger.FLIEGT
 var phase := 0
 var klebnetz := 0.0
+var ladung := -1                  # Dieser Schatz liegt auf dem eigenen Rücken
+var _knabber_uhr := 0.0
 var liste := {}
 var modelle := {}                  # nr -> InsektModell der anderen
 var mein_modell: InsektModell
@@ -389,6 +391,9 @@ func _getrennt() -> void:
 	var war := modus
 	modus = MENUE
 	nr = -1
+	ladung = -1
+	feld.traeger_setzen({})
+	heimweg_zeigen(feld, b, false)
 	_schub = 0.0
 	_tempo_bild.visible = false
 	_menue.visible = true
@@ -409,20 +414,25 @@ func _welt(w: PackedFloat32Array) -> void:
 	phase = int(w[0])
 	anzeige.phase = phase
 	anzeige.zeit = w[1]
-	anzeige.leben = w[2]
+	anzeige.gestohlen = int(w[2])
 	anzeige.spinnen_leben = w[18]
 	reste = w.slice(6, 11)
+	anzeige.reste = reste
 	feld.futter_zeigen(reste)
 	klebnetz = w[3]
 	_kralle.get_node("Vergiftet").visible = w[4] > 0.0
 	_kralle.get_node("Scharf").visible = w[4] <= 0.0
 	_welt_alt = w
 	var kokon := zustand == Verteidiger.GEFANGEN
+	var traeger := {}
 	var i := KOPF_LAENGE
-	while i + 7 < w.size():
+	while i + 8 < w.size():
 		var n := int(w[i])
+		if w[i + 8] >= 0.0:
+			traeger[int(w[i + 8])] = mein_modell if n == nr else modelle.get(n)
 		if n == nr:
 			_kann_pause = maxf(w[i + 7], _kann_pause - 0.04)
+			ladung = int(w[i + 8])
 		elif modelle.has(n):
 			var m: InsektModell = modelle[n]
 			var z := int(w[i + 6])
@@ -432,7 +442,8 @@ func _welt(w: PackedFloat32Array) -> void:
 			m.visible = z != Verteidiger.TOT
 			m.scale = Vector3.ONE * (0.35 if z == Verteidiger.GEFANGEN else (0.6 if m.get_meta("helfer") else 1.0))
 			m.setze(Vector3(w[i + 1], w[i + 2], w[i + 3]), w[i + 4], w[i + 5])
-		i += 8
+		i += 9
+	feld.traeger_setzen(traeger)
 	_druese.get_node("Kokon").visible = kokon
 
 static func lage_aus(w: PackedFloat32Array, i: int) -> Transform3D:
@@ -505,13 +516,36 @@ func _ereignis(was: String, d: Dictionary) -> void:
 			b.stossen(d["v"])
 			Input.vibrate_handheld(50)
 		"gebissen":
-			_melde((Sprache.t("ZUGEBISSEN! −%d", "GOTCHA! −%d") if d.has("spinne") else Sprache.t("MAMPF! −%d", "MUNCH! −%d")) % int(d["schaden"]), "", 0.8)
+			_melde((Sprache.t("ZUGEBISSEN! −%d", "GOTCHA! −%d")) % int(d["schaden"]), "", 0.8)
 			Input.vibrate_handheld(60)
+		"knabbern":
+			_knabber_uhr = 0.8
+			anzeige.lose = 1.0 - float(d["rest"])
+			_melde(Sprache.t("KNABBER, KNABBER!", "NIBBLE, NIBBLE!"), "", 0.6)
+			Input.vibrate_handheld(30)
+		"ladung":
+			ladung = d["futter"]
+			b.haelt = false
+			b.yaw = d["yaw"]
+			_knabber_uhr = 0.0
+			_melde(Sprache.t("GEPACKT!", "GOT IT!"), Sprache.t("Trag %s in deinen Bau! Folge der leuchtenden Spur.", "Carry %s to your nest! Follow the glowing trail.") % Regeln.schatz_wen(ladung), 2.6)
+			Input.vibrate_handheld(150)
+		"gestohlen":
+			Effekte.zeigen(was, d, feld, klang)
+			if d["nr"] == nr:
+				ladung = -1
+				Input.vibrate_handheld(250)
+			_melde(Sprache.t("GESTOHLEN! %d von %d", "STOLEN! %d of %d") % [d["zahl"], Regeln.FUTTER.size()], Sprache.t("Super! Hol den nächsten Schatz!", "Great! Go and get the next treasure!") if d["nr"] == nr else Sprache.t("Dein Schwarm hat %s!", "Your swarm has got %s!") % Regeln.schatz_wen(d["futter"]), 2.2)
+		"zurueck":
+			Effekte.zeigen(was, d, feld, klang)
+			if d["nr"] == nr:
+				ladung = -1
 		"ende":
 			anzeige.wissen = Regeln.wissen(_art)
-			_ende_text = Sprache.t("DIE SPINNE GEWINNT!", "THE SPIDER WINS!") if d["gerettet"] else (Sprache.t("SPINNE BESIEGT!", "SPIDER DEFEATED!") if d["spinne_tot"] else Sprache.t("IHR SEID SATT!", "YOU ATE IT ALL!"))
+			ladung = -1
+			_ende_text = Sprache.t("DIE SPINNE GEWINNT!", "THE SPIDER WINS!") if d["gerettet"] else Sprache.t("IHR HABT GEWONNEN!", "YOU WIN!")
 			anzeige.gross_text = _ende_text
-			anzeige.klein_text = Sprache.t("Größter Vielfraß: %s", "Biggest eater: %s") % Sprache.figur(d["bester"]) if d["bester"] != "" else ""
+			anzeige.klein_text = Sprache.t("%d von %d Schätzen gestohlen", "%d of %d treasures stolen") % [d["gestohlen"], Regeln.FUTTER.size()] + (Sprache.t(". Meisterdieb: %s", ". Master thief: %s") % Sprache.figur(d["bester"]) if d["bester"] != "" else "")
 			Effekte.zeigen(was, d, feld, klang)
 		"tanz":
 			spinne.tanzen()
@@ -541,6 +575,8 @@ func _erscheinen(d: Dictionary) -> void:
 	b.yaw = d["yaw"]
 	b.impuls = Vector3.ZERO
 	b.steigen = 0.0
+	b.haelt = false
+	ladung = -1
 	mein_modell.visible = true
 	mein_modell.setze(b.pos, b.yaw, 0.0, true)
 	mein_modell.schluepfen()
@@ -615,8 +651,12 @@ static func kamera_folgen(k: Camera3D, t: Bewegung, dt: float, spinne_: Vector3)
 	else:
 		var aussen := Vector3(t.pos.x, 0, t.pos.z)
 		aussen /= maxf(aussen.length(), 0.9)
-		ziel = t.pos + aussen * 0.62 + Vector3(0, 0.78, 0)
-		blick = t.pos - aussen * 0.45
+		if t.heim != Vector3.INF:                 # Mit Beute schaut man zum Bau, nicht zur Mitte
+			var hin := Vector3(t.heim.x - t.pos.x, 0, t.heim.z - t.pos.z)
+			aussen = -hin / maxf(hin.length(), 0.6)
+		var beladen := t.heim != Vector3.INF
+		ziel = t.pos + aussen * 0.62 + Vector3(0, 1.0 if beladen else 0.78, 0)
+		blick = t.pos - aussen * (0.03 if beladen else 0.45)
 	var ab := ziel - spinne_                       # Nicht durch die Spinne hindurchfilmen
 	if not t.fliegt():
 		ab.y = 0.0
@@ -714,7 +754,8 @@ func _spiel_schritt(dt: float) -> void:
 		anzeige.stick = _tasten
 	match zustand:
 		Verteidiger.FLIEGT:
-			b.schritt(dt, lenk, Regeln.KLEBNETZ_FAKTOR if klebnetz > 0.0 else 1.0, Regeln.STURZFLUG_FAKTOR if _schub > 0.0 else 1.0)
+			b.haelt = phase == Verteidiger.SPIEL and ladung < 0 and Regeln.am_schatz(b.pos, reste) >= 0
+			b.schritt(dt, lenk, Regeln.KLEBNETZ_FAKTOR if klebnetz > 0.0 else 1.0, (Regeln.STURZFLUG_FAKTOR if _schub > 0.0 else 1.0) * _trage_tempo())
 			if _zug_uhr > 0.0:
 				b.pos += _zug * dt
 			mein_modell.scale = Vector3.ONE
@@ -731,14 +772,35 @@ func _spiel_schritt(dt: float) -> void:
 			_tot_uhr -= dt
 			if phase == Verteidiger.SPIEL:
 				anzeige.gross_text = _tot_text
-				anzeige.klein_text = Sprache.t("Neuer Angriff in %d", "Next attack in %d") % maxi(1, ceili(_tot_uhr))
+				anzeige.klein_text = Sprache.t("In %d wieder in deinem Bau", "Back in your nest in %d") % maxi(1, ceili(_tot_uhr))
 				_meldung_uhr = 0.05
 	kamera_folgen(kamera, b, dt, _spinnen_kopf.origin)
-	anzeige.futter_suchen(kamera, b.pos, reste)
+	_knabber_uhr = maxf(0.0, _knabber_uhr - dt)
+	if _knabber_uhr <= 0.0:
+		anzeige.lose = -1.0
+	anzeige.ladung = ladung
+	anzeige.ziel_suchen(kamera, b.pos)
+	heimweg_zeigen(feld, b, ladung >= 0 and zustand == Verteidiger.FLIEGT and phase == Verteidiger.SPIEL)
 	if _meldung_uhr <= 0.0:
 		anzeige.gross_text = _ende_text
 		if _ende_text == "":
-			anzeige.klein_text = Sprache.t("Übt schon mal! Die Spinne wacht gleich auf.", "Practise a little! The spider is about to wake up.") if phase == Verteidiger.WARTEN else (_langsam_text() if klebnetz > 0.0 else "")
+			anzeige.klein_text = Sprache.t("Übt schon mal! Gleich stehlt ihr der Spinne ihre fünf Schätze.", "Practise a little! Soon you will steal the spider's five treasures.") if phase == Verteidiger.WARTEN else (_langsam_text() if klebnetz > 0.0 else "")
+
+## Mit Beute: Eine leuchtende Spur führt zum Bau, und dort laufen Ringe zusammen.
+static func heimweg_zeigen(f: Spielfeld, t: Bewegung, an: bool) -> void:
+	var heim := Regeln.bau_ort(t.art)
+	t.heim = heim if an else Vector3.INF
+	var hoch := Vector3.ZERO if t.fliegt() else Vector3(0, 0.05, 0)
+	var weg := (heim - t.pos).normalized() * 0.2
+	f.spur("heim", an, t.pos + weg + hoch, heim + hoch)
+	f.bau_zeigen(an, heim + hoch)
+
+func _trage_tempo() -> float:
+	if ladung < 0:
+		return 1.0
+	var meine: int = liste[nr][2] if liste.has(nr) else -1
+	var hilfe := _art == "ameise" and liste.values().any(func(d: Array) -> bool: return d[3] and d[2] == meine)
+	return Regeln.TRAGE_HILFE if hilfe else Regeln.TRAGE_TEMPO
 
 func _langsam_text() -> String:
 	return Sprache.t("WAS FÜR EIN TANZ!", "WHAT A DANCE!") if _spinnen_art == "pfau" else Sprache.t("DU KLEBST FEST", "YOU ARE STUCK")
@@ -747,7 +809,7 @@ func _langsam_text() -> String:
 func _auto() -> Vector2:
 	if zustand == Verteidiger.GEFANGEN and randf() < 6.0 * get_process_delta_time():   # Etwa 6 Mal tippen pro Sekunde
 		_zappeln()
-	var ziel := Regeln.futter_ort(maxi(0, Regeln.naechstes_futter(b.pos, reste)))
+	var ziel := Regeln.bau_ort(_art) if ladung >= 0 else Regeln.futter_ort(maxi(0, Regeln.naechstes_futter(b.pos, reste)))
 	if b.pos.distance_to(ziel) < 2.5 and randf() < get_process_delta_time():
 		_kann()
 	return b.lenk_zu(ziel)

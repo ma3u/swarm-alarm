@@ -62,6 +62,10 @@ var _funken_mesh := Formen.kugel(0.014, 10)
 var _klebnetz_mesh: ArrayMesh
 var _linien := {}
 var _wolken := []          # [Ort, Restzeit]
+var _traeger := {}         # Schatz -> InsektModell, das ihn auf dem Rücken trägt
+var _ruhe_lage := []       # So liegt jeder Schatz im Netz
+var _spuren := {}          # Leuchtende Duftspuren
+var _bau_licht: Node3D
 
 func _ready() -> void:
 	# Ein sonniger Sommertag: blauer Himmel, warmes Licht, heller Dunst zwischen den Bäumen
@@ -237,6 +241,7 @@ func _futter_bauen() -> void:
 		add_child(n)
 		Bau.zeigen(n, b.fertig(), stoffe)
 		_happen.append(n)
+		_ruhe_lage.append(n.basis)
 		# Fäden, mit denen das Futter im Netz klebt. Sie bleiben, auch wenn es weg ist.
 		var f := Bau.new(60 + i)
 		for j in 9:
@@ -244,6 +249,10 @@ func _futter_bauen() -> void:
 			f.stab("faden", _kreis(a, 0.1) + Vector3(0, 0.08, 0), _kreis(a + 0.25, 0.34) + Vector3(0, -0.03, 0), 0.004, 0.003, 3)
 			f.stab("faden", _kreis(a, 0.2) + Vector3(0, -0.02, 0), _kreis(a + TAU / 9.0, 0.2) + Vector3(0, -0.02, 0), 0.003, 0.003, 3)
 		Bau.zeigen(self, f.fertig(), stoffe, Regeln.futter_ort(i))
+
+## Wer trägt welchen Schatz? Schatz -> InsektModell
+func traeger_setzen(t: Dictionary) -> void:
+	_traeger = t
 
 func futter_zeigen(reste: PackedFloat32Array) -> void:
 	for i in _happen.size():
@@ -253,12 +262,16 @@ func futter_zeigen(reste: PackedFloat32Array) -> void:
 
 func _process(dt: float) -> void:
 	_uhr += dt
-	var voll := Regeln.FUTTER_LEBEN / Regeln.FUTTER.size()
 	for i in _happen.size():
 		_zucken[i] = maxf(0.0, _zucken[i] - dt * 3.0)
-		var teil := clampf(_reste[i] / voll, 0, 1)
-		_happen[i].visible = teil > 0.0
-		_happen[i].scale = _happen[i].scale.lerp(Vector3.ONE * (0.45 + 0.6 * teil), 1.0 - exp(-10.0 * dt))
+		var dieb: Variant = _traeger.get(i)
+		if is_instance_valid(dieb):               # Auf dem Rücken nach Hause
+			var m: InsektModell = dieb
+			_happen[i].visible = m.visible
+			_happen[i].transform = Transform3D(m.global_basis.orthonormalized().scaled_local(Vector3.ONE * 0.68), m.to_global(Vector3(0, m.ruecken() + 0.08, 0.04)))
+			continue
+		_happen[i].visible = _reste[i] > 0.0
+		_happen[i].basis = _ruhe_lage[i].scaled_local(Vector3.ONE * 1.05)
 		_happen[i].position = Regeln.futter_ort(i) + Vector3(sin(_zucken[i] * 40.0), absf(sin(_uhr * 1.5 + i)) * 0.3, cos(_zucken[i] * 33.0)) * 0.03 * Vector3(_zucken[i], 0.3, _zucken[i])
 	for w in _wolken:
 		w[1] -= dt
@@ -274,6 +287,51 @@ func linie(name_: String, an: bool, a: Vector3, b: Vector3, dick: float) -> void
 	m.visible = an and a.distance_to(b) > 0.02
 	if m.visible:
 		m.transform = Formen.stab_lage(a, b) * Transform3D(Basis.from_scale(Vector3(dick / a.distance_to(b), 1, dick)), Vector3.ZERO)
+
+## Duftspur aus leuchtenden Punkten, die zum Ziel wandern.
+func spur(name_: String, an: bool, a := Vector3.ZERO, b := Vector3.ZERO, farbe := Color("ffc400")) -> void:
+	if not _spuren.has(name_):
+		if not an:
+			return
+		var neu := MultiMeshInstance3D.new()
+		neu.multimesh = MultiMesh.new()
+		neu.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		neu.multimesh.mesh = Formen.kugel(0.045, 10)
+		neu.multimesh.instance_count = 24
+		neu.material_override = Formen.stoff(farbe, 0.0, true)
+		neu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		neu.custom_aabb = AABB(Vector3.ONE * -12.0, Vector3.ONE * 24.0)
+		add_child(neu)
+		_spuren[name_] = neu
+	var s: MultiMeshInstance3D = _spuren[name_]
+	s.visible = an
+	if not an:
+		return
+	var weg := b - a
+	var n := clampi(int(weg.length() / 0.22), 1, 24)
+	s.multimesh.visible_instance_count = n
+	for i in n:
+		var q := fmod((i + fmod(_uhr * 2.2, 1.0)) / n, 1.0)
+		var gross := (0.6 + 0.5 * q) * smoothstep(0.0, 0.12, q)
+		s.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * gross), a + weg * q))
+
+## Leuchtende Ringe zeigen, wo der eigene Bau ist.
+func bau_zeigen(an: bool, ort := Vector3.ZERO, farbe := Color("ffd23c")) -> void:
+	if _bau_licht == null:
+		if not an:
+			return
+		_bau_licht = Node3D.new()
+		add_child(_bau_licht)
+		for i in 3:
+			Formen.teil(_bau_licht, Formen.ring(0.93, 1.0), Formen.stoff(Color(farbe, 0.9), 0.0, true))
+	_bau_licht.visible = an
+	_bau_licht.position = ort
+	if an:
+		for i in 3:
+			var q := fmod(_uhr * 0.7 + i / 3.0, 1.0)
+			var r := _bau_licht.get_child(i) as MeshInstance3D
+			r.scale = Vector3.ONE * lerpf(0.75, 0.18, q)         # Die Ringe laufen auf den Bau zu
+			(r.material_override as StandardMaterial3D).albedo_color.a = sin(PI * q)
 
 func in_wolke(p: Vector3) -> bool:
 	return _wolken.any(func(w: Array) -> bool: return p.distance_to(w[0]) < Regeln.WOLKE_RADIUS)

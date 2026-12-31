@@ -3,10 +3,16 @@ class_name Regeln
 ## Längen in Metern, Zeiten in Sekunden, Tempo in Metern pro Sekunde.
 
 # --- Runde ---
-const RUNDEN_DAUER := 120.0
-const FUTTER_LEBEN := 100.0       # Alle Leckerbissen zusammen.
+## Die Insekten stehlen die Schätze aus dem Netz und tragen sie auf dem Rücken in ihren Bau.
+## Sind alle fünf weg, hat die Spinne verloren. Ist vorher die Zeit um, hat sie gewonnen.
+const RUNDEN_DAUER := 300.0
+const SCHATZ_FEST := 20.0         # So fest klebt ein Schatz im Netz. Jeder Knabberbiss löst ihn um "biss".
+const KNABBER_TAKT := 0.45        # So schnell folgen die Knabberbisse aufeinander.
+const TRAGE_TEMPO := 0.5          # Mit einem Schatz auf dem Rücken ist man nur halb so schnell.
+const TRAGE_HILFE := 0.9          # Ameisen mit Helfern sind auch beladen fast so schnell wie sonst.
+const HEIM_NAH := 0.65            # So nah muss man an den Bau heran.
 const SCHWARM_GROESSE := 4        # So viele Insekten sind es mindestens, der Rest sind Computer-Insekten.
-const NEUSTART_ZEIT := 3.0        # Pause, nachdem ein Insekt erlegt wurde.
+const NEUSTART_ZEIT := 3.0        # So lange dauert es, bis ein erwischtes Insekt wieder aus seinem Bau kommt.
 
 # --- Insekten ---
 ## Texte stehen immer doppelt da: erst Deutsch, dann Englisch.
@@ -29,12 +35,12 @@ const ARTEN := {
 	"eichelbohrer": {
 		"titel": ["Eichelbohrer", "Acorn Weevil"], "fliegt": false, "tempo": 1.7, "biss": 5.0,
 		"kann": ["Bohren", "Drill"], "kann_dauer": 5.0, "kann_pause": 9.0,
-		"info": ["Bohrt mit dem langen Rüssel. Der nächste Biss zählt dreifach.", "Drills with its long snout. The next bite counts three times."],
+		"info": ["Bohrt mit dem langen Rüssel. So löst er Schätze dreimal so schnell.", "Drills with its long snout and frees treasures three times as fast."],
 	},
 	"ameise": {
 		"titel": ["Ameise", "Ant"], "fliegt": false, "tempo": 2.4, "biss": 4.0,
 		"kann": ["Verstärkung", "Call Friends"], "kann_dauer": 0.5, "kann_pause": 9.0,
-		"info": ["Flink. Ruft zwei Helfer, die mit angreifen.", "Quick. Calls two helpers to join the attack."],
+		"info": ["Flink. Ruft zwei Helfer, dann trägt sie Schätze viel schneller.", "Quick. Calls two helpers and carries treasures much faster."],
 	},
 	"hundertfuesser": {
 		"titel": ["Hundertfüßer", "Centipede"], "fliegt": false, "tempo": 2.2, "biss": 7.0,
@@ -44,7 +50,7 @@ const ARTEN := {
 	"wanze": {
 		"titel": ["Wanze", "Stink Bug"], "fliegt": false, "tempo": 1.6, "biss": 10.0,
 		"kann": ["Stinkwolke", "Stink Cloud"], "kann_dauer": 4.0, "kann_pause": 10.0,
-		"info": ["Langsam, frisst viel. Die Wolke schützt vor Fangfäden.", "Slow, but a big eater. The cloud keeps threads away."],
+		"info": ["Langsam, löst Schätze aber schnell. Die Wolke hält Fäden ab.", "Slow, but frees treasures fast. Its cloud keeps threads away."],
 	},
 	"heuschrecke": {
 		"titel": ["Heuschrecke", "Grasshopper"], "fliegt": false, "tempo": 1.7, "biss": 6.0,
@@ -54,7 +60,7 @@ const ARTEN := {
 	"wespe": {
 		"titel": ["Wespe", "Wasp"], "fliegt": true, "tempo": 2.8, "biss": 5.0,
 		"kann": ["Sturzflug", "Dive"], "kann_dauer": 0.8, "kann_pause": 4.0,
-		"info": ["Fliegt. Schießt im Sturzflug aufs Futter.", "Flies. Dives straight at the food."],
+		"info": ["Fliegt. Schießt im Sturzflug zum Schatz und zurück.", "Flies. Dives to the treasure and back."],
 	},
 	"motte": {
 		"titel": ["Motte", "Moth"], "fliegt": true, "tempo": 2.3, "biss": 6.0,
@@ -64,7 +70,7 @@ const ARTEN := {
 }
 const REIHENFOLGE := ["sandlaeufer", "walker", "minotaurus", "eichelbohrer", "ameise", "hundertfuesser", "wanze", "heuschrecke", "wespe", "motte"]
 const SCHNELL := ["wespe", "sandlaeufer"]      # Ihre Fähigkeit ist ein Tempo-Schub.
-const BOHR_FAKTOR := 3.0          # So viel mehr zählt der Biss nach dem Bohren.
+const BOHR_FAKTOR := 3.0          # So viel mehr zählt jeder Biss beim Bohren.
 const HORN_SCHUB := 6.0           # Tempo nach vorn beim Hornstoß.
 const HORN_TAUB := 1.0            # So lange ist die Klaue taub, wenn sie auf die Hörner trifft.
 const STURZFLUG_FAKTOR := 2.3
@@ -117,10 +123,11 @@ static func spinne(art: String, was: String) -> float:
 
 # --- Verteidiger ---
 const SPINNE_LEBEN := 100.0
+const SPINNE_BENOMMEN := 5.0      # Bei null Leben ist die Spinne so lange benommen: kein Faden, keine Klaue.
 const FRESSEN_HEILT := 25.0      # So viel Leben bringt ein gefressenes Insekt.
 const FRESSEN_NAH := 0.34        # So nah muss der Kokon an den Mund.
 const GIFT_SCHADEN := 6.0
-const JAGT_SPINNE := 0.3         # Anteil der Computer-Insekten, die lieber die Spinne beißen.
+const JAGT_SPINNE := 0.3         # Anteil der Computer-Insekten, die lieber die Spinne ablenken und beißen.
 const KRALLE_TEMPO := 1.1       # So schnell muss man schlagen.
 const KRALLE_RADIUS := 0.24
 const LAUF_TEMPO := 1.8          # So schnell klettert die Spinne im Netz: links, rechts, hoch und runter.
@@ -153,8 +160,10 @@ const OBEN := Vector3(0, 0, -1)   # Wo im Wald oben ist.
 const WALD := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))      # Aufrecht, Blick durch das Netz in den Wald
 const FLUG := Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0))    # Aufrecht, Blick aus dem Wald auf das Netz
 const FUTTER_RADIUS := 0.17
-## Die Leckerbissen im Netz: Name und Richtung in Grad (0 = geradeaus, minus = links).
+## Die Schätze der Spinne im Netz: Name und Richtung in Grad (0 = geradeaus, minus = links).
 const FUTTER := [["Donut", -72.0], ["Honigwabe", -144.0], ["Apfel", 0.0], ["Käse", 72.0], ["Erdbeere", 144.0]]
+const SCHATZ := [["Donut", "Doughnut"], ["Honigwabe", "Honeycomb"], ["Apfel", "Apple"], ["Käse", "Cheese"], ["Erdbeere", "Strawberry"]]
+const SCHATZ_WEN := ["den Donut", "die Honigwabe", "den Apfel", "den Käse", "die Erdbeere"]
 const FUTTER_ABSTAND := 1.3
 const FELD_RADIUS := 4.2
 const FELD_TIEFE := 5.5           # So weit reicht der Wald vor dem Netz für Wespe und Motte.
@@ -179,7 +188,25 @@ static func futter_ort(i: int) -> Vector3:
 	var a := deg_to_rad(FUTTER[i][1])
 	return Vector3(sin(a) * FUTTER_ABSTAND, BODEN + 0.03, -cos(a) * FUTTER_ABSTAND)
 
-## Nummer des nächsten Leckerbissens, von dem noch etwas übrig ist. -1, wenn alles weg ist.
+## "den Donut" oder "the doughnut"
+static func schatz_wen(i: int) -> String:
+	return Sprache.t(SCHATZ_WEN[i], "the " + SCHATZ[i][1].to_lower())
+
+## Dorthin muss ein Insekt seinen Schatz bringen.
+static func bau_ort(art: String) -> Vector3:
+	return NESTER[art]
+
+## Bei Fliegern zählt auch, wie tief der Bau im Wald liegt.
+static func am_bau(art: String, p: Vector3) -> bool:
+	var d := p - bau_ort(art)
+	return d.length() < HEIM_NAH + 0.2 if ARTEN[art]["fliegt"] else Vector2(d.x, d.z).length() < HEIM_NAH
+
+## Nah genug zum Knabbern? Dann die Nummer des Schatzes, sonst -1.
+static func am_schatz(p: Vector3, reste: PackedFloat32Array) -> int:
+	var f := naechstes_futter(p, reste)
+	return f if f >= 0 and p.distance_to(futter_ort(f)) < FUTTER_RADIUS + 0.13 else -1
+
+## Nummer des nächsten Schatzes, der noch im Netz klebt. -1, wenn keiner mehr da ist.
 static func naechstes_futter(p: Vector3, reste: PackedFloat32Array) -> int:
 	var best := -1
 	for i in FUTTER.size():
@@ -190,7 +217,7 @@ static func naechstes_futter(p: Vector3, reste: PackedFloat32Array) -> int:
 static func volles_futter() -> PackedFloat32Array:
 	var f := PackedFloat32Array()
 	f.resize(FUTTER.size())
-	f.fill(FUTTER_LEBEN / FUTTER.size())
+	f.fill(SCHATZ_FEST)
 	return f
 
 static func kein_futter() -> PackedFloat32Array:

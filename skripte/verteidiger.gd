@@ -22,6 +22,8 @@ class Tier:
 	var zappeln := 0
 	var helfer_zeit := 0.0        # > 0: von einer Ameise gerufen
 	var schaden := 0.0
+	var ladung := -1              # Dieser Schatz liegt auf dem Rücken
+	var geklaut := 0              # So viele Schätze hat es heimgebracht
 	var flucht := 0.0
 	var ziel := Vector3.ZERO
 	var lieblings := 0            # Welchen Leckerbissen ein Computer-Insekt ansteuert
@@ -39,8 +41,9 @@ var optionen := {}
 var tiere := {}                   # nr -> Tier
 var phase := WARTEN
 var zeit := 0.0
-var leben := Regeln.FUTTER_LEBEN
-var reste := Regeln.volles_futter()   # Was von jedem Leckerbissen übrig ist
+var reste := Regeln.volles_futter()   # So fest klebt jeder Schatz noch. 0 = unterwegs, -1 = gestohlen
+var gestohlen := 0
+var gerettet := 0                     # So oft hat die Spinne einen Schatz zurückgeholt
 var spinnen_leben := Regeln.SPINNE_LEBEN
 var gefressen := 0
 var erlegt := 0
@@ -86,6 +89,10 @@ var _beben_pause := 0.0
 var _klebnetz_pause := 0.0
 var _klebnetz := 0.0
 var _vergiftet := 0.0
+var _benommen := 0.0
+var _alarm := {}                  # Schatz -> so lange gilt die Warnung noch
+var _warnung: Label3D
+var _zeiger: Node3D               # Pfeil vor den Augen, zeigt auf den Dieb
 var _ende_uhr := 0.0
 var _sende_uhr := 0.0
 var _knopf_alt := {}
@@ -172,6 +179,18 @@ func _rig_bauen() -> void:
 	_tafel.width = 1700
 	_tafel.render_priority = 10           # Immer vor dem Netz zeichnen
 	_tafel.outline_render_priority = 9
+	_warnung = Formen.schild(self, "", Vector3.ZERO, 0.13, Color("ff5a3c"), false)
+	_warnung.render_priority = 12
+	_warnung.outline_render_priority = 11
+	_warnung.no_depth_test = true
+	_zeiger = Node3D.new()
+	add_child(_zeiger)
+	var rot := Formen.stoff(Color("ff4a2c"), 0.0, true)      # Immer vor allem anderen, auch vor der Stinkwolke
+	rot.no_depth_test = true
+	rot.render_priority = 12
+	Formen.teil(_zeiger, Formen.rohr(0.0, 0.035, 0.08, 12), rot, Vector3(0, 0, -0.07), Vector3(-PI / 2, 0, 0))
+	Formen.teil(_zeiger, Formen.rohr(0.012, 0.012, 0.08, 8), rot, Vector3(0, 0, 0.0), Vector3(-PI / 2, 0, 0))
+	_zeiger.visible = false
 	_faden_ton = AudioStreamPlayer.new()
 	_faden_ton.stream = Klang.toene["faden"]
 	_faden_ton.volume_db = -14
@@ -543,6 +562,7 @@ func _spieler_weg(peer: int) -> void:
 		_auffuellen()
 
 func _entfernen(t: Tier) -> void:
+	_fallen_lassen(t)
 	tiere.erase(t.nr)
 	if t.modell:
 		t.modell.queue_free()
@@ -586,6 +606,7 @@ func _an_rand(t: Tier) -> void:
 	t.b.schau(Regeln.futter_ort(t.lieblings) - t.b.pos)
 	t.b.impuls = Vector3.ZERO
 	t.b.steigen = 0.0
+	t.b.haelt = false
 	t.biss_pause = 0.5
 	t.flucht = 0.0
 
@@ -694,6 +715,7 @@ func _erledigt(t: Tier, wie := "gestochen") -> void:
 		_entfernen(t)
 		_liste_senden()
 		return
+	_fallen_lassen(t)
 	t.zustand = TOT
 	t.ende_text = wie
 	t.uhr = Regeln.NEUSTART_ZEIT
@@ -704,8 +726,11 @@ func _start() -> void:
 	klang.schweig()
 	phase = SPIEL
 	zeit = Regeln.RUNDEN_DAUER
-	leben = Regeln.FUTTER_LEBEN
 	reste = Regeln.volles_futter()
+	gestohlen = 0
+	gerettet = 0
+	_benommen = 0.0
+	_alarm.clear()
 	spinnen_leben = Regeln.SPINNE_LEBEN
 	gefressen = 0
 	erlegt = 0
@@ -716,6 +741,8 @@ func _start() -> void:
 	_zentrieren()
 	for t: Tier in tiere.values():
 		t.schaden = 0.0
+		t.ladung = -1
+		t.geklaut = 0
 		t.kann_pause = 0.0
 		t.zustand = FLIEGT
 		_an_rand(t)
@@ -728,25 +755,25 @@ func _ende() -> void:
 	_wissen = Regeln.wissen(["spinne", spinnen_art, spinnen_art].pick_random())
 	_ende_uhr = 2.5
 	var bester := ""
-	var best := 0.0
+	var best := 0
 	for t: Tier in tiere.values():
-		if t.schaden > best and t.titel != "":
-			best = t.schaden
+		t.ladung = -1
+		if t.geklaut > best and t.titel != "":
+			best = t.geklaut
 			bester = t.titel
-	_effekt("ende", {"gerettet": leben > 0.0 and spinnen_leben > 0.0, "spinne_tot": spinnen_leben <= 0.0, "bester": bester, "schaden": best, "erlegt": erlegt, "gefangen": gefangen})
+	_effekt("ende", {"gerettet": gestohlen < Regeln.FUTTER.size(), "gestohlen": gestohlen, "bester": bester, "beute": best, "erlegt": erlegt, "gefangen": gefangen})
 	_bester = bester
-	print("ENDE leben=", leben, " spinne=", spinnen_leben, " gefressen=", gefressen, " erlegt=", erlegt, " gefangen=", gefangen, " bester=", bester)
+	print("ENDE gestohlen=", gestohlen, " gerettet=", gerettet, " zeit=", int(zeit), " gefressen=", gefressen, " erlegt=", erlegt, " gefangen=", gefangen, " bester=", bester)
 
 var _bester := ""
 
 func _ende_tafel() -> String:
-	var kopf := Sprache.t("DAS FUTTER IST GERETTET!", "THE FOOD IS SAVED!")
-	if spinnen_leben <= 0.0:
-		kopf = Sprache.t("DIE SPINNE IST BESIEGT!", "THE SPIDER IS DEFEATED!")
-	elif leben <= 0.0:
-		kopf = Sprache.t("DER SCHWARM IST SATT!", "THE SWARM IS FULL!")
+	var kopf := Sprache.t("GEWONNEN! DEIN SCHATZ IST SICHER!", "YOU WIN! YOUR TREASURE IS SAFE!")
+	if gestohlen >= Regeln.FUTTER.size():
+		kopf = Sprache.t("ALLE SCHÄTZE GESTOHLEN! DIE INSEKTEN GEWINNEN!", "ALL TREASURES STOLEN! THE INSECTS WIN!")
+	kopf += "\n" + Sprache.t("%d gestohlen, %d zurückgeholt", "%d stolen, %d rescued") % [gestohlen, gerettet]
 	kopf += "\n" + Sprache.t("%d gefressen, %d erstochen", "%d eaten, %d stung") % [gefressen, erlegt]
-	return kopf + ("\n" + Sprache.t("Größter Vielfraß: %s", "Biggest eater: %s") % Sprache.figur(_bester) if _bester != "" else "")
+	return kopf + ("\n" + Sprache.t("Meisterdieb: %s", "Master thief: %s") % Sprache.figur(_bester) if _bester != "" else "")
 
 var _wissen := Regeln.wissen("spinne")
 
@@ -759,6 +786,10 @@ func _process(dt: float) -> void:
 	_klebnetz = maxf(0.0, _klebnetz - dt)
 	_vergiftet = maxf(0.0, _vergiftet - dt)
 	_ende_uhr = maxf(0.0, _ende_uhr - dt)
+	if _benommen > 0.0:
+		_benommen -= dt
+		if _benommen <= 0.0:
+			spinnen_leben = Regeln.SPINNE_LEBEN
 	var druck := _neu_gedrueckt("beben")
 	if phase != SPIEL:
 		_aussuchen()
@@ -770,7 +801,7 @@ func _process(dt: float) -> void:
 		if _neu_gedrueckt("klebnetz"):
 			_klebnetz_an()
 		zeit -= dt
-		if zeit <= 0.0 or leben <= 0.0 or spinnen_leben <= 0.0:
+		if zeit <= 0.0 or gestohlen >= Regeln.FUTTER.size():
 			zeit = maxf(0.0, zeit)
 			_ende()
 	_spinne_bewegen(dt)
@@ -780,6 +811,7 @@ func _process(dt: float) -> void:
 		_tier_schritt(t, dt)
 	_krallen_schlag(dt)
 	_fressen_pruefen()
+	_warnen(dt)
 	feld.futter_zeigen(reste if phase != WARTEN else Regeln.kein_futter())
 	klang.musik("musik_spiel" if phase == SPIEL else "musik_menue")
 	_anzeigen()
@@ -816,7 +848,7 @@ func _klebnetz_an() -> void:
 	_brummen(_links, 0.6, 0.3)
 
 func _faden_ziehen(dt: float) -> void:
-	var will := _knopf("faden") and _kokon() == null      # Erst fressen, dann wieder fangen
+	var will := _knopf("faden") and _benommen <= 0.0 and _kokon() == null      # Erst fressen, dann wieder fangen
 	if _faden_leer and (not will or _faden_rest > 1.5):
 		_faden_leer = _faden_rest < 0.4
 	_faden_an = will and not _faden_leer and _faden_rest > 0.0
@@ -871,6 +903,7 @@ func _faden_ziehen(dt: float) -> void:
 			_erledigt(t)
 			return
 		t.zustand = GEFANGEN
+		_fallen_lassen(t)
 		t.zappeln = 0
 		t.uhr = Regeln.GEFANGEN_MAX
 		_an(t, "gefangen", {})
@@ -912,11 +945,16 @@ func _fressen_pruefen() -> void:
 	_erledigt(t, "gefressen")
 
 func _spinne_verletzt(s: float) -> void:
+	if _benommen > 0.0:
+		return
 	spinnen_leben = maxf(0.0, spinnen_leben - s)
+	if spinnen_leben <= 0.0:                 # Kurz benommen, dann geht es weiter
+		_benommen = Regeln.SPINNE_BENOMMEN
+		_effekt("benommen", {"pos": _kopf.global_position})
 	_brummen(_rechts, 0.9, 0.2)
 	_brummen(_links, 0.9, 0.2)
 
-## So viel frisst ein Insekt mit einem Biss.
+## So stark ist ein Biss: So viel löst er einen Schatz, und so weh tut er der Spinne.
 func _biss(t: Tier) -> float:
 	var gebohrt := t.b.art == "eichelbohrer" and t.wirkt > 0.0
 	return Regeln.ARTEN[t.b.art]["biss"] * (0.5 if t.helfer_zeit > 0.0 else 1.0) * (Regeln.BOHR_FAKTOR if gebohrt else 1.0)
@@ -945,7 +983,7 @@ func _krallen_schlag(dt: float) -> void:
 	var tempo := (kopf.distance_to(_kopf_alt) if _springt else in_hand.distance_to(_stachel_alt)) / maxf(dt, 0.001)
 	_stachel_alt = in_hand
 	_schlag_tempo = lerpf(_schlag_tempo, tempo, 0.5)
-	if _vergiftet <= 0.0 and _schlag_tempo > Regeln.KRALLE_TEMPO:
+	if _vergiftet <= 0.0 and _benommen <= 0.0 and _schlag_tempo > Regeln.KRALLE_TEMPO:
 		for t: Tier in tiere.values():
 			if t.zustand != FLIEGT or (_demo and _demo.held == t and _demo.uhr < 7.5):
 				continue
@@ -961,8 +999,9 @@ func _krallen_schlag(dt: float) -> void:
 				_brummen(_rechts, 1.0, 0.15)
 				_erledigt(t)
 	_kopf_alt = kopf
-	_kralle.get_node("Vergiftet").visible = _vergiftet > 0.0
-	_kralle.get_node("Scharf").visible = _vergiftet <= 0.0
+	var taub := _vergiftet > 0.0 or _benommen > 0.0
+	_kralle.get_node("Vergiftet").visible = taub
+	_kralle.get_node("Scharf").visible = not taub
 
 func _tier_schritt(t: Tier, dt: float) -> void:
 	t.biss_pause = maxf(0.0, t.biss_pause - dt)
@@ -990,10 +1029,14 @@ func _tier_schritt(t: Tier, dt: float) -> void:
 		FLIEGT:
 			if t.peer == 0:
 				_computer(t, dt)
-			if phase == SPIEL and t.biss_pause <= 0.0:
-				var f := Regeln.naechstes_futter(t.b.pos, reste)
-				if f >= 0 and t.b.pos.distance_to(Regeln.futter_ort(f)) < Regeln.FUTTER_RADIUS + 0.13:
-					_beissen(t, f)
+			var f := Regeln.am_schatz(t.b.pos, reste) if phase == SPIEL and t.ladung < 0 else -1
+			t.b.haelt = f >= 0
+			if phase == SPIEL and t.ladung >= 0:
+				if Regeln.am_bau(t.b.art, t.b.pos):
+					_heimgebracht(t)
+			elif phase == SPIEL and t.biss_pause <= 0.0:
+				if f >= 0:
+					_knabbern(t, f)
 				elif _an_der_spinne(t):
 					_spinne_beissen(t)
 	t.modell.visible = t.zustand != TOT
@@ -1009,23 +1052,95 @@ func _an_der_spinne(t: Tier) -> bool:
 		return t.b.fliegt() and d.length() < 0.5
 	return Vector2(d.x, d.z).length() < 0.45 and t.b.pos.y > Regeln.BODEN - 0.3
 
-func _beissen(t: Tier, f: int) -> void:
-	var s: float = minf(reste[f], _biss(t))
-	reste[f] -= s
-	leben = 0.0
-	for x in reste:
-		leben += x
-	t.schaden += s
-	t.wirkt = 0.0 if t.b.art == "eichelbohrer" else t.wirkt
-	t.biss_pause = Regeln.BISS_PAUSE
-	t.flucht = randf_range(1.0, 2.0)
-	var ort := Regeln.futter_ort(f)
-	var aussen := Vector3(ort.x, 0, ort.z).normalized()
-	t.ziel = ort + aussen.rotated(Vector3.UP, randf_range(-0.8, 0.8)) * (1.0 if t.b.fliegt() else 1.9) - Vector3(0, 2.6 if t.b.fliegt() else 0.0, 0)
+## Das Insekt knabbert die Fäden durch, an denen ein Schatz hängt. Ist er los, kommt er auf den Rücken.
+func _knabbern(t: Tier, f: int) -> void:
+	if not _alarm.has(f):
+		_effekt("alarm", {"pos": Regeln.futter_ort(f), "futter": f})
+		_brummen(_rechts, 0.5, 0.3)
+		_brummen(_links, 0.5, 0.3)
+	_alarm[f] = 1.5
+	t.biss_pause = Regeln.KNABBER_TAKT
+	var rest := maxf(0.0, reste[f] - _biss(t))
+	if t.helfer_zeit > 0.0:                    # Helfer knabbern mit, aber tragen darf nur, wer sie gerufen hat
+		rest = maxf(0.5, rest)
+	reste[f] = rest
+	_effekt("biss", {"pos": Regeln.futter_ort(f), "farbe": t.farbe, "futter": f})
+	_an(t, "knabbern", {"rest": rest / Regeln.SCHATZ_FEST})
+	if rest <= 0.0:
+		_aufladen(t, f)
+
+func _aufladen(t: Tier, f: int) -> void:
+	reste[f] = 0.0
+	t.ladung = f
+	t.jagt = false
+	t.flucht = 0.0
+	t.b.haelt = false
+	t.b.schau(Regeln.bau_ort(t.b.art) - t.b.pos)
+	_an(t, "ladung", {"futter": f, "yaw": t.b.yaw})
+	_effekt("gepackt", {"pos": t.b.pos, "farbe": t.farbe, "futter": f, "nr": t.nr})
+	_brummen(_rechts, 0.9, 0.4)
+	_brummen(_links, 0.9, 0.4)
+
+func _heimgebracht(t: Tier) -> void:
+	var f := t.ladung
+	t.ladung = -1
+	t.geklaut += 1
+	reste[f] = -1.0
+	gestohlen += 1
 	t.lieblings = randi() % Regeln.FUTTER.size()
-	_stoss(t, _schubs(t, aussen, 3.0, 1.8))
-	_an(t, "gebissen", {"schaden": s})
-	_effekt("biss", {"pos": ort, "farbe": t.farbe, "futter": f, "weg": reste[f] <= 0.0})
+	_effekt("gestohlen", {"pos": t.b.pos, "farbe": t.farbe, "futter": f, "nr": t.nr, "zahl": gestohlen})
+	print("GESTOHLEN ", Regeln.SCHATZ[f][0], " von ", t.b.art, " bei ", int(zeit))
+
+## Erwischt: Der Schatz schnellt an seinem Faden zurück ins Netz.
+func _fallen_lassen(t: Tier) -> void:
+	if t.ladung < 0:
+		return
+	var f := t.ladung
+	t.ladung = -1
+	if phase != SPIEL:
+		return
+	reste[f] = Regeln.SCHATZ_FEST
+	gerettet += 1
+	_effekt("zurueck", {"pos": Regeln.futter_ort(f), "futter": f, "nr": t.nr})
+
+## Warnt die Spinne: Wer knabbert, wer flieht gerade mit einem Schatz? Ein Pfeil zeigt hin.
+func _warnen(dt: float) -> void:
+	for f: int in _alarm.keys():
+		_alarm[f] -= dt
+		if _alarm[f] <= 0.0:
+			_alarm.erase(f)
+	var traeger := {}
+	var dieb: Tier = null
+	for t: Tier in tiere.values():
+		if t.ladung >= 0 and phase == SPIEL:
+			traeger[t.ladung] = t.modell
+			if dieb == null or t.b.pos.distance_to(Regeln.bau_ort(t.b.art)) < dieb.b.pos.distance_to(Regeln.bau_ort(dieb.b.art)):
+				dieb = t
+	feld.traeger_setzen(traeger)
+	var ort := Vector3.INF
+	var text := ""
+	if phase == SPIEL and _benommen > 0.0:
+		text = Sprache.t("DIR IST SCHWINDELIG!", "YOU ARE DIZZY!")
+	elif dieb:                                  # Wer dem Bau am nächsten ist, zählt zuerst
+		ort = dieb.b.pos
+		text = Sprache.t("HALTET DEN DIEB!\n%s hat %s!", "STOP THE THIEF!\n%s has %s!") % [Sprache.figur(dieb.titel if dieb.titel != "" else "#" + dieb.b.art), Regeln.schatz_wen(dieb.ladung)]
+	elif phase == SPIEL and not _alarm.is_empty():
+		var f: int = _alarm.keys()[0]
+		ort = Regeln.futter_ort(f)
+		text = Sprache.t("ALARM! Jemand will %s stehlen!", "ALARM! Somebody wants to steal %s!") % Regeln.schatz_wen(f)
+	_warnung.text = text
+	var zeigen := text != "" and not (_demo and _demo.held)
+	_warnung.visible = zeigen
+	_zeiger.visible = zeigen and ort != Vector3.INF
+	if not zeigen:
+		return
+	var puls := 1.0 + 0.06 * sin(Time.get_ticks_msec() * 0.012)
+	var k := _kopf.global_transform
+	_warnung.global_transform = Transform3D(k.basis.orthonormalized() * Basis.from_scale(Vector3.ONE * 0.62 * puls), k * Vector3(0, 0.46, -1.3))
+	if _zeiger.visible:
+		var z := k * Vector3(0, 0.19, -0.95)
+		if z.distance_to(ort) > 0.1:
+			_zeiger.look_at_from_position(z, ort, Regeln.OBEN if absf((ort - z).normalized().dot(Regeln.OBEN)) < 0.95 else Vector3.UP)
 
 ## So denken die Computer-Insekten.
 func _computer(t: Tier, dt: float) -> void:
@@ -1034,7 +1149,9 @@ func _computer(t: Tier, dt: float) -> void:
 	if reste[t.lieblings] <= 0.0:
 		t.lieblings = maxi(0, Regeln.naechstes_futter(t.b.pos, reste))
 	var ziel := t.ziel if t.flucht > 0.0 else Regeln.futter_ort(t.lieblings)
-	if t.jagt and t.flucht <= 0.0 and phase == SPIEL and not (_demo and _demo.held == t):
+	if t.ladung >= 0:
+		ziel = Regeln.bau_ort(t.b.art)
+	elif (t.jagt or reste[t.lieblings] <= 0.0) and t.flucht <= 0.0 and phase == SPIEL and not (_demo and _demo.held == t):
 		if t.b.fliegt() or not _draussen:
 			ziel = _kopf.global_position if _draussen else Vector3(_kopf.global_position.x, Regeln.BODEN, _kopf.global_position.z)
 	var d := ziel - t.b.pos
@@ -1045,16 +1162,23 @@ func _computer(t: Tier, dt: float) -> void:
 	else:
 		lenk = lenk.rotated(sin(t.laune * 2.3) * 0.45) * 0.85
 	t.lenk = lenk
-	t.b.schritt(dt, lenk, _faktor() * 0.8, Regeln.STURZFLUG_FAKTOR if t.b.art in Regeln.SCHNELL and t.wirkt > 0.0 else 1.0)
-	if phase == SPIEL and not (_demo and _demo.held == t) and t.kann_pause <= 0.0 and t.flucht <= 0.0 and d.length() < 3.0 and absf(winkel) < 0.5 and randf() < dt * 0.5:
+	t.b.schritt(dt, lenk, _faktor() * 0.8, (Regeln.STURZFLUG_FAKTOR if t.b.art in Regeln.SCHNELL and t.wirkt > 0.0 else 1.0) * _trage_tempo(t))
+	if phase == SPIEL and not (_demo and _demo.held == t) and t.kann_pause <= 0.0 and t.flucht <= 0.0 and (d.length() < 3.0 or t.ladung >= 0) and absf(winkel) < 0.5 and randf() < dt * 0.5:
 		_faehigkeit(t)
+
+## Beladen geht es langsamer. Hat eine Ameise Helfer dabei, schleppen alle zusammen.
+func _trage_tempo(t: Tier) -> float:
+	if t.ladung < 0:
+		return 1.0
+	var hilfe := t.b.art == "ameise" and tiere.values().any(func(x: Tier) -> bool: return x.helfer_zeit > 0.0 and x.farbe == t.farbe)
+	return Regeln.TRAGE_HILFE if hilfe else Regeln.TRAGE_TEMPO
 
 func _faktor() -> float:
 	return Regeln.KLEBNETZ_FAKTOR if _klebnetz > 0.0 else 1.0
 
 func _anzeigen() -> void:
 	var sprung := Sprache.t("ZURÜCK (A)", "BACK (A)") if _seil_uhr > 0.0 else (Sprache.t("Sprung", "Jump") + (" (A)" if _sprung_pause <= 0.0 else " %d" % ceili(_sprung_pause)))
-	_r_info.text = (Sprache.t("GELÄHMT!", "NUMB!") + "\n" if _vergiftet > 0.0 else "") + sprung + "\n" + (Sprache.t("Beben bereit", "Quake ready") if _beben_pause <= 0.0 else Sprache.t("Beben %d", "Quake %d") % ceili(_beben_pause))
+	_r_info.text = (Sprache.t("BENOMMEN! %d", "DIZZY! %d") % ceili(_benommen) + "\n" if _benommen > 0.0 else (Sprache.t("GELÄHMT!", "NUMB!") + "\n" if _vergiftet > 0.0 else "")) + sprung + "\n" + (Sprache.t("Beben bereit", "Quake ready") if _beben_pause <= 0.0 else Sprache.t("Beben %d", "Quake %d") % ceili(_beben_pause))
 	# Die Tafel schwebt der Spinne voraus
 	var g := Regeln.WALD
 	var platz := Transform3D(g, _kopf.global_position + g * Vector3(0, 2.0 if phase == SPIEL else 0.7, -4.4))
@@ -1077,7 +1201,7 @@ func _anzeigen() -> void:
 			_r_info.text = Sprache.t("START: Zeigefinger\nEnglish (B)", "START: index finger\nDeutsch (B)")
 			_l_info.text = Sprache.t("Andere Spinne (X)\nGeschichte (Y)\nKlettern (Stick)", "Other spider (X)\nStory (Y)\nClimb (stick)")
 		SPIEL:
-			_tafel.text = Sprache.t("%d:%02d\nFutter %d   Leben %d", "%d:%02d\nFood %d   Health %d") % [int(zeit) / 60, int(zeit) % 60, ceili(leben), ceili(spinnen_leben)]
+			_tafel.text = Sprache.t("%d:%02d\nGestohlen: %d von %d   Leben %d", "%d:%02d\nStolen: %d of %d   Health %d") % [int(zeit) / 60, int(zeit) % 60, gestohlen, Regeln.FUTTER.size(), ceili(spinnen_leben)]
 		ENDE:
 			_tafel.text = _ende_tafel() + "\n\n" + _wissen + ("\n" + Sprache.t("Rechter Zeigefinger: Nochmal\nX: Andere Spinne (%s)", "Right index finger: play again\nX: other spider (%s)") % Sprache.w(Regeln.SPINNEN[spinnen_art]["titel"]) if _ende_uhr <= 0.0 else "")
 
@@ -1106,12 +1230,12 @@ func _figur_zeigen(g: Basis) -> void:
 func _welt_senden() -> void:
 	if multiplayer.get_peers().is_empty():
 		return
-	var w := PackedFloat32Array([phase, zeit, leben, _klebnetz, _vergiftet, 1.0 if _faden_an else 0.0])
+	var w := PackedFloat32Array([phase, zeit, gestohlen, _klebnetz, maxf(_vergiftet, _benommen), 1.0 if _faden_an else 0.0])
 	w.append_array(reste)
 	w.append_array([_faden_ende.x, _faden_ende.y, _faden_ende.z, 1.0 if _seil_uhr > 0.0 else 0.0, _anker.x, _anker.y, _anker.z, spinnen_leben])
 	for n: Node3D in [_kopf, _rechts, _links]:
 		var q := n.global_basis.get_rotation_quaternion()
 		w.append_array([n.global_position.x, n.global_position.y, n.global_position.z, q.x, q.y, q.z, q.w])
 	for t: Tier in tiere.values():
-		w.append_array([t.nr, t.b.pos.x, t.b.pos.y, t.b.pos.z, t.b.yaw, t.b.pitch, t.zustand, t.kann_pause])
+		w.append_array([t.nr, t.b.pos.x, t.b.pos.y, t.b.pos.z, t.b.yaw, t.b.pitch, t.zustand, t.kann_pause, t.ladung])
 	netz.welt.rpc(w)

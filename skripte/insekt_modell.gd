@@ -25,6 +25,7 @@ var _laut: AudioStreamPlayer3D
 var _ruf: AudioStreamPlayer3D     # Klackern, Schmatzen, Zischen
 var _ruf_uhr := randf_range(0.5, 4.0)
 var _erste := true
+var _ruecken := -1.0
 
 
 func bauen(a: String, f: Color, titel: String, gross := 1.0) -> InsektModell:
@@ -62,6 +63,12 @@ func _teil(name_: String, eltern: Node3D, pos: Vector3, bauplan: Callable) -> No
 	eltern.add_child(n)
 	Bau.zeigen(n, _lager[s], _stoffe)
 	return n
+
+## So hoch ist der Rücken. Dort liegt der gestohlene Schatz.
+func ruecken() -> float:
+	if _ruecken < 0.0:
+		_ruecken = minf((load("res://modelle/tier_%s.res" % art) as Mesh).get_aabb().end.y, 0.2)
+	return _ruecken
 
 func licht_an() -> void:
 	var l := OmniLight3D.new()

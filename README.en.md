@@ -2,7 +2,13 @@
 
 [Deutsche Version](README.md) (more details, all sources)
 
-A party game for the whole family. **One person** wears the Meta Quest and is a giant spider. **Everyone else** attacks with their iPhones as insects. A huge web hangs between the trees of a sunny forest, with five treats stuck in it. The insects want to eat them, and the spider has to defend them for two minutes.
+A party game for the whole family. **One person** wears the Meta Quest and is a giant spider. **Everyone else** attacks with their iPhones as insects. A huge web hangs between the trees of a sunny forest, with the spider's five treasures stuck in it: a doughnut, a honeycomb, an apple, cheese and a strawberry. The insects want to steal them.
+
+1. **Nibble it free:** an insect reaches a treasure and chews through the threads. The spider gets an alarm at once.
+2. **Carry it home:** the treasure sits on the insect's back and slows it down. A glowing trail leads to its own nest. A red arrow shows the spider where the thief is.
+3. **Caught:** if the spider stings or catches the thief, the treasure snaps back into the web. The insect hatches again in its nest a moment later.
+
+If all five treasures are stolen within five minutes, the insects win. If not, the spider wins. Insects can also bite the spider. When it runs out of health, it is dizzy for five seconds and cannot catch anything.
 
 **Status:** early prototype. Tested on a Mac with several copies on one network, not yet on a real Quest.
 
@@ -42,8 +48,8 @@ Steer on the left, use your ability on the right. If you are wrapped up, tap fas
 | Tiger Beetle | sprints so fast that everything turns into a blur |
 | Pine Chafer (rare) | screeches so loudly that the spider drops its catch |
 | Minotaur Beetle | charges with three horns, the claw bounces off |
-| Acorn Weevil | drills, and the next bite counts three times |
-| Ant | calls two helpers |
+| Acorn Weevil | drills and frees treasures three times as fast |
+| Ant | calls two helpers and then carries treasures much faster |
 | Centipede | numbs the spider's claw |
 | Stink Bug | makes a cloud in which no thread sticks |
 | Grasshopper | mega jump |

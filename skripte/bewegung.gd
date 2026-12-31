@@ -10,6 +10,8 @@ var tempo := 0.0
 var steigen := 0.0
 var impuls := Vector3.ZERO
 var am_boden := true
+var heim := Vector3.INF             # Mit Beute: Dort ist der Bau. Die Kamera schaut dann dorthin
+var haelt := false                # Flieger krallen sich beim Knabbern am Schatz fest
 
 func fliegt() -> bool:
 	return Regeln.ARTEN[art]["fliegt"]
@@ -60,7 +62,7 @@ func schritt(dt: float, lenk: Vector2, faktor := 1.0, schub := 1.0) -> void:
 	if fliegt():
 		yaw = wrapf(yaw - lenk.x * Regeln.LENKEN * dt, -PI, PI)
 		pitch = lerpf(pitch, lenk.y * 0.95, 1.0 - exp(-6.0 * dt))
-		tempo = max_tempo
+		tempo = 0.0 if haelt else max_tempo
 		pos += (vorne() * tempo * schub + impuls) * dt
 	else:
 		if lenk.length() > 0.1:
