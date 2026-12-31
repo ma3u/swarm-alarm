@@ -532,8 +532,7 @@ func _ereignis(was: String, d: Dictionary) -> void:
 			b.art = _art
 			_mein_modell_neu(anzeige.farbe)
 			_erscheinen(d)
-			Klang.vorladen(_art)
-			Klang.vorladen(_spinnen_art)
+			Klang.vorladen()
 			print("DRIN als ", _art)
 		"koennen":                                # Nach Pech wird es sofort leichter, nach der Runde für das nächste Mal angepasst
 			_koennen_gerade = d["gerade"]

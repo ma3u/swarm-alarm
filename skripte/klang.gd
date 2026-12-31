@@ -27,8 +27,10 @@ var _sprecher: Node
 var _reihe := []                  # Was noch gesagt wird: [Aufnahme, Ort oder null]
 var _reihe_uhr := 0.0
 static var _aufnahmen := {}
+static var _bestellt := {}         # Sprachen, die schon geladen werden
 
 func _ready() -> void:
+	vorladen()
 	if not toene.is_empty():
 		return
 	toene["zack"] = _ton(0.22, func(t: float) -> float: return (randf_range(-1, 1) * 0.6 + signf(sin(t * TAU * 95.0)) * 0.5) * exp(-t * 14.0))
@@ -92,17 +94,22 @@ static func aufnahme(art: String, was: String, n: int) -> AudioStream:
 	for endung: String in [str(n), str(3 - n), ""]:
 		var pfad := "res://sprueche/%s_%s_%s%s.mp3" % [Sprache.jetzt(), art, was, endung]
 		if not _aufnahmen.has(pfad):
-			_aufnahmen[pfad] = load(pfad) if ResourceLoader.exists(pfad) else null
+			if ResourceLoader.load_threaded_get_status(pfad) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+				_aufnahmen[pfad] = ResourceLoader.load_threaded_get(pfad)
+			else:
+				_aufnahmen[pfad] = load(pfad) if ResourceLoader.exists(pfad) else null
 		if _aufnahmen[pfad] != null:
 			return _aufnahmen[pfad]
 	return null
 
-## Lädt alle Sprüche eines Tieres vor der Runde, damit im Spiel nichts ruckelt.
-static func vorladen(art: String) -> void:
-	for d: Array in DIALOGE.values():
-		for z: Array in d:
-			for n in [1, 2]:
-				aufnahme(art, z[1], n)
+## Lädt alle Sprüche der Sprache nebenbei, gleich beim Öffnen der App. So ruckelt im Spiel nichts.
+static func vorladen() -> void:
+	if _bestellt.has(Sprache.jetzt()):
+		return
+	_bestellt[Sprache.jetzt()] = true
+	for datei in ResourceLoader.list_directory("res://sprueche"):
+		if datei.begins_with(Sprache.jetzt() + "_") and datei.ends_with(".mp3"):
+			ResourceLoader.load_threaded_request("res://sprueche/" + datei)
 
 ## Spielt Spruch und Antwort. Die eigene Figur hört man nah am Ohr, den Gegner von dort, wo er gerade ist.
 ## vorrang: Unterbricht, was gerade gesagt wird. Sonst fällt der neue Spruch aus, wenn schon jemand spricht.

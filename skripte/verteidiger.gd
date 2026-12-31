@@ -891,10 +891,9 @@ func _start() -> void:
 	if test:
 		test.start()
 	_effekt("start", {})
-	Klang.vorladen(spinnen_art)
+	Klang.vorladen()
 	var erster := ""
 	for t: Tier in tiere.values():
-		Klang.vorladen(t.b.art)
 		if erster == "" or t.peer != 0:
 			erster = t.b.art
 	_spruch_pause = 0.0
