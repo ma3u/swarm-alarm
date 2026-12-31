@@ -1,6 +1,6 @@
 # Swarm Alarm
 
-Ein Partyspiel für die ganze Familie: **Eine Person** trägt die Meta Quest und ist eine riesige Spinne. **Alle anderen** greifen mit dem iPhone als eklige Insekten an. Im Netz der Spinne kleben fünf Leckerbissen. Die Insekten wollen sie auffressen, die Spinne verteidigt sie zwei Minuten lang.
+Ein Partyspiel für die ganze Familie: **Eine Person** trägt die Meta Quest und ist eine riesige Spinne. **Alle anderen** greifen mit dem iPhone als eklige Insekten an. Das große Netz hängt zwischen den Bäumen eines dunklen Waldes. Darin kleben fünf Leckerbissen. Die Insekten wollen sie auffressen, die Spinne verteidigt sie zwei Minuten lang.
 
 Die Spinne fängt Insekten mit ihrem Faden und rollt sie ein. Beißen die Insekten sie, verliert sie Leben. Frisst sie einen Kokon, bekommt sie Leben zurück. Sie verliert, wenn das Futter weg ist oder ihr Leben auf null fällt.
 
@@ -21,24 +21,24 @@ Weitere Videos: [Wespe](docs/video/wespe.mp4), [Heuschrecke](docs/video/heuschre
 | Rechter Arm | Mit der Giftklaue zustechen |
 | Linker Zeigefinger | Faden feuern. Was daran klebt, wird herangezogen und eingerollt |
 | Linke Hand zum Mund | Den Kokon fressen und Leben zurückbekommen |
-| A | Großer Sprung dorthin, wo man hinschaut |
-| Nochmal A | Der Sicherheitsfaden reißt die Spinne zurück |
+| A | Großer Sprung dorthin, wo man hinschaut, auch nach vorne durch das Netz in den Wald |
+| Nochmal A | Der Sicherheitsfaden reißt die Spinne zurück. Nach fünf Sekunden macht er das allein |
 | X | Klebnetz: Alle Insekten werden langsam |
 | Rechter Zeigefinger | Start, im Spiel Netzbeben |
-| Linker Stick / rechter Stick | Krabbeln / drehen |
+| Linker Stick | Im Netz klettern: links, rechts, hoch und runter |
 
 ### Insekten (iPhone)
 
-Links lenken, rechts die Fähigkeit auslösen. Wer eingesponnen ist, tippt schnell, um sich zu befreien.
+Links lenken, rechts die Fähigkeit auslösen. Krabbler klettern auf dem Netz, Wespe und Motte fliegen durch den Wald davor. Wer eingesponnen ist, tippt schnell, um sich zu befreien.
 
-| Insekt | Fähigkeit |
-|---|---|
-| Ameise | ruft zwei Helfer |
-| Hundertfüßer | packt mit Giftklauen zu und lähmt die Giftklaue der Spinne |
-| Wanze | Stinkwolke, in der kein Faden klebt |
-| Heuschrecke | Mega-Sprung |
-| Wespe | Sturzflug |
-| Motte | wirft Schuppen ab, dann rutscht jeder Faden ab |
+| Tier | Kommt aus | Fähigkeit |
+|---|---|---|
+| Ameise | Loch im morschen Stamm | ruft zwei Helfer |
+| Hundertfüßer | Spalt unter loser Rinde | packt mit Giftklauen zu und lähmt die Giftklaue der Spinne |
+| Wanze | Blätter mit ihren Eiern | Stinkwolke, in der kein Faden klebt |
+| Heuschrecke | Grasbüschel | Mega-Sprung |
+| Wespe | Papiernest am Ast | Sturzflug |
+| Motte | Kokon an der Rinde | wirft Schuppen ab, dann rutscht jeder Faden ab |
 
 Alle Geräte müssen im selben WLAN sein. Das iPhone findet die Quest allein. Klappt das nicht, tippt man den Code ein, der in der Brille steht.
 
@@ -56,7 +56,13 @@ Die Fähigkeiten sind echten Tieren nachempfunden. Das Spiel zeigt dazu kurze Fa
 - **Feldheuschrecken** haben Ohren am Hinterleib ([NC State University](https://genent.cals.ncsu.edu/order-orthoptera/)).
 - **Nur weibliche Wespen** haben einen Stachel ([Popular Science](https://www.popsci.com/science/flying-insects-that-sting/)).
 
-Erfunden ist die Mischung: Keine echte Spinne baut ein Riesennetz und springt darin herum. Auch Donuts fressen Spinnen nicht, sie bewachen sie nur im Spiel.
+- **Rossameisen** nagen ihr Nest in morsches Holz, fressen es aber nicht ([Penn State](https://extension.psu.edu/carpenter-ants)).
+- **Wespen** bauen ihr Nest aus zerkautem Holz und Speichel ([University of Maryland](https://extension.umd.edu/resource/yellowjackets)).
+- **Hundertfüßer** verstecken sich gern unter loser Rinde ([University of Kentucky](https://entomology.ca.uky.edu/ef647)).
+- **Stinkwanzen** legen ihre Eier in Gruppen unter Blätter ([University of Illinois](https://extension.illinois.edu/insects/brown-marmorated-stink-bug)).
+- **Manche Motten** schlüpfen aus Seidenkokons, die an Ästen oder Stämmen hängen ([Brandywine Conservancy](https://brandywine.org/conservancy/blog/awaiting-emergence)).
+
+Erfunden ist die Mischung: Heuschrecken bauen keine Nester, bei uns springen sie einfach aus dem Gras. Keine echte Spinne baut ein Riesennetz und springt darin herum. Auch Donuts fressen Spinnen nicht, sie bewachen sie nur im Spiel.
 
 ## Selbst verändern
 
@@ -74,11 +80,16 @@ godot --path . -- --rolle=insekt
 # Xcode-Projekt fürs iPhone in bau/ios erzeugen
 TEAM_ID=ABCDE12345 ./werkzeug/iphone_projekt.sh
 
+# App für die Quest bauen (siehe unten)
+godot --headless --path . --export-debug Quest bau/SwarmAlarm-Quest.apk
+
 # Vorschau-Videos aufnehmen
 ./werkzeug/aufnehmen.sh docs/video
 ```
 
 Mit der Maus: linke Taste Start und Beben, rechte Taste Faden, F Klebnetz, E fressen, WASD laufen, Leertaste springen.
+
+Für die Quest braucht man außerdem das Android SDK, ein JDK, die Android-Bauvorlage (Godot-Menü „Projekt“, „Android-Build-Vorlage installieren“) und das [OpenXR-Vendors-Plugin](https://github.com/GodotVR/godot_openxr_vendors) in Version 5.2.1. Es gehört in `addons/godotopenxrvendors` und liegt wegen seiner Größe nicht in diesem Repo.
 
 Die Simulator-Version lässt sich mit Godot 4.8 auf Macs mit Apple-Chip nicht bauen. Zum Testen braucht man ein echtes iPhone.
 
@@ -87,6 +98,10 @@ Die Simulator-Version lässt sich mit Godot 4.8 auf Macs mit Apple-Chip nicht ba
 Die Geräusche und die Musik in `toene/` wurden mit [ElevenLabs](https://elevenlabs.io) erzeugt (Sound Effects v3 und Music v2.5). Danach wurden sie am Mac geschnitten und in der Lautstärke angeglichen.
 
 Fehlt eine Datei, berechnet das Spiel den Ton selbst. Die Beschreibungen, aus denen die Töne entstanden sind, stehen in `werkzeug/toene_erzeugen.py`. Das Skript kann fehlende Dateien auch neu erzeugen. Der Schlüssel kommt nur aus der Umgebungsvariable `ELEVENLABS_API_KEY`.
+
+## Wald
+
+Gras, Farne, Blumen, Steine, Baumstumpf und Rinden sind Foto-Scans von [Poly Haven](https://polyhaven.com) (Lizenz CC0). `werkzeug/scans_umbauen.gd` macht daraus kleine Modelle, die auch die Quest 2 schaffen sollen.
 
 ## Schrift
 

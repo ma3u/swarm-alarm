@@ -27,7 +27,9 @@ var _zeit := randf() * 10.0
 var _v := 0.0
 var _letzte := Vector3.ZERO
 var _ziel_pos := Vector3.ZERO
-var _ziel_dreh := Vector3.ZERO
+var _ziel_dreh := Quaternion.IDENTITY
+var _schlupf := 1.0               # 0..1: kommt gerade aus dem Nest
+var aufrecht := false              # Startseite: steht auf einem Ast statt im Netz
 var _laut: AudioStreamPlayer3D
 var _ruf: AudioStreamPlayer3D     # Klackern, Schmatzen, Zischen
 var _ruf_uhr := randf_range(0.5, 4.0)
@@ -315,19 +317,24 @@ func ton_an() -> void:
 ## Neue Lage von außen. Das Modell gleitet weich dorthin.
 func setze(p: Vector3, yaw: float, pitch: float, sofort := false) -> void:
 	_ziel_pos = p
-	_ziel_dreh = Vector3(pitch, yaw, 0)
+	_ziel_dreh = ((Basis.IDENTITY if aufrecht else Bewegung.grund(art)) * Basis.from_euler(Vector3(pitch, yaw, 0))).get_rotation_quaternion()
 	if sofort or _erste or position.distance_to(p) > 2.5:
 		position = p
-		rotation = _ziel_dreh
+		quaternion = _ziel_dreh
 		_letzte = p
 		_erste = false
 
+## Kommt aus seinem Nest gekrochen.
+func schluepfen() -> void:
+	_schlupf = 0.0
+
 func _process(dt: float) -> void:
 	_zeit += dt
+	_schlupf = minf(1.0, _schlupf + dt / 0.9)
+	_koerper.scale = Vector3.ONE * lerpf(0.15, 1.0, smoothstep(0.0, 1.0, _schlupf))
 	var w := 1.0 - exp(-18.0 * dt)
 	position = position.lerp(_ziel_pos, w)
-	rotation.x = lerp_angle(rotation.x, _ziel_dreh.x, w)
-	rotation.y = lerp_angle(rotation.y, _ziel_dreh.y, w)
+	quaternion = quaternion.slerp(_ziel_dreh, w)
 	var echt := position.distance_to(_letzte) / maxf(dt, 0.001)
 	_letzte = position
 	_v = lerpf(_v, gang if gang >= 0.0 else minf(echt, 4.0), 0.25)

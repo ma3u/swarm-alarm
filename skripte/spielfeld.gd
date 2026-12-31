@@ -1,38 +1,46 @@
 class_name Spielfeld
 extends Node3D
-## Der düstere Riesenwald: Spinnennetz am Boden, Leckerbissen, eingesponnene Beute und alle Effekte.
+## Das große klebrige Netz zwischen den Bäumen: Leckerbissen, eingesponnene Beute, Licht und alle Effekte.
 
-const BODEN_SHADER := "
+const NETZ_SHADER := "
 shader_type spatial;
-render_mode unshaded, cull_back;
-varying vec3 welt;
+render_mode unshaded, cull_disabled, blend_mix, depth_draw_never;
+varying vec3 ort;
 float zufall(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); }
 float rauschen(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(zufall(i), zufall(i + vec2(1, 0)), f.x), mix(zufall(i + vec2(0, 1)), zufall(i + vec2(1, 1)), f.x), f.y);
 }
-void vertex() { welt = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() { ort = VERTEX; }
 void fragment() {
-	float r = length(welt.xz);
-	float licht = 0.08 + 1.35 * exp(-r * r / 9.0);       // Hell ist es nur in der Mitte
-	float w = atan(welt.x, welt.z) / 6.2831853 * 26.0;
+	float r = length(ort.xz);
+	float w = atan(ort.x, ort.z) / 6.2831853 * 30.0;
 	float f = fract(w);
-	float speiche = min(f, 1.0 - f) * 6.2831853 / 26.0 * r;
-	float durchhang = r + 0.10 * sin(3.14159 * f) * (0.3 + r * 0.25);
-	float g = fract(durchhang / 0.36);
-	float quer = min(g, 1.0 - g) * 0.36;
-	float dicke = 0.005 + 0.002 * r;
-	float netz = 1.0 - smoothstep(6.9, 7.3, r);
-	float faden = netz * max(1.0 - smoothstep(dicke * 0.5, dicke * 1.6, speiche), 0.85 * (1.0 - smoothstep(dicke * 0.4, dicke * 1.4, quer)));
-	// Der Waldboden liegt tief unter dem Netz. Der Blick geht durch die Maschen hindurch.
-	vec3 blick = normalize(welt - (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz);
-	vec2 unten = welt.xz + blick.xz * min(2.4 / max(0.05, -blick.y), 9.0);
-	float n = rauschen(unten * 1.6) * 0.6 + rauschen(unten * 5.5) * 0.4;
-	float ru = length(unten);
-	vec3 erde = mix(vec3(0.012, 0.03, 0.012), vec3(0.09, 0.14, 0.045), n * n) * (0.30 + 2.2 * exp(-ru * ru / 9.0) + 2.4 * exp(-r * r / 8.0));
-	float tau = pow(rauschen(welt.xz * 16.0 + TIME * 0.25), 5.0);
-	vec3 seide = mix(vec3(0.60, 0.66, 0.56), vec3(1.0, 1.0, 0.86), tau) * (licht * 0.85 + 0.05 + tau * 0.35);
-	ALBEDO = mix(erde, seide, faden * 0.92);
+	float speiche = min(f, 1.0 - f) * 6.2831853 / 30.0 * r;
+	float durchhang = r + 0.10 * sin(3.14159 * f) * (0.2 + r * 0.22) + 0.04 * rauschen(vec2(floor(w), r * 1.5));
+	float g = fract(durchhang / 0.21);
+	float quer = min(g, 1.0 - g) * 0.21;
+	float punkt = length(fwidth(ort.xz)) * 0.8;               // So groß ist ein Bildpunkt auf dem Netz
+	float dick_s = 0.0075; float dick_q = 0.0048;
+	float bs = max(dick_s, punkt); float bq = max(dick_q, punkt);
+	float s = (1.0 - smoothstep(bs * 0.4, bs * 1.3, speiche)) * clamp(dick_s / bs * 1.5, 0.3, 1.0);
+	float q = (1.0 - smoothstep(bq * 0.4, bq * 1.3, quer)) * clamp(dick_q / bq * 1.5, 0.22, 1.0) * step(0.25, r);
+	float perle = pow(0.5 + 0.5 * sin(f * 6.2831853 / 30.0 * r * 90.0 + floor(durchhang / 0.21) * 2.1), 6.0);   // Klebetropfen
+	float tau = pow(rauschen(ort.xz * 9.0 + TIME * 0.2), 4.0);
+	float rand = 1.0 - smoothstep(4.3, 4.7, r + rauschen(vec2(w * 0.7, 1.0)) * 0.5);
+	float licht = 0.30 + 0.85 * exp(-r * r / 9.0);            // Hell ist es nur in der Mitte
+	ALBEDO = mix(vec3(0.72, 0.80, 0.70), vec3(1.0, 1.0, 0.9), max(tau, perle * 0.6)) * (licht + tau * 0.5);
+	ALPHA = clamp(max(s, q * (0.75 + 0.5 * perle)), 0.0, 1.0) * rand;
+}
+"
+const DUNST_SHADER := "
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled;
+uniform float dicht = 0.0;
+void fragment() {
+	float mitte = max(0.0, dot(NORMAL, VIEW));                // Zum Rand hin wird die Wolke dünn
+	ALBEDO = mix(vec3(0.20, 0.32, 0.05), vec3(0.50, 0.72, 0.16), mitte);
+	ALPHA = pow(mitte, 2.2) * dicht;
 }
 "
 const LICHT_SHADER := "
@@ -57,10 +65,10 @@ var _wolken := []          # [Ort, Restzeit]
 func _ready() -> void:
 	var u := Environment.new()
 	u.background_mode = Environment.BG_COLOR
-	u.background_color = Color(0.012, 0.045, 0.022)
+	u.background_color = Color(0.022, 0.066, 0.038)
 	u.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	u.ambient_light_color = Color(0.68, 0.9, 0.66)
-	u.ambient_light_energy = 0.42
+	u.ambient_light_energy = 0.55
 	var himmel := ProceduralSkyMaterial.new()       # Nur für Spiegelungen auf den nassen Panzern
 	himmel.sky_top_color = Color(0.42, 0.50, 0.34)
 	himmel.sky_horizon_color = Color(0.03, 0.10, 0.05)
@@ -72,191 +80,101 @@ func _ready() -> void:
 	u.sky.radiance_size = Sky.RADIANCE_SIZE_128
 	u.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	u.fog_enabled = true
-	u.fog_light_color = Color(0.02, 0.07, 0.035)
-	u.fog_density = 0.075
+	u.fog_light_color = Color(0.022, 0.066, 0.038)    # Wie der Hintergrund: Bäume verschwinden im Dunst
+	u.fog_mode = Environment.FOG_MODE_DEPTH
+	u.fog_density = 1.0
+	u.fog_depth_begin = 4.0
+	u.fog_depth_end = 21.0
+	u.fog_depth_curve = 0.9
 	u.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.environment = u
 	add_child(we)
+	u.sky_rotation = Regeln.WALD.get_euler()
+	var wald := Wald.new()                          # Im Wald ist oben wirklich oben
+	wald.transform = Transform3D(Regeln.WALD, Vector3(0, Regeln.BODEN, 0))
+	add_child(wald)
 	var mond := DirectionalLight3D.new()
 	mond.rotation = Vector3(-0.85, 0.7, 0)
 	mond.light_color = Color(0.86, 0.97, 0.9)
 	mond.light_energy = 0.4
-	add_child(mond)
+	wald.add_child(mond)
 	var gegen := DirectionalLight3D.new()      # Kaltes Gegenlicht, damit die Panzer glänzen
 	gegen.rotation = Vector3(-0.35, -2.4, 0)
 	gegen.light_color = Color(0.45, 0.75, 1.0)
 	gegen.light_energy = 0.35
-	add_child(gegen)
+	wald.add_child(gegen)
 	var strahl := SpotLight3D.new()                 # Ein Lichtkegel fällt durch das Blätterdach
-	strahl.position = Vector3(0, 7.5, -0.2)
-	strahl.rotation.x = -PI / 2
+	strahl.position = Vector3(0.6, 7.0, 3.2)
+	strahl.basis = Basis.looking_at(-strahl.position)
 	strahl.light_color = Color(0.96, 1.0, 0.82)
 	strahl.light_energy = 9.0
-	strahl.spot_range = 11.0
-	strahl.spot_angle = 27.0
+	strahl.spot_range = 13.0
+	strahl.spot_angle = 24.0
 	strahl.spot_angle_attenuation = 0.7
 	strahl.spot_attenuation = 0.6
-	add_child(strahl)
-	var kegel := Formen.rohr(0.9, 3.3, 7.0, 40)
+	wald.add_child(strahl)
+	var schimmer := OmniLight3D.new()               # Schwaches Licht im Unterholz, damit man Gras und Blumen sieht
+	schimmer.position = Vector3(0.5, -1.6, -3.4)
+	schimmer.light_color = Color(0.85, 1.0, 0.62)
+	schimmer.light_energy = 2.2
+	schimmer.omni_range = 8.5
+	schimmer.omni_attenuation = 0.8
+	wald.add_child(schimmer)
+	var kegel := Formen.rohr(0.5, 2.7, 8.0, 40)
 	kegel.cap_top = false
 	kegel.cap_bottom = false
 	var km := ShaderMaterial.new()
 	km.shader = Shader.new()
 	km.shader.code = LICHT_SHADER
-	Formen.teil(self, kegel, km, Vector3(0, Regeln.BODEN + 3.5, -0.1))
-	_boden_bauen()
-	_wald_bauen()
+	var k := Formen.teil(wald, kegel, km, Vector3(0.3, 3.0, 1.2))
+	k.basis = Basis(Quaternion(Vector3.UP, strahl.position.normalized()))
+	_netz_bauen()
 	_futter_bauen()
-
-func _boden_bauen() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 64
-	var radien := [0.0, 2.0, 4.0, Regeln.FELD_RADIUS + 3.5]
-	for j in 3:
-		for i in n:
-			var a := TAU * i / n
-			var b := TAU * (i + 1) / n
-			var p := [_kreis(a, radien[j]), _kreis(b, radien[j]), _kreis(b, radien[j + 1]), _kreis(a, radien[j + 1])]
-			for q: int in [0, 2, 1, 0, 3, 2]:
-				st.set_normal(Vector3.UP)
-				st.add_vertex(p[q])
-	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = BODEN_SHADER
-	Formen.teil(self, st.commit(), mat, Vector3(0, Regeln.BODEN, 0))
-
-static func _blattstoff() -> StandardMaterial3D:
-	var m := Formen.stoff(Color("3f8f30"))
-	m.roughness = 0.8
-	return m
 
 static func _kreis(a: float, r: float) -> Vector3:
 	return Vector3(cos(a) * r, 0, sin(a) * r)
 
-func _wald_bauen() -> void:
+func _netz_bauen() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 48:
+		for p: Vector3 in [Vector3.ZERO, _kreis(TAU * i / 48, 4.8), _kreis(TAU * (i + 1) / 48, 4.8)]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(p)
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = NETZ_SHADER
+	Formen.teil(self, st.commit(), mat, Vector3(0, Regeln.BODEN, 0))
 	var stoffe := {
-		"stein": Bau.panzer(Color("6d6a5c"), 0.7), "moos": Bau.panzer(Color("5f7a2c"), 0.8), "stiel": Bau.panzer(Color("b8ac8c"), 0.5),
-		"hut": Bau.panzer(Color("7c2b3f"), 0.25), "rinde": Bau.panzer(Color("4a4a2e"), 0.85, 1.3), "laub": Bau.panzer(Color("2f6b2a"), 0.7, 1.1), "farn": Formen.stoff(Color("4c9a35")), "halm": _blattstoff(), "tropfen": Formen.stoff(Color("e6ffd0"), 0.6), "warze": Formen.stoff(Color("d8e86a"), 0.7), "holz": Bau.panzer(Color("5b4632"), 0.75),
-		"faden": Formen.stoff(Color(0.85, 0.88, 0.8), 0.15), "beute": Bau.panzer(Color("e3e2d2"), 0.6), "dunkel": Bau.panzer(Color("2a1a14"), 0.2),
+		"faden": Formen.stoff(Color(0.80, 0.86, 0.78), 0.12), "beute": Bau.panzer(Color("d9d8c6"), 0.75, 0.5), "dunkel": Bau.panzer(Color("2a1a14"), 0.2),
 	}
 	var z := RandomNumberGenerator.new()
 	z.seed = 11
 	var b := Bau.new(31)
-	for s: Vector3 in Regeln.STEINE:
-		var o := Vector3(s.x, Regeln.BODEN, s.y)
-		# Morsche Baumstümpfe ragen von unten durch das Netz und halten es
-		b.bogen("rinde", [o + Vector3(0, -2.4, 0), o + Vector3(0, -0.2, 0), o + Vector3(0, 0.36, 0)], s.z * 1.15, s.z * 0.86, 12)
-		b.kugel("moos", o + Vector3(0, 0.34, 0), Vector3(s.z * 0.95, 0.12, s.z * 0.95), Vector3.ZERO, 14)
-		for j in 6:
-			var w := TAU * j / 6.0
-			b.stab("faden", o + Vector3(0, 0.22, 0) + _kreis(w, s.z * 0.9), o + _kreis(w + 0.3, s.z + 0.45), 0.004, 0.003, 3)
-	# Riesige kranke Pilze
-	var spitzen := []
-	for i in 6:
-		var o := _kreis(TAU * i / 6.0 + z.randf_range(-0.2, 0.2), z.randf_range(7.6, 8.4)) + Vector3(0, Regeln.BODEN, 0)
-		var h := z.randf_range(1.0, 2.3)
-		var schief := Vector3(z.randf_range(-0.3, 0.3), 0, z.randf_range(-0.3, 0.3)) * h * 0.5
-		var kopf := o + schief + Vector3(0, h, 0)
-		b.bogen("stiel", [o, o + schief * 0.2 + Vector3(0, h * 0.4, 0), kopf], h * 0.09, h * 0.05, 9)
-		b.kugel("hut", kopf, Vector3(h * 0.36, h * 0.2, h * 0.36), Vector3(z.randf_range(-0.2, 0.2), 0, z.randf_range(-0.2, 0.2)), 16)
-		for j in 7:
-			var a := z.randf() * TAU
-			var r := z.randf_range(0.1, 0.8)
-			b.kugel("warze", kopf + Vector3(cos(a) * r * h * 0.34, sqrt(1.0 - r * r) * h * 0.2, sin(a) * r * h * 0.34), Vector3.ONE * h * z.randf_range(0.014, 0.034), Vector3.ZERO, 7)
-		spitzen.append(kopf)
-	# Tote Äste, die sich über das Feld krallen
-	for i in 9:
-		var a := TAU * i / 9.0 + 0.3
-		var p := [_kreis(a, 8.6) + Vector3(0, 0.6, 0)]
+	for i in 30:                                   # Haltefäden vom Netzrand zu Stämmen und Ästen
+		var w := PI / 2 - TAU * i / 30.0
+		var weit := minf(4.7 / maxf(0.01, absf(cos(w))), 4.6 / maxf(0.01, absf(sin(w))))
+		if weit > 4.4:
+			b.stab("faden", _kreis(w, 4.0) + Vector3(0, Regeln.BODEN, 0), _kreis(w + z.randf_range(-0.04, 0.04), weit + 0.2) + Vector3(0, Regeln.BODEN + z.randf_range(-0.15, 0.15), 0), 0.008, 0.01, 4)
+	for s: Vector3 in Regeln.STEINE:               # Eingesponnene Beute klebt im Netz und gibt Deckung
+		var o := Vector3(s.x, Regeln.BODEN + 0.04, s.y)
+		var dreh := z.randf() * TAU
+		var lang := _kreis(dreh, s.z)
+		b.kugel("beute", o, Vector3(s.z * 0.95, s.z * 0.55, s.z * 0.6), Vector3(0, -dreh, 0), 16)
+		for j in 26:
+			var a := z.randf_range(-0.9, 0.9)
+			var breit := s.z * 0.62 * sqrt(1.0 - a * a)
+			var quer := _kreis(dreh + PI / 2 + z.randf_range(-0.3, 0.3), breit)
+			var hoch := Vector3(0, s.z * 0.56 * sqrt(1.0 - a * a), 0)
+			b.stab("faden", o + lang * a - quer, o + lang * a * 0.95 + hoch, 0.004, 0.004, 3)
+			b.stab("faden", o + lang * a * 0.95 + hoch, o + lang * a + quer, 0.004, 0.004, 3)
 		for j in 4:
-			p.append(_kreis(a + z.randf_range(-0.12, 0.12), 8.4 - j * z.randf_range(0.5, 0.95)) + Vector3(0, 2.0 + j * 0.95 + z.randf_range(-0.2, 0.3), 0))
-		b.bogen("holz", p, 0.2, 0.02, 7)
-		spitzen.append(p[4])
-		# Eingesponnene Beute hängt herunter
-		if i % 2 == 0:
-			var hang: Vector3 = p[3]
-			var u := hang - Vector3(0, z.randf_range(0.7, 1.4), 0)
-			b.stab("faden", hang, u, 0.008, 0.008, 4)
-			b.kugel("beute", u - Vector3(0, 0.26, 0), Vector3(0.12, 0.28, 0.12), Vector3(0, 0, z.randf_range(-0.15, 0.15)), 12)
-			for j in 5:
-				b.stab("faden", u + Vector3(-0.11, -0.12 - j * 0.07, 0.07), u + Vector3(0.11, -0.16 - j * 0.07, 0.07), 0.006, 0.006, 3)
-			for j in 3:
-				b.stab("dunkel", u + Vector3(0.09, -0.2 - j * 0.07, 0), u + Vector3(0.25, -0.28 - j * 0.09, 0.05), 0.012, 0.002, 4)
-	_baeume(b, z)
-	_farne(b, z)
-	# Große klebrige Netze zwischen den Bäumen
-	for a: float in [-PI / 2, PI * 0.12, PI * 0.86]:
-		_haengenetz(b, _kreis(a, 7.0) + Vector3(0, Regeln.BODEN + 2.5, 0), 2.7, z)
-	for i in 26:                                   # Tragseile vom Netzrand zu den Bäumen
-		var w := PI / 2 - TAU * i / 26.0
-		b.stab("faden", _kreis(w, 6.9) + Vector3(0, Regeln.BODEN, 0), _kreis(w + z.randf_range(-0.12, 0.12), 9.4) + Vector3(0, Regeln.BODEN + z.randf_range(0.6, 2.6), 0), 0.007, 0.005, 3)
-	for i in spitzen.size():
-		var ende: Vector3 = spitzen[(i * 5 + 3) % spitzen.size()]
-		if spitzen[i].distance_to(ende) < 9.0:
-			b.stab("faden", spitzen[i], ende, 0.007, 0.007, 3)
-		b.stab("faden", spitzen[i], spitzen[(i + 1) % spitzen.size()], 0.007, 0.007, 3)
+			var bein := o + lang * (0.5 - j * 0.3) + Vector3(0, s.z * 0.3, 0)
+			b.bogen("dunkel", [bein, bein + _kreis(dreh + PI / 2, s.z * 0.7) + Vector3(0, 0.1, 0), bein + _kreis(dreh + PI / 2 + 0.3, s.z * 1.1) - Vector3(0, 0.05, 0)], 0.014, 0.004, 5)
+		for j in 8:
+			b.stab("faden", o + _kreis(TAU * j / 8.0, s.z * 0.6), o + _kreis(TAU * j / 8.0 + 0.2, s.z + 0.3) - Vector3(0, 0.04, 0), 0.005, 0.003, 3)
 	Bau.zeigen(self, b.fertig(), stoffe)
-
-func _baeume(b: Bau, z: RandomNumberGenerator) -> void:
-	for i in 12:
-		var a := TAU * i / 12.0 + 0.24
-		var o := _kreis(a, z.randf_range(8.6, 10.4)) + Vector3(0, Regeln.BODEN - 2.0, 0)
-		var d := z.randf_range(0.45, 0.85)
-		var s := Vector3(z.randf_range(-0.6, 0.6), 0, z.randf_range(-0.6, 0.6))
-		b.bogen("rinde", [o, o + s * 0.4 + Vector3(0, 2.6, 0), o + s + Vector3(0, 5.6, 0), o + s * 1.2 + Vector3(0, 11.0, 0)], d, d * 0.55, 11)
-		for j in 5:                                # Wurzeln
-			var w := TAU * j / 5.0 + z.randf()
-			b.bogen("rinde", [o + Vector3(0, 0.9, 0) + _kreis(w, d * 0.7), o + Vector3(0, 0.4, 0) + _kreis(w, d * 1.5), o + Vector3(0, 0.1, 0) + _kreis(w + 0.2, d * 2.6)], d * 0.3, 0.04, 6)
-		for j in 4:                                # Moos
-			var w := z.randf() * TAU
-			b.kugel("moos", o + s * 0.3 + Vector3(0, z.randf_range(0.5, 3.6), 0) + _kreis(w, d * 0.8), Vector3(d * 0.42, z.randf_range(0.25, 0.7), d * 0.42), Vector3.ZERO, 9)
-		for j in 3:                                # Blätterdach
-			b.kugel("laub", o + s + Vector3(z.randf_range(-1.6, 1.6), z.randf_range(7.4, 9.4), z.randf_range(-1.6, 1.6)), Vector3(2.0, 0.9, 2.0) * z.randf_range(0.7, 1.15), Vector3.ZERO, 12)
-		var r := o + s + _kreis(a + PI, 1.4) + Vector3(0, 7.4, 0)      # Ranken
-		b.bogen("farn", [r, r + Vector3(0.1, -1.2, 0.1), r + Vector3(-0.1, -2.4, 0), r + Vector3(0.05, -3.3, 0.05)], 0.02, 0.008, 4)
-		for j in 9:
-			var p := r + Vector3(0, -0.35 * j - 0.2, 0)
-			b.blatt("halm", p, p + _kreis(j * 2.4, 0.24) + Vector3(0, -0.12, 0), 0.06)
-
-func _farne(b: Bau, z: RandomNumberGenerator) -> void:
-	for i in 30:
-		var o := _kreis(TAU * i / 30.0 + z.randf_range(-0.1, 0.1), z.randf_range(7.4, 8.8)) + Vector3(0, Regeln.BODEN, 0)
-		var g := z.randf_range(0.7, 1.5)
-		for j in 7:
-			var w := TAU * j / 7.0 + z.randf_range(-0.3, 0.3)
-			var alt := o
-			for k in range(1, 7):
-				var q := k / 6.0
-				var p := o + _kreis(w, g * q * 0.9) + Vector3(0, g * (1.25 * q - 1.0 * q * q), 0)
-				var quer := _kreis(w + PI / 2, g * 0.22 * (1.15 - q))
-				b.blatt("halm", alt, p, 0.012 * g)
-				b.blatt("halm", p, p + quer + _kreis(w, 0.08 * g), 0.035 * g)
-				b.blatt("halm", p, p - quer + _kreis(w, 0.08 * g), 0.035 * g)
-				alt = p
-
-## Ein senkrechtes Radnetz mit klebrigen Tropfen, das zur Spinne zeigt.
-func _haengenetz(b: Bau, mitte: Vector3, gross: float, z: RandomNumberGenerator) -> void:
-	var rechts := Vector3(mitte.x, 0, mitte.z).normalized().cross(Vector3.UP)
-	var n := 17
-	var ecken := []
-	for i in n:
-		var a := TAU * i / n
-		ecken.append((rechts * cos(a) + Vector3.UP * sin(a) * 0.85) * gross * z.randf_range(0.85, 1.12))
-	for i in n:
-		b.stab("faden", mitte, mitte + ecken[i] * 1.25, 0.009, 0.009, 3)
-		for j in 11:
-			var q := (j + 1.5) / 12.0
-			var p: Vector3 = mitte + ecken[i] * q
-			var p2: Vector3 = mitte + ecken[(i + 1) % n] * q
-			if z.randf() < 0.05:
-				continue                           # Ein paar Fäden sind gerissen
-			var m := p.lerp(p2, 0.5).lerp(mitte, 0.05) - Vector3(0, 0.03, 0)
-			b.stab("faden", p, m, 0.0065, 0.0065, 3)
-			b.stab("faden", m, p2, 0.0065, 0.0065, 3)
-			if z.randf() < 0.4:
-				b.kugel("tropfen", m, Vector3(0.016, 0.024, 0.016), Vector3.ZERO, 5)
 
 func _futter_bauen() -> void:
 	var stoffe := {
@@ -314,7 +232,8 @@ func _futter_bauen() -> void:
 					b.stab("blatt", Vector3(0, 0.12, 0), _kreis(a, 0.09) + Vector3(0, 0.135, 0), 0.022, 0.002, 5)
 		var n := Node3D.new()
 		n.position = Regeln.futter_ort(i)
-		n.rotation.y = -deg_to_rad(Regeln.FUTTER[i][1])
+		if i in [1, 2, 4]:                          # Donut und Käse zeigen der Spinne ihre Oberseite
+			n.basis = Regeln.WALD
 		add_child(n)
 		Bau.zeigen(n, b.fertig(), stoffe)
 		_happen.append(n)
@@ -322,7 +241,7 @@ func _futter_bauen() -> void:
 		var f := Bau.new(60 + i)
 		for j in 9:
 			var a := TAU * j / 9.0
-			f.stab("faden", _kreis(a, 0.1) + Vector3(0, 0.06, 0), _kreis(a + 0.25, 0.34) + Vector3(0, -0.135, 0), 0.004, 0.003, 3)
+			f.stab("faden", _kreis(a, 0.1) + Vector3(0, 0.08, 0), _kreis(a + 0.25, 0.34) + Vector3(0, -0.03, 0), 0.004, 0.003, 3)
 			f.stab("faden", _kreis(a, 0.2) + Vector3(0, -0.02, 0), _kreis(a + TAU / 9.0, 0.2) + Vector3(0, -0.02, 0), 0.003, 0.003, 3)
 		Bau.zeigen(self, f.fertig(), stoffe, Regeln.futter_ort(i))
 
@@ -368,11 +287,11 @@ func funken(ort: Vector3, farbe: Color, menge := 18) -> void:
 	p.lifetime = 0.6
 	p.one_shot = true
 	p.explosiveness = 1.0
-	p.direction = Vector3.UP
+	p.direction = Regeln.OBEN
 	p.spread = 180.0
 	p.initial_velocity_min = 1.0
 	p.initial_velocity_max = 3.2
-	p.gravity = Vector3(0, -5, 0)
+	p.gravity = -Regeln.OBEN * 5.0
 	p.position = ort
 	add_child(p)
 	p.emitting = true
@@ -388,17 +307,20 @@ func welle(ort: Vector3, farbe: Color, weite: float) -> void:
 
 func wolke(ort: Vector3) -> void:
 	_wolken.append([ort, Regeln.WOLKE_DAUER])
-	var m := Formen.stoff(Color(0.45, 0.85, 0.2, 0.0), 0.0, true)
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = DUNST_SHADER
+	m.set_shader_parameter("dicht", 0.0)
 	var n := Node3D.new()
 	n.position = ort
 	add_child(n)
-	for i in 7:
-		var r := Regeln.WOLKE_RADIUS * randf_range(0.4, 0.62)
-		Formen.teil(n, Formen.kugel(r, 10), m, Vector3(randf_range(-1, 1), randf_range(-0.2, 0.7), randf_range(-1, 1)) * Regeln.WOLKE_RADIUS * 0.5)
+	for i in 11:
+		var r := Regeln.WOLKE_RADIUS * randf_range(0.35, 0.62)
+		Formen.teil(n, Formen.kugel(r, 20), m, Vector3(randf_range(-1, 1), randf_range(-0.2, 0.7), randf_range(-1, 1)) * Regeln.WOLKE_RADIUS * 0.5)
 	var t := create_tween()
-	t.tween_property(m, "albedo_color:a", 0.34, 0.3)
+	t.tween_property(m, "shader_parameter/dicht", 0.4, 0.3)
 	t.parallel().tween_property(n, "rotation:y", 1.5, Regeln.WOLKE_DAUER)
-	t.tween_property(m, "albedo_color:a", 0.0, 0.5)
+	t.tween_property(m, "shader_parameter/dicht", 0.0, 0.5)
 	t.tween_callback(n.queue_free)
 
 func faden(von: Vector3, nach: Vector3) -> void:

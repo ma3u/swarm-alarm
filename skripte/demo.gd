@@ -8,7 +8,7 @@ var held: Verteidiger.Tier
 var anzeige: HandyAnzeige
 var kamera: Camera3D
 var uhr := 0.0
-var _blick := Vector3(0, 0.9, -1.6)
+var _blick := Vector3(0, Regeln.BODEN - 0.6, 0)
 
 func beginnen(vert: Verteidiger, was: String) -> void:
 	v = vert
@@ -20,18 +20,17 @@ func beginnen(vert: Verteidiger, was: String) -> void:
 		v._entfernen(t)
 	for i in arten.size():
 		var t := v._neues_tier(arten[i], namen[i], 0, i)
-		var a := -1.15 + i * 0.46
-		var r := 3.0 + (i % 3) * 1.1
-		if was != "quest":
-			r += 0.8
-		t.b.pos = Vector3(sin(a) * r, Regeln.BODEN + (0.9 if t.b.fliegt() else 0.07), -cos(a) * r - 0.4)
+		if t.b.fliegt():
+			t.b.pos = Vector3(-1.2 + i * 0.5, Regeln.BODEN - 3.4 - (i % 3) * 0.6, -0.6 + (i % 2) * 0.7)
+		else:                                      # Schon ein Stück vom Nest weg, damit gleich etwas los ist
+			t.b.pos = Regeln.NESTER[arten[i]] * Vector3(0.75, 0, 0.75) + Vector3(0, Regeln.BODEN + 0.07, 0)
 		if held == null and arten[i] == was:
 			held = t
-			t.b.pos = Vector3(-1.0, Regeln.BODEN + (1.1 if t.b.fliegt() else 0.07), -5.6)
+			t.b.pos = Regeln.NESTER[was]
+			t.b._grenzen()
 			t.kann_pause = 0.8
-		t.lieblings = [1, 3, 2, 0, 4, 3][i] if t != held else 2
-		var d := Regeln.futter_ort(t.lieblings) - t.b.pos
-		t.b.yaw = atan2(-d.x, -d.z)
+		t.lieblings = [1, 2, 4, 0, 3, 3][i]
+		t.b.schau(Regeln.futter_ort(t.lieblings) - t.b.pos)
 		v._modell_dazu(t)
 	if held:
 		held.modell.schild.visible = false
@@ -46,7 +45,7 @@ func beginnen(vert: Verteidiger, was: String) -> void:
 		kamera.near = 0.03
 		add_child(kamera)
 		kamera.make_current()
-		InsektSpieler.kamera_folgen(kamera, held.b.pos, held.b.yaw, 1000.0)
+		InsektSpieler.kamera_folgen(kamera, held.b, 1000.0, v._kopf.global_position)
 		var c := CanvasLayer.new()
 		add_child(c)
 		anzeige = HandyAnzeige.new()
@@ -61,20 +60,18 @@ func _process(dt: float) -> void:
 	if held == null:
 		var nah := v._auto_ziel(9.0)
 		var ort := v._kopf.global_position
-		var ziel := _blick
+		var ziel := Vector3(ort.x * 0.6, Regeln.BODEN - 0.6, ort.z * 0.6)      # Geradeaus durch das Netz
 		if nah:
-			var d := (nah.b.pos - ort) * Vector3(1, 0, 1)
-			ziel = ort + d.normalized() * maxf(1.6, d.length() * 0.7)
-			ziel.y = 0.85
+			ziel = ziel.lerp(nah.b.pos, 0.4)
 		_blick = _blick.lerp(ziel, 1.0 - exp(-2.8 * dt))
-		v._kopf.look_at(_blick)
+		v._kopf.look_at(_blick, Regeln.OBEN)
 		return
 	if held.zustand == Verteidiger.FLIEGT:
 		if held.kann_pause <= 0.0 and held.flucht <= 0.0:
 			var d := held.b.pos.distance_to(Regeln.futter_ort(held.lieblings))
 			if d < 3.4 and d > 1.0:
 				v._faehigkeit(held)
-		InsektSpieler.kamera_folgen(kamera, held.b.pos, held.b.yaw, dt)
+		InsektSpieler.kamera_folgen(kamera, held.b, dt, v._kopf.global_position)
 	anzeige.phase = v.phase
 	anzeige.zeit = v.zeit
 	anzeige.leben = v.leben
@@ -84,7 +81,7 @@ func _process(dt: float) -> void:
 	anzeige.knopf_an = held.wirkt > 0.0
 	anzeige.zappeln = clampf((Regeln.GEFANGEN_MAX - held.uhr) / 2.4, 0, 1) if held.zustand == Verteidiger.GEFANGEN else -1.0
 	if held.zustand == Verteidiger.GEFANGEN:
-		InsektSpieler.kamera_folgen(kamera, held.b.pos, held.b.yaw, dt)
+		InsektSpieler.kamera_folgen(kamera, held.b, dt, v._kopf.global_position)
 	anzeige.gross_text = ""
 	if held.zustand != Verteidiger.TOT:
 		anzeige.wissen = ""

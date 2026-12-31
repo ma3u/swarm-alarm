@@ -4,7 +4,8 @@ extends Node3D
 ## Am Mac: Pfeiltasten und Leertaste, oder Maus statt Finger.
 
 enum { MENUE, VERBINDET, DRIN }
-const MENUE_ORT := Vector3(0.1, Regeln.BODEN, -2.75)
+const RUHE := Transform3D(Regeln.WALD, Vector3(0, Regeln.BODEN + Regeln.SPINNE_ABSTAND, 0))   # Kopf der Spinne in der Netzmitte
+const MENUE_ORT := Vector3(0.1, -0.57, -2.62)      # Auf dem Ast vor dem Netz, aufrecht gemessen
 const KOPF_LAENGE := 40          # 6 Werte Spielstand, 5 Leckerbissen, 7 Werte Fäden, Leben der Spinne, 3 x 7 Werte Spinne
 
 var netz: Netz
@@ -23,6 +24,7 @@ var modelle := {}                  # nr -> InsektModell der anderen
 var mein_modell: InsektModell
 var spinne: Riesenspinne
 var kamera: Camera3D
+var _buehne: Node3D                # Startseite: Hier ist oben wirklich oben
 var anzeige: HandyAnzeige
 
 var _kralle: Node3D
@@ -55,11 +57,14 @@ var _zug_uhr := 0.0
 var _welt_alt := PackedFloat32Array()
 var _ende_text := ""
 var _tot_text := ""
-var _spinnen_kopf := Transform3D(Basis.IDENTITY, Vector3(0, 1.62, 0.05))
+var _spinnen_kopf := RUHE
 var _faden_ende := Vector3.ZERO
 var reste := Regeln.volles_futter()
 
 func _ready() -> void:
+	_buehne = Node3D.new()
+	_buehne.transform = Transform3D(Regeln.WALD, Vector3(0, Regeln.BODEN, 0))
+	add_child(_buehne)
 	kamera = Camera3D.new()
 	kamera.fov = 68
 	kamera.near = 0.03
@@ -93,9 +98,10 @@ func _ready() -> void:
 		_name.text = optionen["name"]
 
 func _spinne_ruhe() -> void:
-	var k := Transform3D(Basis.IDENTITY, Vector3(0, 1.62, 0.05))
-	var r := Transform3D(Basis.from_euler(Vector3(0.5, -0.2, 0)), Vector3(0.38, 1.2, -0.3))
-	var l := Transform3D(Basis.from_euler(Vector3(0.1, 0.3, 0)), Vector3(-0.36, 1.15, -0.3))
+	var k := RUHE
+	k.origin += Regeln.WALD * Vector3(sin(_dreh * 0.7) * 0.15, sin(_dreh * 0.5) * 0.1, 0)
+	var r := k * Transform3D(Basis.from_euler(Vector3(0.5 + sin(_dreh * 1.3) * 0.2, -0.2, 0)), Vector3(0.42, -0.25, -0.42))
+	var l := k * Transform3D(Basis.from_euler(Vector3(0.1, 0.3 + sin(_dreh * 1.1) * 0.2, 0)), Vector3(-0.42, -0.25, -0.42))
 	spinne.setze(k, r, l)
 	_kralle.transform = r
 	_druese.transform = l
@@ -226,7 +232,8 @@ func _mein_modell_neu(f: Color) -> void:
 		mein_modell.queue_free()
 	mein_modell = InsektModell.new().bauen(_art, f, "")
 	mein_modell.licht_an()
-	add_child(mein_modell)
+	mein_modell.aufrecht = modus != DRIN
+	(self if modus == DRIN else _buehne).add_child(mein_modell)
 
 func _spiel_gefunden(adresse: String) -> void:
 	_gefunden = adresse
@@ -292,6 +299,8 @@ func _welt(w: PackedFloat32Array) -> void:
 		elif modelle.has(n):
 			var m: InsektModell = modelle[n]
 			var z := int(w[i + 6])
+			if z == Verteidiger.FLIEGT and not m.visible:
+				m.schluepfen()
 			kokon = kokon or z == Verteidiger.GEFANGEN
 			m.visible = z != Verteidiger.TOT
 			m.scale = Vector3.ONE * (0.35 if z == Verteidiger.GEFANGEN else (0.6 if m.get_meta("helfer") else 1.0))
@@ -389,8 +398,9 @@ func _erscheinen(d: Dictionary) -> void:
 	b.steigen = 0.0
 	mein_modell.visible = true
 	mein_modell.setze(b.pos, b.yaw, 0.0, true)
+	mein_modell.schluepfen()
 	anzeige.zappeln = -1.0
-	kamera_folgen(kamera, b.pos, b.yaw, 1000.0)
+	kamera_folgen(kamera, b, 1000.0, _spinnen_kopf.origin)
 
 func _melde(gross: String, klein: String, dauer: float) -> void:
 	anzeige.gross_text = gross
@@ -446,17 +456,28 @@ func _kann() -> void:
 	elif _art == "wespe":
 		_schub = Regeln.ARTEN[_art]["kann_dauer"]
 
-static func kamera_folgen(k: Camera3D, pos: Vector3, yaw: float, dt: float) -> void:
-	var hinten := Vector3(sin(yaw), 0, cos(yaw))
-	var ziel := pos + hinten * 0.95 + Vector3(0, 0.42, 0)
+## Bei Krabblern schaut man schräg auf das Netz: Hoch am Stick heißt hoch im Baum.
+## Fliegern fliegt die Kamera hinterher.
+static func kamera_folgen(k: Camera3D, t: Bewegung, dt: float, spinne_: Vector3) -> void:
+	var ziel: Vector3
+	var blick: Vector3
+	if t.fliegt():
+		var hinten := Regeln.FLUG * Vector3(sin(t.yaw), 0, cos(t.yaw))
+		ziel = t.pos + hinten * 0.95 + Regeln.OBEN * 0.36
+		blick = t.pos - hinten * 0.8 + Regeln.OBEN * 0.14
+	else:
+		var aussen := Vector3(t.pos.x, 0, t.pos.z)
+		aussen /= maxf(aussen.length(), 0.9)
+		ziel = t.pos + aussen * 0.62 + Vector3(0, 0.78, 0)
+		blick = t.pos - aussen * 0.45
+	var ab := ziel - spinne_                       # Nicht durch die Spinne hindurchfilmen
+	if not t.fliegt():
+		ab.y = 0.0
+	if ab.length() < 1.25:
+		ziel += (ab.normalized() if ab.length() > 0.05 else -Regeln.OBEN) * (1.25 - ab.length())
 	k.position = k.position.lerp(ziel, 1.0 - exp(-9.0 * dt))
-	k.position.y = maxf(k.position.y, Regeln.BODEN + 0.12)
-	for s: Vector3 in Regeln.STEINE:      # Nicht durch Steine hindurchfilmen
-		if Vector2(k.position.x - s.x, k.position.z - s.y).length() < s.z + 0.2:
-			k.position.y = maxf(k.position.y, Regeln.BODEN + 0.72)
-	var blick := pos - hinten * 0.8 + Vector3(0, 0.16, 0)
 	if k.position.distance_to(blick) > 0.05:
-		k.look_at_from_position(k.position, blick)
+		k.look_at_from_position(k.position, blick, Regeln.OBEN)
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
@@ -498,11 +519,11 @@ func _menue_schritt(dt: float) -> void:
 		mein_modell.maul = 1.0 - q
 		if t - dt < 4.0:
 			klang.spiele("biss")
-			feld.funken(ort + Vector3(0, 0.02, -0.3), Color("a8e02a"), 14)
+			feld.funken(_buehne.to_global(ort + Vector3(0, 0.02, -0.3)), Color("a8e02a"), 14)
 	mein_modell.setze(ort, dreh, kippen)
 	_schwarm_im_hintergrund(dt)
 	kamera.fov = 60
-	kamera.look_at_from_position(MENUE_ORT + Vector3(0.1 + sin(_dreh * 0.4) * 0.12, 0.27, -0.88), MENUE_ORT + Vector3(0, 0.16, 0))
+	kamera.look_at_from_position(_buehne.to_global(MENUE_ORT + Vector3(0.1 + sin(_dreh * 0.4) * 0.12, 0.2, -0.88)), _buehne.to_global(MENUE_ORT + Vector3(0, 0.2, 0)), Regeln.OBEN)
 	_spinne_ruhe()
 	_knopf_faerben(_los, Color("d8263c") if _gefunden != "" or _code.text != "" else Color("2f3b2a"), Color.WHITE)
 	if _meldung_uhr <= 0.0:
@@ -515,16 +536,14 @@ func _schwarm_im_hintergrund(dt: float) -> void:
 			add_child(m)
 			var g := Bewegung.new()
 			g.art = m.art
-			g.pos = MENUE_ORT + Vector3(-1.2 + i * 0.6, 0.4 if g.fliegt() else 0.07, 0.8)
+			g.pos = Vector3(-1.6 + i * 0.8, Regeln.BODEN - 1.0 if g.fliegt() else Regeln.BODEN + 0.07, 1.0)
 			g.yaw = i * 1.3
 			_statisten.append([m, g, i * 1.9])
 	for s: Array in _statisten:
 		var g: Bewegung = s[1]
 		var w: float = _dreh * 0.45 + s[2]
-		var ziel := MENUE_ORT + Vector3(cos(w) * 1.7, 0.75 + 0.3 * sin(w * 2.0) if g.fliegt() else 0.0, 1.15 + sin(w * 1.7) * 0.55)
-		var d := ziel - g.pos
-		var winkel := wrapf(atan2(-d.x, -d.z) - g.yaw, -PI, PI)
-		g.schritt(dt, Vector2(clampf(-winkel * 1.5, -1, 1), clampf(d.y, -1, 1) if g.fliegt() else 0.6), 0.7)
+		var ziel := Vector3(cos(w) * 1.9, Regeln.BODEN - 1.2 - 0.5 * sin(w * 2.0) if g.fliegt() else Regeln.BODEN, sin(w * 1.7) * 1.3)
+		g.schritt(dt, g.lenk_zu(ziel) * Vector2(1.0, 1.0 if g.fliegt() else 0.6), 0.7)
 		s[0].setze(g.pos, g.yaw, g.pitch)
 
 func _statisten_weg() -> void:
@@ -576,7 +595,7 @@ func _spiel_schritt(dt: float) -> void:
 				anzeige.gross_text = _tot_text
 				anzeige.klein_text = "Neuer Angriff in %d" % maxi(1, ceili(_tot_uhr))
 				_meldung_uhr = 0.05
-	kamera_folgen(kamera, b.pos, b.yaw, dt)
+	kamera_folgen(kamera, b, dt, _spinnen_kopf.origin)
 	anzeige.futter_suchen(kamera, b.pos, reste)
 	if _meldung_uhr <= 0.0:
 		anzeige.gross_text = _ende_text
@@ -587,8 +606,7 @@ func _spiel_schritt(dt: float) -> void:
 func _auto() -> Vector2:
 	if zustand == Verteidiger.GEFANGEN and randf() < 6.0 * get_process_delta_time():   # Etwa 6 Mal tippen pro Sekunde
 		_zappeln()
-	var d := Regeln.futter_ort(maxi(0, Regeln.naechstes_futter(b.pos, reste))) - b.pos
-	if d.length() < 2.5 and randf() < get_process_delta_time():
+	var ziel := Regeln.futter_ort(maxi(0, Regeln.naechstes_futter(b.pos, reste)))
+	if b.pos.distance_to(ziel) < 2.5 and randf() < get_process_delta_time():
 		_kann()
-	var winkel := wrapf(atan2(-d.x, -d.z) - b.yaw, -PI, PI)
-	return Vector2(clampf(-winkel * 1.5, -1, 1), 0.8 if not b.fliegt() else clampf(d.y, -1, 1))
+	return b.lenk_zu(ziel)

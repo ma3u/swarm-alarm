@@ -111,15 +111,15 @@ static func _teile_bauen() -> void:
 
 func setze(kopf: Transform3D, rechts: Transform3D, links: Transform3D) -> void:
 	_gesicht.transform = kopf
-	var v := -kopf.basis.z
+	var v := -kopf.basis.z + kopf.basis.y * 0.5      # Sie schaut aufs Netz: Oben am Kopf ist im Netz vorne
 	if Vector2(v.x, v.z).length() > 0.2:
 		_yaw = lerp_angle(_yaw, atan2(-v.x, -v.z), 0.1)
 	var dreh := Basis(Vector3.UP, _yaw)
-	var mitte := kopf.origin + dreh * Vector3(0, -0.08, 0.26)
+	var mitte := kopf.origin + dreh * Vector3(0, -0.16, 0.3)
 	_leib.transform = Transform3D(dreh, mitte)
-	_glied(_arme["r"], kopf.origin + dreh * Vector3(0.17, -0.14, 0.12), rechts.origin + rechts.basis.z * 0.02, dreh * Vector3(0.9, 0.55, 0.1), OBEN, UNTEN)
-	_glied(_arme["l"], kopf.origin + dreh * Vector3(-0.17, -0.14, 0.12), links.origin + links.basis.z * 0.02, dreh * Vector3(-0.9, 0.55, 0.1), OBEN, UNTEN)
-	_beine_setzen(mitte, dreh, kopf.origin.y - Regeln.BODEN > 1.45)
+	_glied(_arme["r"], kopf.origin + Regeln.WALD * Vector3(0.18, -0.2, 0.04), rechts.origin + rechts.basis.z * 0.02, Regeln.WALD * Vector3(0.9, 0.2, 0.4), OBEN, UNTEN)
+	_glied(_arme["l"], kopf.origin + Regeln.WALD * Vector3(-0.18, -0.2, 0.04), links.origin + links.basis.z * 0.02, Regeln.WALD * Vector3(-0.9, 0.2, 0.4), OBEN, UNTEN)
+	_beine_setzen(mitte, dreh, absf(kopf.origin.y - Regeln.BODEN - Regeln.SPINNE_ABSTAND) > 0.55)
 
 ## Jeder Fuß bleibt kleben, bis er zu weit weg ist. Dann macht er einen schnellen Schritt.
 func _beine_setzen(mitte: Vector3, dreh: Basis, luft: bool) -> void:

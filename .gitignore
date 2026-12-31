@@ -5,3 +5,4 @@ bau/
 export_credentials.cfg
 .DS_Store
 geheim.env
+addons/godotopenxrvendors/
