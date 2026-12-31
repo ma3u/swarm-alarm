@@ -38,7 +38,7 @@ Wir suchen Familien, die mitspielen und uns sagen, was besser werden muss. Schre
 | A | Großer Sprung dorthin, wo man hinschaut, auch nach vorne durch das Netz in den Wald |
 | Nochmal A | Der Sicherheitsfaden reißt die Spinne zurück. Nach fünf Sekunden macht er das allein |
 | X | Klebnetz: Alle Insekten werden langsam. Die Pfauenspinne tanzt stattdessen |
-| Rechter Zeigefinger | Start, im Spiel Netzbeben |
+| Rechter Zeigefinger | Start, im Spiel Netzbeben, nach der Runde zurück zur Startseite |
 | Linker Stick | Im Netz klettern: links, rechts, hoch und runter |
 | Vor dem Start: X oder rechter Stick | Andere Spinne aussuchen |
 | Vor dem Start: B | Deutsch oder Englisch |
@@ -126,7 +126,7 @@ Quest und iPhones brauchen dafür dieselbe Version des Spiels.
 
 ## Testmodus: Ist das Spiel fair?
 
-Auf der Startseite in der Quest die linke Grifftaste drücken. Du spielst die Spinne, und die KI spielt nacheinander 2, 4 und 6 Mitspieler nach: kleine Kinder, Geübte und Profis. Nach jeder Runde sagt die Tafel, ob es fair war und was gestört hat. Mit dem rechten Stick sagst du, wie es sich für dich angefühlt hat. Echte iPhones können mitmachen, die KI füllt dann nur auf.
+Auf der Startseite in der Quest die linke Grifftaste eine Sekunde lang halten. Du spielst die Spinne, und die KI spielt nacheinander 2, 4 und 6 Mitspieler nach: kleine Kinder, Geübte und Profis. Nach jeder Runde sagt die Tafel, ob es fair war und was gestört hat. Mit dem rechten Stick sagst du, wie es sich für dich angefühlt hat. Echte iPhones können mitmachen, die KI füllt dann nur auf.
 
 `werkzeug/testlauf_holen.sh` holt die Ergebnisse auf den Computer. Am Mac startet der Testmodus mit `--rolle=verteidiger --test`.
 

@@ -68,6 +68,10 @@ var _sprung_dauer := 1.0
 var _sprung_bogen := Vector3.ZERO
 var _draussen := false            # Hängt vor dem Netz im Wald am Sicherheitsfaden
 var _zentriert := false
+var _vorn := Regeln.WALD          # Dorthin zeigt die Startseite. Sie folgt dem Blick.
+var _vorn_winkel := 0.0
+var _vorn_folgt := false
+var _test_uhr := 0.0              # So lange wird die Grifftaste für den Testmodus schon gehalten
 var _sprung_von := Vector3.ZERO
 var _sprung_nach := Vector3.ZERO
 var _sprung_pause := 0.0
@@ -164,6 +168,7 @@ func _rig_bauen() -> void:
 	if _xr:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		get_viewport().use_xr = true
+		xr.connect("session_focussed", _aufgesetzt)
 		var ursprung := XROrigin3D.new()
 		add_child(ursprung)
 		_rig = ursprung
@@ -294,7 +299,9 @@ func _aussuchen() -> void:
 		_wissen = Regeln.wissen(spinnen_art)
 	if _neu_gedrueckt("geschichte"):
 		klang.erzaehlen(spinnen_art)
-	if _neu_gedrueckt("test") and not _waermt:
+	var test_alt := _test_uhr          # Halten statt drücken: Den Griff umfasst man leicht aus Versehen
+	_test_uhr = _test_uhr + minf(get_process_delta_time(), 0.05) if _knopf("test") and not _waermt else 0.0
+	if test_alt < TEST_HALTEN and _test_uhr >= TEST_HALTEN:
 		_test_umschalten()
 	var x := 0.0
 	if _xr:
@@ -323,7 +330,7 @@ func _aussuchen() -> void:
 	_stufe_alt = hoch
 
 func _test_umschalten() -> void:
-	phase = WARTEN
+	_zur_startseite()
 	if test:
 		test.beenden()
 		test = null
@@ -871,6 +878,56 @@ func _erledigt(t: Tier, wie := "gestochen") -> void:
 		_spruch("fang", t, n)
 
 # ---------- Spielablauf ----------
+const TEST_HALTEN := 1.0
+
+## Nach jeder Runde geht es zurück auf die Startseite. Dort sucht man in Ruhe die nächste Spinne aus.
+func _zur_startseite() -> void:
+	klang.schweig()
+	phase = WARTEN
+	_ende_uhr = 0.8                # Ein zweiter schneller Druck soll sie nicht gleich wieder wegwischen
+	reste = Regeln.volles_futter()
+	gestohlen = 0
+	_benommen = 0.0
+	_vergiftet = 0.0
+	_klebnetz = 0.0
+	spinnen_leben = Regeln.SPINNE_LEBEN
+	_alarm.clear()
+	_zentrieren()
+	for t: Tier in tiere.values():
+		if t.helfer_zeit > 0.0:
+			_entfernen(t)
+		elif t.peer == 0:           # Computer-Insekten warten unsichtbar, _start() weckt sie
+			t.zustand = TOT
+			t.uhr = INF
+			t.modell.visible = false
+		elif t.zustand != FLIEGT:   # Wer am Handy sitzt, darf schon wieder üben
+			t.zustand = FLIEGT
+			_an_rand(t)
+			_an(t, "lebt", {"pos": t.b.pos, "yaw": t.b.yaw})
+	_liste_senden()
+
+## Die Brille wurde gerade aufgesetzt. Oft lag sie beim Start noch auf dem Tisch, dann stimmt "vorne" nicht.
+func _aufgesetzt() -> void:
+	if phase != SPIEL:
+		_zentriert = false
+		_ende_uhr = maxf(_ende_uhr, 0.8)
+
+## Vor und nach der Runde bleibt die Tafel vor den Augen, egal wohin man schaut.
+func _vorn_nachfuehren(dt: float) -> void:
+	if phase == SPIEL or _demo:
+		_vorn_winkel = 0.0
+		_vorn_folgt = false
+		_vorn = Regeln.WALD
+		return
+	var z := Regeln.WALD.inverse() * _kopf.global_basis.z
+	if Vector2(z.x, z.z).length() > 0.3:
+		var ziel := atan2(z.x, z.z)
+		var weg := absf(angle_difference(_vorn_winkel, ziel))
+		_vorn_folgt = weg > (0.05 if _vorn_folgt else 0.45)      # Kleine Blicke zur Seite lassen sie stehen
+		if _vorn_folgt:
+			_vorn_winkel = lerp_angle(_vorn_winkel, ziel, 1.0 - exp(-4.0 * dt))
+	_vorn = Regeln.WALD * Basis(Vector3.UP, _vorn_winkel)
+
 func _start() -> void:
 	klang.schweig()
 	phase = SPIEL
@@ -972,9 +1029,12 @@ func _process(dt: float) -> void:
 	if phase != SPIEL:
 		_aussuchen()
 		if druck and _ende_uhr <= 0.0 and not _waermt:
-			if test and phase == ENDE:
-				test.weiter()
-			_start()
+			if phase == ENDE:
+				_zur_startseite()
+				if test:
+					test.weiter()
+			else:
+				_start()
 	else:
 		if druck:
 			_beben()
@@ -1471,9 +1531,10 @@ func _koennen_zeigen() -> void:
 func _anzeigen() -> void:
 	_koennen_zeigen()
 	# Die Tafel schwebt der Spinne voraus
-	var g := Regeln.WALD
+	_vorn_nachfuehren(minf(get_process_delta_time(), 0.05))
+	var g := _vorn
 	var platz := Transform3D(g, _kopf.global_position + g * Vector3(0, 2.0 if phase == SPIEL else 0.7, -4.4))
-	var nah := phase == WARTEN or (test and phase == ENDE)      # Startseite und Urteil: klein und nah, vor dem Netz
+	var nah := phase != SPIEL      # Startseite und Ergebnis: klein und nah, vor dem Netz und den Insekten
 	_tafel.outline_size = 36 if nah else 14
 	if nah:
 		platz = Transform3D(g * Basis.from_scale(Vector3.ONE * 0.3), _kopf.global_position + g * Vector3(0, 0.17, -0.8))
@@ -1485,16 +1546,17 @@ func _anzeigen() -> void:
 			for t: Tier in tiere.values():
 				if _ist_mensch(t):
 					leute.append(Sprache.figur(t.titel) + " " + Regeln.koennen_text(t.koennen).get_slice(" ", Regeln.koennen_text(t.koennen).get_slice_count(" ") - 1))
-			_tafel.text = "%s\n%s\n%s: %s\n\n%s\n%s: %s" % [Sprache.w(Regeln.SPINNEN[spinnen_art]["titel"]).to_upper(), Sprache.w(Regeln.SPINNEN[spinnen_art]["info"]),
+			_tafel.text = "%s\n%s\n%s\n\n%s: %s\n%s\n%s: %s" % [Sprache.w(Regeln.SPINNEN[spinnen_art]["titel"]).to_upper(), Sprache.w(Regeln.SPINNEN[spinnen_art]["info"]),
+				Sprache.t("Rechter Stick: andere Spinne\nRechter Zeigefinger: Start", "Right stick: other spider\nRight index finger: start"),
 				Sprache.t("Dein Können", "Your skill"), Regeln.koennen_text(koennen),
 				test.start_text() if test else Sprache.t("Dabei: ", "Joined: ") + ", ".join(leute) if leute else Sprache.t("Warte auf Handys …", "Waiting for phones …"),
 				Sprache.t("Handy-Code", "Phone code"), _adresse.get_slice(".", 3) if _adresse != "" else Sprache.t("kein WLAN", "no Wi-Fi")]
 			_r_info.text = Sprache.t("START: Zeigefinger\nEnglish (B)\nKönnen (Stick ↕)", "START: index finger\nDeutsch (B)\nSkill (stick ↕)")
-			_l_info.text = Sprache.t("Andere Spinne (X)\nGeschichte (Y)\n%s (Griff)" % ("Test beenden" if test else "Testmodus"), "Other spider (X)\nStory (Y)\n%s (grip)" % ("End test" if test else "Test mode"))
+			_l_info.text = Sprache.t("Andere Spinne (X)\nGeschichte (Y)\n%s (Griff halten)" % ("Test beenden" if test else "Testmodus"), "Other spider (X)\nStory (Y)\n%s (hold grip)" % ("End test" if test else "Test mode"))
 		SPIEL:
 			_tafel.text = Sprache.t("Die Insekten kommen in %d …", "The insects arrive in %d …") % ceili(zeit - Regeln.RUNDEN_DAUER) if _vorsprung() else Sprache.t("%d:%02d\nGestohlen: %d von %d   Leben %d", "%d:%02d\nStolen: %d of %d   Health %d") % [int(zeit) / 60, int(zeit) % 60, gestohlen, Regeln.FUTTER.size(), ceili(spinnen_leben)]
 		ENDE:
-			_tafel.text = (test.ende_text() if test else _ende_tafel() + "\n\n" + _wissen) + ("\n" + Sprache.t("Rechter Zeigefinger: Weiter\nX: Andere Spinne (%s)", "Right index finger: play again\nX: other spider (%s)") % Sprache.w(Regeln.SPINNEN[spinnen_art]["titel"]) if _ende_uhr <= 0.0 else "")
+			_tafel.text = (test.ende_text() if test else _ende_tafel() + "\n\n" + _wissen) + ("\n" + Sprache.t("Rechter Zeigefinger: Weiter", "Right index finger: continue") if _ende_uhr <= 0.0 else "")
 
 ## Startseite in der Brille: Die eigene Figur dreht sich langsam vor einem.
 func _figur_zeigen(g: Basis) -> void:
