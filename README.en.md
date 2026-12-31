@@ -1,4 +1,4 @@
-# <img src="logo.svg" alt="Swarm Alarm" width="360">
+# <img src="logo.png" alt="Swarm Alarm" width="320">
 
 [Deutsche Version](README.md) (more details, all sources)
 

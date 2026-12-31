@@ -135,12 +135,12 @@ func _menue_bauen() -> void:
 	var fett: Font = load("res://schrift/oxanium-latin-800-normal.woff2")
 	_schrift_schatten()
 	var logo := TextureRect.new()
-	logo.texture = load("res://logo.svg")
+	logo.texture = load("res://logo.png")
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	logo.position = Vector2(66, 14)
-	logo.size = Vector2(230, 160)
+	logo.size = Vector2(190, 140)
 	_menue.add_child(logo)
 
 	_titel = _mittig(fett, 58, Color.WHITE, -226)

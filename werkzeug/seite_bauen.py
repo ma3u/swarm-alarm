@@ -6,6 +6,7 @@
 Gibt es die Test-Apps, hier nur die Adresse eintragen und neu bauen. Die QR-Codes zeigen auf
 /iphone/ und /quest/ und leiten dann von selbst weiter. Sie bleiben also immer gültig.
 """
+import hashlib
 import html
 import json
 import math
@@ -182,6 +183,10 @@ SCANS = [
 e = html.escape
 
 
+with open(os.path.join(DOCS, "seite.css"), "rb") as f:      # Ändert sich die Gestaltung, holt der Browser sie neu
+    STAND = hashlib.md5(f.read()).hexdigest()[:8]
+
+
 def netz():
     """Ein Spinnennetz als SVG: 18 Speichen und durchhängende Fangfäden."""
     n, weg = 18, ""
@@ -219,7 +224,7 @@ def kopf(sprache, titel, beschreibung, adresse, hoch, extra=""):
 <meta name="theme-color" content="#12341c">
 <link rel="icon" href="{hoch}bilder/icon.svg" type="image/svg+xml">
 <link rel="preload" href="{hoch}schrift/oxanium-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{hoch}seite.css">
+<link rel="stylesheet" href="{hoch}seite.css?{STAND}">
 {extra}</head>
 """
 
@@ -275,7 +280,7 @@ def seite(sprache):
     schritte = "\n".join(f"<li>{bild(b, h)}<div><h3>{e(n)}</h3><p>{e(x)}</p></div></li>" for b, n, x in t["schritte"])
     scans = "\n".join(f'<li>{e(n)}: <a href="https://sketchfab.com/3d-models/{s[0]}">{e(s[1])}</a>, {e(s[2])}</li>' for n, s in zip(t["namen"], SCANS))
     return kopf(sprache, t["titel"], t["beschreibung"], BASIS + t["pfad"], h, sprachen) + f"""<body>
-<header class="oben"><a class="marke" href="./"><img src="{h}bilder/logo.svg" width="1080" height="752" alt="Swarm Alarm"></a><a class="sprache" href="{t['andere']}" lang="{t['andere_lang']}" hreflang="{t['andere_lang']}">{t['andere_name']}</a></header>
+<header class="oben"><a class="marke" href="./"><img src="{h}bilder/logo.webp" width="176" height="132" alt="Swarm Alarm"></a><a class="sprache" href="{t['andere']}" lang="{t['andere_lang']}" hreflang="{t['andere_lang']}">{t['andere_name']}</a></header>
 <main>
 <section class="held">
 <picture><source media="(max-width: 47rem)" srcset="{h}bilder/wald_hoch.webp"><img src="{h}bilder/wald_breit.webp" width="2000" height="1000" alt="" fetchpriority="high"></picture>
@@ -421,7 +426,7 @@ def testseite(was):
 </section>
 """
     return kopf("de", f"Swarm Alarm: {name}", T["de"]["beschreibung"], f"{BASIS}{was}/", "../", extra) + f"""<body class="testseite">
-<header class="oben"><a class="marke" href="../"><img src="../bilder/logo.svg" width="1080" height="752" alt="Swarm Alarm"></a><span>{name}</span></header>
+<header class="oben"><a class="marke" href="../"><img src="../bilder/logo.webp" width="176" height="132" alt="Swarm Alarm"></a><span>{name}</span></header>
 <main>
 <img src="../bilder/{'tier_wespe' if was == 'iphone' else 'spinne_baboon'}.webp" alt="" width="520" height="{groesse('tier_wespe' if was == 'iphone' else 'spinne_baboon')[1]}">
 {teile}</main>
