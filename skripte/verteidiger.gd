@@ -133,6 +133,8 @@ func _ready() -> void:
 		spinnen_art = gemerkt.get_value("ich", "art", spinnen_art)
 		koennen = clampf(gemerkt.get_value("ich", "koennen", koennen), Regeln.SPINNE_KOENNEN_MIN, 1.0)
 		_geuebt = gemerkt.get_value("ich", "geuebt", false)
+		if not gemerkt.has_section_key("ich", "geuebt"):      # Gemerkt von einer App ohne Übungen: einmal neu anfangen
+			koennen = Regeln.KOENNEN_WERT[0]
 	elif not optionen.has("auto") and not optionen.has("demo"):
 		koennen = Regeln.KOENNEN_WERT[0]      # Wer zum ersten Mal spielt, ist neu
 	spinnen_art = optionen.get("spinne", spinnen_art)
