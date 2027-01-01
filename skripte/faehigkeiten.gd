@@ -45,32 +45,42 @@ var _platz := Vector3.ZERO
 ## tasten: ein Buchstabe oder "rechts"/"links" für den Zeigefinger
 func bauen(tasten: Array, farbe: Color, platz: Vector3) -> Faehigkeiten:
 	_platz = platz
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = KNOPF
 	for i in tasten.size():
-		var m := ShaderMaterial.new()
-		m.shader = _shader
-		m.set_shader_parameter("farbe", farbe)
-		var zeigefinger: bool = tasten[i] in ["rechts", "links"]
-		m.set_shader_parameter("finger", 0.0 if not zeigefinger else (1.0 if tasten[i] == "rechts" else -1.0))
-		m.render_priority = 5
-		var q := QuadMesh.new()
-		q.size = Vector2.ONE * 0.05
 		var ort := Vector3(-0.05, -i * HOCH, 0)
-		Formen.teil(self, q, m, ort)
-		var b := Formen.schild(self, "" if zeigefinger else tasten[i], ort + Vector3(0, 0, 0.002), 0.032, Color.BLACK, false)
-		b.outline_size = 0
-		b.render_priority = 7
+		var bild := symbol(self, tasten[i], farbe, ort, 0.05, 5)
 		var n := Formen.schild(self, "", ort + Vector3(0.034, 0, 0.001), 0.026, Color.WHITE, false)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		n.render_priority = 7
 		n.outline_render_priority = 6
-		_zeilen.append([m, b, n])
+		_zeilen.append([bild[0], bild[1], n, bild[2]])
 	_hinweis = Formen.schild(self, "", Vector3(0.01, HOCH, 0.001), 0.03, Color("ff8a5c"), false)
 	_hinweis.render_priority = 7
 	_hinweis.outline_render_priority = 6
 	return self
+
+## Ein einzelner Knopf: [Stoff, Buchstabe, Bild]
+static func symbol(eltern: Node3D, taste: String, farbe: Color, ort: Vector3, groesse: float, rang: int) -> Array:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = KNOPF
+	var m := ShaderMaterial.new()
+	m.shader = _shader
+	m.set_shader_parameter("farbe", farbe)
+	var zeigefinger := taste in ["rechts", "links"]
+	m.set_shader_parameter("finger", 0.0 if not zeigefinger else (1.0 if taste == "rechts" else -1.0))
+	m.render_priority = rang
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * groesse
+	var bild := Formen.teil(eltern, q, m, ort)
+	var b := Formen.schild(eltern, "" if zeigefinger else taste, ort + Vector3(0, 0, 0.002), groesse * 0.64, Color("141008"), false)
+	b.outline_size = 0
+	b.render_priority = rang + 2
+	return [m, b, bild]
+
+## Der Knopf, der gerade am meisten hilft, pulsiert groß. -1 = keiner.
+func betonen(i: int) -> void:
+	for n in _zeilen.size():
+		_zeilen[n][3].scale = Vector3.ONE * (1.3 + 0.12 * sin(Time.get_ticks_msec() * 0.01) if n == i else 1.0)
 
 ## Eine Zeile über den Knöpfen, wenn gerade etwas Besonderes los ist.
 func hinweis(text: String) -> void:

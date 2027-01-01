@@ -23,6 +23,7 @@ var _uhr := 0.0
 var _stoffe := {}
 var _ruf: AudioStreamPlayer3D
 var _ruf_uhr := 2.5
+static var _gegruesst := false      # Ihr „Hello!“ kommt nur einmal, gleich nach dem Öffnen der App
 var _fress_uhr := 0.0
 var _faecher: Node3D
 var _tanz_uhr := 0.0
@@ -196,8 +197,8 @@ func _process(dt: float) -> void:
 		_faecher.rotation.x = lerpf(_faecher.rotation.x, hoch, 1.0 - exp(-8.0 * dt))
 		_faecher.rotation.z = (0.3 * sin(_uhr * 11.0)) if _tanz_uhr > 0.0 else 0.05 * sin(_uhr * 1.5)
 	_ruf_uhr -= dt
-	if _ruf_uhr <= 0.0:
-		_ruf_uhr = randf_range(5.0, 10.0)
+	if _ruf_uhr <= 0.0 and not _gegruesst:
+		_gegruesst = true
 		_ruf.play()
 	for i in _kiefer.size():
 		_kiefer[i].rotation.z = (0.12 + 0.12 * sin(_uhr * 2.6) + (0.35 * absf(sin(_uhr * 17.0)) if _fress_uhr > 0.0 else 0.0)) * (1.0 if i == 1 else -1.0)

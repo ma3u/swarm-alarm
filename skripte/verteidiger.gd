@@ -109,6 +109,8 @@ var _alarm := {}                  # Schatz -> so lange gilt die Warnung noch
 var _warnung: Label3D
 var _zeiger: Node3D               # Pfeil vor den Augen, zeigt auf den Dieb
 var _ende_uhr := 0.0
+var rat: Ratgeber                 # Tipps für neue Spinnen
+var _geuebt := false              # Die Übungen vor der ersten Runde sind schon geschafft
 var _waermt := false              # Tiere und Effekte werden noch geladen
 var _sende_uhr := 0.0
 var _knopf_alt := {}
@@ -130,6 +132,7 @@ func _ready() -> void:
 	if gemerkt.load("user://spinne.cfg") == OK:
 		spinnen_art = gemerkt.get_value("ich", "art", spinnen_art)
 		koennen = clampf(gemerkt.get_value("ich", "koennen", koennen), Regeln.SPINNE_KOENNEN_MIN, 1.0)
+		_geuebt = gemerkt.get_value("ich", "geuebt", false)
 	elif not optionen.has("auto") and not optionen.has("demo"):
 		koennen = Regeln.KOENNEN_WERT[0]      # Wer zum ersten Mal spielt, ist neu
 	spinnen_art = optionen.get("spinne", spinnen_art)
@@ -224,6 +227,9 @@ func _rig_bauen() -> void:
 	Formen.teil(_zeiger, Formen.rohr(0.0, 0.035, 0.08, 12), rot, Vector3(0, 0, -0.07), Vector3(-PI / 2, 0, 0))
 	Formen.teil(_zeiger, Formen.rohr(0.012, 0.012, 0.08, 8), rot, Vector3(0, 0, 0.0), Vector3(-PI / 2, 0, 0))
 	_zeiger.visible = false
+	rat = Ratgeber.new()
+	add_child(rat)
+	rat.bauen()
 	_faden_ton = AudioStreamPlayer.new()
 	_faden_ton.stream = Klang.toene["faden"]
 	_faden_ton.volume_db = -14
@@ -326,6 +332,8 @@ func _aussuchen() -> void:
 			test.gefuehl_aendern(hoch)
 		else:
 			koennen = Regeln.KOENNEN_WERT[clampi(Regeln.stufe(koennen) + hoch, 0, 2)]
+			if _ist_neu():                   # Vielleicht hat jetzt ein anderer die Brille auf
+				_geuebt = false
 			_merken()
 		klang.spiele("frei")
 		_brummen(_rechts, 0.4, 0.08)
@@ -348,6 +356,7 @@ func _merken() -> void:
 	var c := ConfigFile.new()
 	c.set_value("ich", "art", spinnen_art)
 	c.set_value("ich", "koennen", koennen)
+	c.set_value("ich", "geuebt", _geuebt)
 	c.save("user://spinne.cfg")
 
 func _spinne_waehlen(richtung: int) -> void:
@@ -387,6 +396,10 @@ func _spinnen_hilfe(kraft := 1.0) -> float:
 ## 0 = die Spinne kann es schon, 1 = "Neu hier", bis 2 = hat danach noch oft verloren.
 func _neu() -> float:
 	return clampf((Regeln.KOENNEN_WERT[1] - koennen) / (Regeln.KOENNEN_WERT[1] - Regeln.KOENNEN_WERT[0]), 0.0, 2.0)
+
+## Auf der Stufe "Neu hier" gibt es Tipps.
+func _ist_neu() -> bool:
+	return Regeln.stufe(koennen) == 0 and not _demo
 
 ## So viele Schätze sind mehr weg, als es jetzt spannend wäre.
 func _zu_schnell() -> float:
@@ -893,6 +906,7 @@ const TEST_HALTEN := 1.0
 func _zur_startseite() -> void:
 	klang.schweig()
 	phase = WARTEN
+	rat.aus()
 	_ende_uhr = 0.8                # Ein zweiter schneller Druck soll sie nicht gleich wieder wegwischen
 	reste = Regeln.volles_futter()
 	gestohlen = 0
@@ -964,6 +978,18 @@ func _start() -> void:
 		t.zustand = FLIEGT
 		_an_rand(t)
 		_an(t, "lebt", {"pos": t.b.pos, "yaw": t.b.yaw})
+	if _ist_neu():                   # Nicht alle auf einmal: Computer-Insekten kommen einzeln
+		var wartet := zeit - Regeln.RUNDEN_DAUER
+		var n := _menschen()
+		for t: Tier in tiere.values():
+			if not _ist_mensch(t) and t.helfer_zeit <= 0.0:
+				if n > 0:
+					t.zustand = TOT
+					t.uhr = wartet + n * Regeln.NEU_NACHEINANDER
+				n += 1
+	rat.aus()
+	if _ist_neu() and not _geuebt and not optionen.has("auto"):
+		rat.ueben()
 	if test:
 		test.start()
 	_effekt("start", {})
@@ -979,6 +1005,7 @@ func _start() -> void:
 
 func _ende() -> void:
 	phase = ENDE
+	rat.aus()
 	_wissen = Regeln.wissen(["spinne", spinnen_art, spinnen_art].pick_random())
 	_ende_uhr = 2.5
 	var bester := ""
@@ -1049,8 +1076,16 @@ func _process(dt: float) -> void:
 			_beben()
 		if _neu_gedrueckt("klebnetz"):
 			_klebnetz_an()
-		zeit -= dt
-		if test:
+		if rat.uebt():               # Die Insekten warten, bis die Spinne ihre Griffe kennt
+			for t: Tier in tiere.values():
+				if t.zustand == TOT:
+					t.uhr += dt
+			if rat.uebung_schritt(self, dt) and rat.alles_geschafft:
+				_geuebt = true
+				_merken()
+		else:
+			zeit -= dt
+		if test and not rat.uebt():
 			test.schritt(dt)
 		if zeit <= 0.0 or gestohlen >= Regeln.FUTTER.size():
 			zeit = maxf(0.0, zeit)
@@ -1466,11 +1501,20 @@ func _warnen(dt: float) -> void:
 		var f: int = _alarm.keys()[0]
 		ort = Regeln.futter_ort(f)
 		text = Sprache.t("ALARM! Jemand will %s stehlen!", "ALARM! Somebody wants to steal %s!") % Regeln.schatz_wen(f)
+	if phase == SPIEL and not rat.uebt() and _ist_neu():
+		rat.spiel_schritt(self, dt)
+		if dieb:                                # Neue sollen wenig lesen
+			text = Sprache.t("HALTET DEN DIEB!", "STOP THE THIEF!")
+		elif text != "" and _benommen <= 0.0:
+			text = "ALARM!"
+		if rat.ziel != Vector3.INF:
+			ort = rat.ziel
+	rat.vor_die_augen(_kopf.global_transform)
 	_warnung.text = text
 	var zeigen := text != "" and not (_demo and _demo.held)
 	_warnung.visible = zeigen
-	_zeiger.visible = zeigen and ort != Vector3.INF
-	if not zeigen:
+	_zeiger.visible = (zeigen or rat.visible) and ort != Vector3.INF
+	if not zeigen and not _zeiger.visible:
 		return
 	var puls := 1.0 + 0.06 * sin(Time.get_ticks_msec() * 0.012)
 	var k := _kopf.global_transform
@@ -1538,6 +1582,8 @@ func _koennen_zeigen() -> void:
 	_l_kann.setzen(0, Sprache.t("Faden", "Thread"), _faden_rest / _faden_voll(), 1.0 if _faden_leer else 0.0)
 	_l_kann.setzen(1, Sprache.w(Regeln.SPINNEN[spinnen_art]["x"]), 1.0 - _klebnetz_pause / _pause(Regeln.KLEBNETZ_PAUSE, "klebnetz_pause"), _klebnetz_pause)
 	_r_kann.hinweis(Sprache.t("BENOMMEN! %d", "DIZZY! %d") % ceili(_benommen) if _benommen > 0.0 else (Sprache.t("GELÄHMT!", "NUMB!") if _vergiftet > 0.0 else ""))
+	_r_kann.betonen({"sprung": 0, "beben": 1}.get(rat.tipp, -1))
+	_l_kann.betonen({"faden": 0, "halten": 0, "netz": 1}.get(rat.tipp, -1))
 	_l_kann.hinweis(Sprache.t("ZUM MUND: FRESSEN!", "TO YOUR MOUTH: EAT!") if _kokon() else "")
 
 func _anzeigen() -> void:
@@ -1566,7 +1612,7 @@ func _anzeigen() -> void:
 			_r_info.text = Sprache.t("START: Zeigefinger\nEnglish (B)\nKönnen (Stick ↕)", "START: index finger\nDeutsch (B)\nSkill (stick ↕)")
 			_l_info.text = Sprache.t("Andere Spinne (X)\nGeschichte (Y)\n%s (Griff halten)" % ("Test beenden" if test else "Testmodus"), "Other spider (X)\nStory (Y)\n%s (hold grip)" % ("End test" if test else "Test mode"))
 		SPIEL:
-			_tafel.text = Sprache.t("Die Insekten kommen in %d …", "The insects arrive in %d …") % ceili(zeit - Regeln.RUNDEN_DAUER) if _vorsprung() else Sprache.t("%d:%02d\nGestohlen: %d von %d   Leben %d", "%d:%02d\nStolen: %d of %d   Health %d") % [int(zeit) / 60, int(zeit) % 60, gestohlen, Regeln.FUTTER.size(), ceili(spinnen_leben)]
+			_tafel.text = Sprache.t("Übe kurz!\nDie Insekten warten.", "Practise first!\nThe insects are waiting.") if rat.uebt() else Sprache.t("Die Insekten kommen in %d …", "The insects arrive in %d …") % ceili(zeit - Regeln.RUNDEN_DAUER) if _vorsprung() else Sprache.t("%d:%02d\nGestohlen: %d von %d   Leben %d", "%d:%02d\nStolen: %d of %d   Health %d") % [int(zeit) / 60, int(zeit) % 60, gestohlen, Regeln.FUTTER.size(), ceili(spinnen_leben)]
 		ENDE:
 			_tafel.text = (test.ende_text() if test else _ende_tafel() + "\n\n" + _wissen) + ("\n" + Sprache.t("Rechter Zeigefinger: Weiter", "Right index finger: continue") if _ende_uhr <= 0.0 else "")
 

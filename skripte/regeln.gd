@@ -34,6 +34,7 @@ const NEU_EILIG := 0.8            # Sind die Diebe viel zu schnell, schleppen si
 const NEU_AUSGLEICH := 0.3        # Und die übrigen Schätze kleben dann noch fester.
 const NEU_COMPUTER := 2.0         # Computer-Insekten knabbern dann nur noch gemütlich.
 const NEU_VORSPRUNG := 4.0        # So viele Sekunden mehr hat sie, um sich umzusehen.
+const NEU_NACHEINANDER := 12.0    # Computer-Insekten kommen dann einzeln, so viele Sekunden nacheinander.
 const NEU_LERNEN := 2.5           # Nach einer verlorenen Runde kommt die Hilfe für die Spinne so viel schneller.
 const SPINNE_KOENNEN_MIN := -0.2
 const SCHUTZ := 2.0              # So lange kann die Spinne ein frisch geschlüpftes Insekt nicht erwischen.
