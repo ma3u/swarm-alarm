@@ -14,8 +14,7 @@ import os
 import shutil
 from urllib.parse import quote
 
-TESTFLIGHT = ""      # Sobald Apple freigegeben hat: hier TESTFLIGHT_BALD eintragen, dann leitet /iphone/ direkt weiter
-TESTFLIGHT_BALD = "https://testflight.apple.com/join/sf1MA8Gd"      # Wird schon gezeigt, Apple hat aber noch nicht freigegeben
+TESTFLIGHT = "https://testflight.apple.com/join/sf1MA8Gd"      # Öffentliche Testgruppe, /iphone/ leitet direkt dorthin weiter
 QUEST_APP = "https://www.meta.com/s/4UnWBYLRH"       # Einladung in Metas Kanal shared-link
 ANDROID_APP = "https://github.com/ma3u/swarm-alarm/releases/download/android-test-1/SwarmAlarm-Android.apk"     # später vielleicht Google Play
 
@@ -99,15 +98,15 @@ T = {
         "tester_text": "Wir sind eine Familie und bauen das Spiel gerade erst. Spielt mit und sagt uns, was Spaß macht, was ruckelt und was unfair ist.",
         "iphone": "iPhone und iPad", "quest": "Meta Quest", "android": "Android",
         "rolle_i": "für den Schwarm", "rolle_q": "für die Spinne", "rolle_a": "für den Schwarm",
-        "bald_i": "Den Link zu TestFlight gibt es schon. Apple muss die Testversion noch freigeben, erst dann könnt ihr beitreten.",
+        "bald_i": "Gerade gibt es keine Testversion für iPhone und iPad.",
         "bald_q": "Die Testversion für die Quest ist noch nicht freigeschaltet.",
         "da_i": "Die Testversion kommt über Apples App TestFlight.",
         "da_q": "Die Testversion kommt über Meta. Beitreten dürfen dort nur Erwachsene ab 18 mit einem Meta-Konto. Meta zeigt uns dabei eure E-Mail-Adresse und euren Namen im Konto. Diese Fassung ist ganz neu und auf der Brille noch nicht ausprobiert.",
         "bald_a": "Die Testversion für Android ist noch nicht freigeschaltet.",
         "da_a": "Die Testversion ladet ihr hier direkt herunter. Auf einem echten Android-Gerät haben wir sie noch nicht ausprobiert.",
-        "stand": "Aktuellen Stand ansehen", "holen": "Testversion holen", "schon": "Zum TestFlight-Link",
+        "stand": "Aktuellen Stand ansehen", "holen": "Testversion holen",
         "qr_alt": "QR-Code: führt zur Testseite für",
-        "qr_text": "Scannt den Code mit der Kamera. Sobald die Testversionen da sind, führt derselbe Code direkt dorthin.",
+        "qr_text": "Scannt den Code mit der Kamera. Er führt direkt zur Testversion.",
         "brauchen": "Das braucht ihr",
         "liste": ["eine Meta Quest. Ausprobiert haben wir bisher nur die Quest 2", "mindestens ein iPhone oder iPad mit iOS 16 oder ein Android-Handy mit Android 7 oder neuer, am besten vier Geräte", "ein WLAN, in dem alle Geräte sind", "Geduld: Das Spiel ist ein früher Prototyp und kann ruckeln oder abstürzen"],
         "melden": "So meldet ihr euch",
@@ -177,15 +176,15 @@ T = {
         "tester_text": "We are a family, and we have only just started building this game. Play it and tell us what is fun, what stutters and what is unfair.",
         "iphone": "iPhone and iPad", "quest": "Meta Quest", "android": "Android",
         "rolle_i": "for the swarm", "rolle_q": "for the spider", "rolle_a": "for the swarm",
-        "bald_i": "The TestFlight link is already here. Apple still has to approve the test version, and then you can join.",
+        "bald_i": "There is no test version for iPhone and iPad right now.",
         "bald_q": "The test version for Quest is not open yet.",
         "da_i": "The test version comes through Apple's TestFlight app.",
         "da_q": "The test version comes through Meta. Only adults aged 18 or over with a Meta account can join there. Meta shows us your e-mail address and account name. This build is brand new and has not been tried on a headset yet.",
         "bald_a": "The test version for Android is not open yet.",
         "da_a": "You download the test version right here. We have not tried it on a real Android device yet.",
-        "stand": "See the current status", "holen": "Get the test version", "schon": "Open the TestFlight link",
+        "stand": "See the current status", "holen": "Get the test version",
         "qr_alt": "QR code: leads to the test page for",
-        "qr_text": "Scan the code with your camera. As soon as the test versions are ready, the same code takes you straight there.",
+        "qr_text": "Scan the code with your camera. It takes you straight to the test version.",
         "brauchen": "What you need",
         "liste": ["a Meta Quest. So far we have only tried the Quest 2", "at least one iPhone or iPad with iOS 16 or an Android phone with Android 7 or later, ideally four devices", "one Wi-Fi network for all devices", "patience: this is an early prototype that may stutter or crash"],
         "melden": "How to sign up",
@@ -326,7 +325,7 @@ def beute(t, was, hoch):
 <h3>{t[was]} <span>{t['rolle_' + k]}</span></h3>
 <img class="qr" src="{hoch}bilder/qr-{was}.svg" width="410" height="410" alt="{e(t['qr_alt'])} {t[was]}">
 <p>{e(t[('da_' if da else 'bald_') + k])}</p>
-{f'<a href="{TESTFLIGHT_BALD}">{e(t["schon"])}</a>' if was == "iphone" and not da else f'<a href="{hoch}{was}/">{e(t["holen" if da else "stand"])}</a>'}
+<a href="{hoch}{was}/">{e(t["holen" if da else "stand"])}</a>
 </div>"""
 
 
@@ -490,8 +489,6 @@ def testseite(was):
         t = T[s]
         link = f'<a class="knopf" href="{e(ziel)}">{e(t["holen"])}</a>' if ziel else f'<a class="knopf" href="{melden(t)}">{e(t["melden_knopf"])}</a>'
         text = t["da_" + k] if ziel else t["bald_" + k] + " " + {"de": "Meldet euch schon jetzt, dann sagen wir euch dort Bescheid, sobald es losgeht.", "en": "Sign up now and we will tell you there as soon as it starts."}[s]
-        if was == "iphone" and not ziel:
-            link = f'<a class="knopf" href="{TESTFLIGHT_BALD}">{e(t["schon"])}</a></p>\n<p><a href="{melden(t)}">{e(t["melden_knopf"])}</a>'
         if was == "android" and ziel:      # Android fragt bei Apps, die nicht aus Google Play kommen, einmal nach
             hinweis = {"de": "Der Download startet von selbst. Öffnet danach die Datei. Wenn Android fragt, erlaubt eurem Browser einmal, Apps zu installieren. Das könnt ihr danach wieder ausschalten. Kinder fragen vorher bitte ihre Eltern.",
                 "en": "The download starts by itself. Then open the file. If Android asks, allow your browser to install apps. You can switch that off again afterwards. Children, please ask your parents first."}[s]
